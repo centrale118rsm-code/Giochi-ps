@@ -793,6 +793,7 @@ html,body,#home{background:#26262b}
             <li data-go="g1">ACCHIAPPA IL COLLEGA<small id="best1">RECORD: —</small></li>
             <li data-go="g2">TURNI IN FRANTUMI<small id="best2">RECORD: —</small></li>
             <li data-go="g3">MORTAL PS<small id="best3">RECORD: —</small></li>
+            <li data-go="g4">LUPO IN CENTRALE<small>MULTIGIOCATORE · RUOLI SEGRETI</small></li>
             <li data-go="scores">HIGH SCORES</li>
             <li data-go="info">SFIDA E PREMIO</li>
             <li data-go="who">GIOCATORE<small id="meName">—</small></li>
@@ -872,7 +873,7 @@ html,body,#home{background:#26262b}
 const DAYS = 15;                                    // durata della sfida dalla prima partita
 const PW_HASH = '92124694a8ea17070e28743d787225a4e588435c4b53a905d8422a58b2a8c685';   // sha256('pw118|' + password per entrare nel Derby)
 const ADMIN_HASH = 'b1154345d5504d24fac07a2a1fe67fa8040def9ea46d2a86dc34c8195d513681';   // sha256('pw118|' + password dell'area admin), come nelle app
-const MAX_SCORE = { 1: 6000, 2: 12000, 3: 1200 };            // oltre: partita non valida (punteggio impossibile)
+const MAX_SCORE = { 1: 6000, 2: 12000, 3: 1200, 4: 300 };            // oltre: partita non valida (punteggio impossibile)
 const TEAM = { A: { name: 'Autisti', up: 'AUTISTI', color: '#dc2626' }, I: { name: 'Infermieri', up: 'INFERMIERI', color: '#1d4ed8' } };
 const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const WD = ['DOM','LUN','MAR','MER','GIO','VEN','SAB'];
@@ -1137,7 +1138,7 @@ async function saveGame(game, score, counted) {
 // PAGINA INIZIALE
 // ═══════════════════════════════════════════════════════════════════════════
 let rankF = '', rankK = 'rec';
-const GAME_NM = { 1: 'ACCHIAPPA IL COLLEGA', 2: 'TURNI IN FRANTUMI', 3: 'MORTAL PS' };
+const GAME_NM = { 1: 'ACCHIAPPA IL COLLEGA', 2: 'TURNI IN FRANTUMI', 3: 'MORTAL PS', 4: 'LUPO IN CENTRALE' };
 function setRankK(b) { rankK = b.dataset.k; document.querySelectorAll('#tabsK button').forEach(x => x.classList.toggle('on', x === b)); renderRank(); }
 function setRankF(b) { rankF = b.dataset.f; document.querySelectorAll('#tabsF button').forEach(x => x.classList.toggle('on', x === b)); renderRank(); }
 function renderAll() { renderScore(); renderRank(); renderMe(); try { credTxt(); } catch(e) {} renderRule(); }
@@ -1864,6 +1865,7 @@ function conGo(what) {
     conBlip(1320);
     if(what === 'g1' || what === 'g2') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin()) return; startGame(what === 'g1' ? 1 : 2); }
     else if(what === 'g3') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin()) return; rissaOpen(); }
+    else if(what === 'g4') { if(!ME) { openWho(); return; } if(!gateOk()) return; lupoOpen(); }
     else if(what === 'scores') conShow('scores'); else if(what === 'info') conShow('info');
     else if(what === 'who') openWho();
 }
@@ -1885,8 +1887,16 @@ function rissaOpen() {
     s.onload = () => RISSA.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
+// Lupo in Centrale (multigiocatore, 19/12): file a parte lupo.js, senza gettone
+function lupoOpen() {
+    if(window.LUPO) { LUPO.open(); return; }
+    const s = document.createElement('script'); s.src = 'lupo.js?v=1';
+    s.onload = () => LUPO.open(); s.onerror = () => toast('Gioco non scaricato: controlla la rete');
+    document.head.appendChild(s);
+}
 function conKey(k) {
     if(window.RISSA && $('rissa') && !$('rissa').classList.contains('hide')) return;
+    if($('lupo') && !$('lupo').classList.contains('hide')) return;
     if($('ov')) { sheetKey(k); return; }
     if(G) return;   // nei giochi si tocca lo schermo come prima
     if(k !== 'start' && k !== 'a') conBlip();
