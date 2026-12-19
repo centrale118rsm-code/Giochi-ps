@@ -741,18 +741,8 @@ html,body,#home{background:#26262b}
 .pw-gate{background:#26262b}
 .scr .rank li .pt,.scr .rank li .pos{color:var(--gb4)!important;text-shadow:none!important}
 .scr .rank li:nth-child(-n+3) .av{box-shadow:0 0 0 2px var(--gb4)}
-/* SOLO COMANDI DELLA CONSOLE (Mat 19/12): niente tocchi sullo schermo, si gioca con croce, A/B, START/SELECT */
+/* MENU SOLO CON I TASTI DELLA CONSOLE (Mat 19/12); i giochi restano a tocco */
 .screen{pointer-events:none}
-.game{background:linear-gradient(#d9d6cc,#c9c5ba)}
-.game .board{pointer-events:none}
-.gpad{flex-shrink:0;position:relative;z-index:850;background:linear-gradient(#d9d6cc,#c9c5ba);padding:4px 18px calc(28px + var(--safe-bot));box-shadow:0 -2px 0 rgba(0,0,0,.12)}
-.gpad .pad{margin-top:0;height:104px;display:flex;justify-content:space-between;align-items:center}
-.gpad .pad::before,.gpad .pad::after{display:none}
-.gpad .ss{margin-top:0}
-.gcur{position:absolute;z-index:160;pointer-events:none;border:3px solid #0f380f;box-shadow:0 0 0 2px #9bbc0f,inset 0 0 0 2px #9bbc0f;border-radius:4px;transition:left .07s,top .07s,width .07s,height .07s;animation:gcurB .5s steps(2) infinite}
-.gcur::before{content:"▼";position:absolute;left:50%;top:-15px;transform:translateX(-50%);font:10px/1 var(--px);color:#0f380f;text-shadow:0 0 2px #9bbc0f}
-@keyframes gcurB{50%{border-color:#c8102e}}
-.gk.hov .cell{filter:brightness(1.15);box-shadow:inset 0 0 0 2px #0f380f}
 .sheet .kf{outline:3px solid #ffd23f!important;outline-offset:2px;position:relative}
 .sheet .kf::after{content:"◀";position:absolute;right:-18px;top:50%;transform:translateY(-50%);font:10px/1 var(--px);color:#ffd23f}
 </style>
@@ -866,15 +856,6 @@ html,body,#home{background:#26262b}
   </div>
   <div class="vs-mini" id="vsMini"><i class="vs-a" id="vmA"></i><i class="vs-i" id="vmI"></i></div>
   <div class="board" id="board"></div>
-  <div class="gpad">
-    <div class="pad">
-      <div class="dpad">
-        <button class="dp up" data-k="up">▲</button><button class="dp lf" data-k="left">◀</button><span class="dp ct"></span><button class="dp rt" data-k="right">▶</button><button class="dp dn" data-k="down">▼</button>
-      </div>
-      <div class="ab"><button class="abb b" data-k="b">B</button><button class="abb a" data-k="a">A</button></div>
-    </div>
-    <div class="ss"><button class="pill" data-k="select">SELECT</button><button class="pill" data-k="start">START</button></div>
-  </div>
 </div>
 
 <div id="ovRoot"></div>
@@ -1233,6 +1214,7 @@ function renderRank() {
         return rankRow(p, (i + 1) + '°', p[rankK], `${p.g || 0} ${p.g === 1 ? 'partita' : 'partite'}`, p.k === myK); }).join('');
 }
 function goBack() {
+    fsOff();
     if(document.referrer && history.length > 1) { history.back(); return; }
     const app = SNAP && SNAP.back; location.href = app || 'https://centrale118rsm-code.github.io/Turni-Autisti-2026-Rsm/';
 }
@@ -1245,7 +1227,7 @@ function showSheet(html, onClose) {
     SHEET_CLOSE = onClose || null;
     $('ov').onclick = e => { if(e.target.id === 'ov') { closeSheet(); if(onClose) onClose(); } };
     // la finestra resta SOPRA la croce e i tasti, così si comanda con la console
-    try { const inGame = !$('game').classList.contains('hide'), pad = document.querySelector(inGame ? '#game .gpad' : '#home .pad');
+    try { const inGame = !$('game').classList.contains('hide'), pad = inGame ? null : document.querySelector('#home .pad');
         const r = pad && pad.getBoundingClientRect(), ov = $('ov');
         if(r && r.top > innerHeight * .35 && r.top < innerHeight - 40) { ov.style.bottom = (innerHeight - r.top + (inGame ? 0 : 36)) + 'px'; ov.style.alignItems = 'flex-end'; ov.querySelector('.sheet').style.maxHeight = '100%'; }
     } catch(e) {}
@@ -1417,6 +1399,7 @@ const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e) {
 // ═══════════════════════════════════════════════════════════════════════════
 let G = null;
 function startGame(n) {
+    fsOn();
     if(!ME) { openWho(() => startGame(n)); return; }
     const counted = !isOver();
     if(counted) ensureStarted();
@@ -1572,14 +1555,12 @@ function g1Setup() {
     const people = photos.length >= 6 ? photos : S.cols.map(n => String(n).toUpperCase()).concat(photos);
     g1 = { S, cal: $('g1cal'), faces: [], next: 0, people: [...new Set(people)], last: 0 };
     g1.people.forEach(n => { const im = new Image(); im.src = faceSrc(n); });
-    g1.cur = { c: 0, r: 2 }; b.onpointerdown = null;
-    const gc = document.createElement('div'); gc.className = 'gcur'; gc.id = 'gcur'; b.appendChild(gc);
+    b.onpointerdown = g1Tap;
 }
 function g1Start() { g1.next = performance.now() + 300; }
 function g1Tick(now) {
     const p = Math.min(1, (now - G.t0) / G.dur), cal = g1.cal;
     cal.scrollTop = p * (cal.scrollHeight - cal.clientHeight);          // il mese scorre
-    g1Cur(false);
     // nuove facce: sempre più spesso e più veloci
     const fz = G.fz, maxOn = fz ? 12 : p < .3 ? 2 : p < .7 ? 3 : 4;
     if(now >= g1.next && g1.faces.length < maxOn) { g1Spawn(now, p); g1.next = now + (850 - 470 * p) * (.7 + Math.random() * .6) / (fz ? 3 : 1); }
@@ -1587,7 +1568,7 @@ function g1Tick(now) {
         if(f.hidUntil && now >= f.hidUntil) { f.hidUntil = 0; f.el.classList.remove('hid'); }
         if(!f.hopAt) f.hopAt = now + 300 + Math.random() * 400;
         if(now < f.hopAt || f.hidUntil) return;
-        f.hopAt = now + 700 + Math.random() * 700;
+        f.hopAt = now + 380 + Math.random() * 520;
         if(Math.random() < .25) { f.hidUntil = now + 300 + Math.random() * 350; f.el.classList.add('hid'); return; }
         const td = g1FreeTd(); if(!td) return;
         td.appendChild(f.el); f.el.classList.remove('hop'); void f.el.offsetWidth; f.el.classList.add('hop'); beep(900 + Math.random() * 400, .03, 'square', .03);
@@ -1596,32 +1577,6 @@ function g1Tick(now) {
         const f = g1.faces[i];
         if(now > f.until) { g1.faces.splice(i, 1); f.el.classList.add('out'); setTimeout(() => f.el.remove(), 220); if(f.kind === 'ok' || f.kind === 'gold') { if(G.combo) setCombo(0); } }
     }
-}
-// righe del calendario visibili adesso (il mese scorre): il cursore resta alla stessa altezza
-function g1Rows() {
-    const cal = g1.cal, cr = cal.getBoundingClientRect(), head = 26 + 42;
-    return [...cal.querySelectorAll('tbody tr')].filter(tr => { const td = tr.querySelector('td[data-c]'); if(!td) return false; const r = td.getBoundingClientRect(); return r.top >= cr.top + head - 2 && r.bottom <= cr.bottom + 2; });
-}
-function g1CurTd() {
-    const rows = g1Rows(); if(!rows.length) return null;
-    g1.cur.r = Math.max(0, Math.min(rows.length - 1, g1.cur.r));
-    const tds = rows[g1.cur.r].querySelectorAll('td[data-c]'); if(!tds.length) return null;
-    g1.cur.c = Math.max(0, Math.min(tds.length - 1, g1.cur.c));
-    return tds[g1.cur.c];
-}
-function g1Cur(moved) {
-    const td = g1CurTd(), el = $('gcur'); if(!td || !el) return;
-    const br = $('board').getBoundingClientRect(), r = td.getBoundingClientRect();
-    el.style.left = (r.left - br.left - 2) + 'px'; el.style.top = (r.top - br.top - 2) + 'px'; el.style.width = (r.width + 4) + 'px'; el.style.height = (r.height + 4) + 'px';
-    if(moved) beep(1400, .015, 'square', .02);
-}
-function g1Press() {
-    if(!G || G.over || !G.t0 || !g1 || G.crashUntil) return;
-    const td = g1CurTd(); if(!td) return;
-    const hit = g1.faces.find(f => !f.hidUntil && td.contains(f.el));
-    const br = $('board').getBoundingClientRect(), r = td.getBoundingClientRect();
-    if(!hit) { beep(140, .05, 'square', .04); return; }   // casella vuota: niente
-    g1Hit(hit, r.left + r.width / 2, r.top + r.height / 2);
 }
 function g1FreeTd() {
     const cal = g1.cal, cr = cal.getBoundingClientRect(), head = 26 + 42;
@@ -1643,7 +1598,7 @@ function g1Spawn(now, p) {
     const nick = faceNick(who);   // il soprannome scelto da Mat
     el.innerHTML = `<img src="${faceSrc(who)}" alt="" draggable="false">${nick ? `<span class="fname">${esc(nick.toUpperCase())}</span>` : ''}`;
     td.appendChild(el);
-    const life = ((kind === 'bad' ? 1500 : 1250) - 600 * p + (G.fz ? 700 : 0)) * 1.7;   // con la croce serve più tempo che col dito
+    const life = (kind === 'bad' ? 1500 : 1250) - 600 * p + (G.fz ? 700 : 0);
     if(G.fz) el.classList.add('crazy');
     g1.faces.push({ el, kind, born: now, until: now + life, who });
     beep(kind === 'bad' ? 220 : 520 + Math.random() * 200, .06, 'sine', .05);
@@ -1674,7 +1629,7 @@ function g1Hit(hit, x, y) {
         return;
     }
     G.hits++; setCombo(G.combo + 1);
-    const speed = Math.max(0, 1 - (now - hit.born) / 1900);          // più veloce = più punti
+    const speed = Math.max(0, 1 - (now - hit.born) / 1100);          // più veloce = più punti
     const base = hit.kind === 'gold' ? 60 : 15, pts = Math.round((base + 10 * speed) * comboMult());
     addScore(pts); floatTxt(fx, fy, '+' + pts + ' ' + (faceNick(hit.who) || '').toUpperCase(), hit.kind === 'gold' ? 'gold' : '');
     stars(fx, fy, hit.kind === 'gold' ? '⭐' : '✦', hit.kind === 'gold' ? 8 : 5);
@@ -1735,8 +1690,7 @@ function g2Setup() {
     g2 = { S, field, nC, nR, cw, ch, grid, busy: false, x0: 66 };
     // nessun gruppo all'inizio? si rimescola
     if(!g2HasMoves()) g2Shuffle(true);
-    g2.cur = { c: 0, r: Math.floor(nR / 2) }; g2DrawAll(); field.onpointerdown = null;
-    const gc = document.createElement('div'); gc.className = 'gcur'; gc.id = 'gcur'; field.appendChild(gc); g2Cur();
+    g2DrawAll(); field.onpointerdown = g2Tap;
 }
 function g2Start() {}
 function g2Tick() {}
@@ -1772,19 +1726,6 @@ function g2Group(c, r) {
         });
     }
     return out;
-}
-function g2Cur() {
-    const el = $('gcur'); if(!el || !g2) return;
-    el.style.left = (g2.x0 + g2.cur.c * g2.cw - 2) + 'px'; el.style.top = (g2.cur.r * g2.ch - 2) + 'px'; el.style.width = (g2.cw + 4) + 'px'; el.style.height = (g2.ch + 4) + 'px';
-    // il gruppo sotto il cursore si illumina
-    g2.field.querySelectorAll('.gk.hov').forEach(e => e.classList.remove('hov'));
-    const k = g2.grid[g2.cur.c] && g2.grid[g2.cur.c][g2.cur.r]; if(!k || k.sp) return;
-    const grp = g2Group(g2.cur.c, g2.cur.r); if(grp.length >= 2) grp.forEach(q => { const e = g2.grid[q.c][q.r].el; if(e) e.classList.add('hov'); });
-}
-function g2Press() {
-    if(!G || G.over || !G.t0 || !g2 || g2.busy || G.crashUntil) return;
-    const fr = g2.field.getBoundingClientRect();
-    g2Fire({ c: g2.cur.c, r: g2.cur.r }, fr.left + g2.x0 + (g2.cur.c + .5) * g2.cw, fr.top + (g2.cur.r + .5) * g2.ch);
 }
 function g2Tap(e) {
     if(!G || G.over || !G.t0 || !g2 || g2.busy) return;
@@ -1862,7 +1803,7 @@ function g2Collapse(n, kind) {
     }
     G.timers.push(setTimeout(() => {
         if(!g2) return;
-        g2.busy = false; g2Cur();
+        g2.busy = false;
         if(!g2HasMoves()) { boardMsg('Rimescolo i turni…'); g2Shuffle(); g2DrawAll(); }
     }, 300));
 }
@@ -1926,7 +1867,11 @@ function conGo(what) {
     else if(what === 'scores') conShow('scores'); else if(what === 'info') conShow('info');
     else if(what === 'who') openWho();
 }
+// SCHERMO INTERO (Mat 19/12): niente barra del browser sopra, né nel menu né nei giochi
+function fsOn() { try { const el = document.documentElement; if(!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch(e) {} }
+function fsOff() { try { if(document.fullscreenElement) document.exitFullscreen(); } catch(e) {} }
 function conStart() {
+    fsOn();
     if(!CRED) { useCoin(); return; }
     if(SND) musicPlay('menu');
     conShow('menu'); jingle('start', 'menu');
@@ -1943,7 +1888,7 @@ function rissaOpen() {
 function conKey(k) {
     if(window.RISSA && $('rissa') && !$('rissa').classList.contains('hide')) return;
     if($('ov')) { sheetKey(k); return; }
-    if(G) { gameKey(k); return; }
+    if(G) return;   // nei giochi si tocca lo schermo come prima
     if(k !== 'start' && k !== 'a') conBlip();
     if(k === 'select') { toggleSnd(); return; }
     if(CON.scr === 'boot') { if(k === 'start' || k === 'a') conStart(); return; }
@@ -1960,18 +1905,10 @@ function conKey(k) {
     else if(CON.scr === 'scores' && (k === 'a' || k === 'start')) conTabs('tabsF', 1);
     else if(CON.scr === 'info' && k === 'start') openAdmin();
 }
-// ── nei giochi: cursore con la croce, Ⓐ (o Ⓑ) per colpire, SELECT suono ──
-function gameKey(k) {
-    if(!G || G.over) return;
-    if(k === 'select') { toggleSnd(); return; }
-    const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[k];
-    if(G.n === 1 && g1) { if(d) { g1.cur.c += d[0]; g1.cur.r += d[1]; g1Cur(true); } else if(k === 'a' || k === 'b') g1Press(); }
-    else if(G.n === 2 && g2) { if(d) { g2.cur.c = Math.max(0, Math.min(g2.nC - 1, g2.cur.c + d[0])); g2.cur.r = Math.max(0, Math.min(g2.nR - 1, g2.cur.r + d[1])); g2Cur(); beep(1400, .015, 'square', .02); } else if(k === 'a' || k === 'b') g2Press(); }
-}
 let PAD_REP = null;
 const padStop = () => { if(PAD_REP) { clearTimeout(PAD_REP); PAD_REP = null; } };
 document.querySelectorAll('.dp[data-k], .abb[data-k], .pill[data-k]').forEach(b => {
-    b.addEventListener('pointerdown', e => { e.preventDefault(); vib(8); padStop(); conKey(b.dataset.k);
+    b.addEventListener('pointerdown', e => { e.preventDefault(); vib(8); padStop(); fsOn(); conKey(b.dataset.k);
         if(b.classList.contains('dp')) { const rep = () => { conKey(b.dataset.k); PAD_REP = setTimeout(rep, G ? 85 : 120); }; PAD_REP = setTimeout(rep, 280); } });   // tenendo premuto la croce si continua a muovere
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => b.addEventListener(ev, padStop));
     b.addEventListener('contextmenu', e => e.preventDefault());
