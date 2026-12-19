@@ -47,8 +47,13 @@ const MVTE = Object.assign({}, MVT, { dmg: 14, kb: 190 });
 // Gattino: la super sono artigliate profonde (corpo a corpo); dopo i colpi il sangue cola dai bordi dello schermo
 const isGat = f => !!(f && f.ch && (f.ch.id === 'f26' || /^gatti\b/i.test(String(f.ch.n || ''))));
 const MVG = Object.assign({}, MV.sp, { st: 240, ac: 200, rc: 420, dmg: 34, rng: 215, kb: 420, hs: 900, nm: 'ARTIGLIATE PROFONDE!', melee: 1, blood: 1 });
-const mvf = (f, a) => { if(a === 'sp') { if(isGio(f)) return f.evo ? MVWE : MVW; if(isBia(f)) return f.evo ? MVIE : MVI; if(isMic(f)) return f.evo ? MVTE : MVT; if(isGat(f)) return MVG; } return f && f.evo && MVE[a] || MV[a]; };
-const EVO_IDS = ['f26', 'f14', 'f23', 'f32'], EVO_T = 4;   // chi può evolversi, durata della trasformazione (s)
+// SAVVA (f4, 19/12): super = PUGNO DEL TEMPORALE, scatto in avanti e montante carico di fulmini viola che fa volare l'avversario
+// e gli fa cadere addosso un fulmine dal cielo (mossa nostra, nome scelto per il Derby)
+const isSav = f => !!(f && f.ch && (f.ch.id === 'f4' || /^sharow/i.test(String(f.ch.n || ''))));
+const MVS = Object.assign({}, MV.sp, { st: 210, ac: 170, rc: 430, dmg: 30, rng: 175, kb: 160, hs: 950, up: -820, nm: 'PUGNO DEL TEMPORALE!', melee: 1, zap: 1 });
+const MVSE = Object.assign({}, MVS, { dmg: 40, kb: 200, up: -920 });
+const mvf = (f, a) => { if(a === 'sp') { if(isSav(f)) return f.evo ? MVSE : MVS; if(isGio(f)) return f.evo ? MVWE : MVW; if(isBia(f)) return f.evo ? MVIE : MVI; if(isMic(f)) return f.evo ? MVTE : MVT; if(isGat(f)) return MVG; } return f && f.evo && MVE[a] || MV[a]; };
+const EVO_IDS = ['f26', 'f14', 'f23', 'f32', 'f4'], EVO_T = 4;   // chi può evolversi, durata della trasformazione (s)
 const canEvo = f => !!(f && EVO_IDS.includes(f.ch.id) && BODY[f.ch.id] && BODY[f.ch.id + 'e'] && !f.evo && !f.ko && f.hp <= 50 && f.hp > 0 && R && R.ph === 'fight' && !R.cut);
 const ATK = a => !!MV[a];
 const OUTFIT = [   // divise: maglia, pantaloni, strisce
@@ -220,7 +225,7 @@ const STORY = {
     f1: 'Dicono che Matteo abbia imparato a combattere aspettando il caffè della macchinetta rotta: ogni giorno un pugno, ogni giorno un caffè gratis.',
     f2: 'Federica ha vinto il torneo segreto di braccio di ferro della sala relax. L’avversario era il frigorifero: ha perso lui.',
     f3: 'Sara lancia sguardi più veloci di una sirena. Chi la fa arrabbiare finisce in codice rosso… di vergogna.',
-    f4: 'Savva arriva sempre dove serve, anche quando nessuno lo ha chiamato. Il navigatore lo chiama “maestro”.',
+    f4: 'Savva ha un lupo tatuato sul braccio e un temporale nel pugno. L’ultima volta che ha fatto il suo montante è saltata la corrente in tutta la centrale: da allora la stampante lo saluta per prima.',
     f5: 'Federico si allena sollevando zaini di emergenza come fossero cuscini. Il suo segreto? Le scale del quarto piano senza ascensore.',
     f6: 'Stefano P. ha un sesto senso per i guai: li sente arrivare tre turni prima. E li prende a calci.',
     f7: 'Ludovica compila un verbale in 4 secondi e mette KO in 3. Il quarto secondo lo usa per sistemarsi i capelli.',
@@ -267,8 +272,8 @@ function mkFighter(ch, side) {
 const onGround = f => f.y >= FLOOR - .5;
 function startAct(f, a) {
     f.act = a; f.at = 0; f.atkId++; f.hitDone = false; f.q = 0; f.qk = '';
-    if(!mvf(f, a).air) f.vx = (a === 'cl' ? 560 : a === 'sl' ? 430 : a === 'kc' ? 90 : a === 'sp' && isGat(f) ? 520 : a === 'p3' ? 120 : a === 'k' ? 40 : 70) * f.face;
-    if(a === 'sp') { f.en = 0; R.superT = .45; R.superBy = f; txt(R, f.x, FLOOR - 250, isGio(f) ? 'BILANCIERE!' : isBia(f) ? 'GELO!' : isMic(f) ? 'PNEUMATICI!' : isGat(f) ? 'ARTIGLIATE!' : f.evo ? 'INFERNO!' : f.out[0] === '#f97316' || f.side === 0 ? 'SIRENA!' : 'SCARICA!', '#ffd23f', 30); beep(220, .5, 'sawtooth', .07, 880); vib(30); }
+    if(!mvf(f, a).air) f.vx = (a === 'cl' ? 560 : a === 'sl' ? 430 : a === 'kc' ? 90 : a === 'sp' && isGat(f) ? 520 : a === 'sp' && isSav(f) ? 470 : a === 'p3' ? 120 : a === 'k' ? 40 : 70) * f.face;
+    if(a === 'sp') { f.en = 0; R.superT = .45; R.superBy = f; txt(R, f.x, FLOOR - 250, isSav(f) ? 'TEMPORALE!' : isGio(f) ? 'BILANCIERE!' : isBia(f) ? 'GELO!' : isMic(f) ? 'PNEUMATICI!' : isGat(f) ? 'ARTIGLIATE!' : f.evo ? 'INFERNO!' : f.out[0] === '#f97316' || f.side === 0 ? 'SIRENA!' : 'SCARICA!', '#ffd23f', 30); beep(220, .5, 'sawtooth', .07, 880); vib(30); }
     else beep(a === 'k' || a === 'jk' || POSE_AS[a] ? 300 : 420, .06, 'triangle', .05, a === 'k' ? 120 : 200);
 }
 function press(f, k) {
@@ -280,7 +285,7 @@ function press(f, k) {
         else if(k === 'k' && f.at > 35) { if(f.act === 'p2' || (f.act === 'p1' && f.q > 0)) f.qk = 'kc'; else if(f.act === 'p1') f.qk = 'k'; else if(f.act === 'k') f.qk = 'k2'; }   // combo con il calcio
         return; }   // memorizza fino a 2 pugni: premendo veloce si fa tutta la combo
     if(!onGround(f)) { if(k === 'p' || k === 'k') startAct(f, 'jk'); return; }
-    if(k === 'p' && f.evo && !isGio(f) && !isMic(f) && ((f.in.r ? 1 : 0) - (f.in.l ? 1 : 0)) === f.face) startAct(f, 'cl');   // evoluto: pugno + avanti = artigliata in scivolata
+    if(k === 'p' && f.evo && !isGio(f) && !isMic(f) && !isSav(f) && ((f.in.r ? 1 : 0) - (f.in.l ? 1 : 0)) === f.face) startAct(f, 'cl');   // evoluto: pugno + avanti = artigliata in scivolata
     else if(k === 'p' && f.in.blk) startAct(f, 'p3');   // dalla parata: montante
     else if(k === 'k' && ((f.in.r ? 1 : 0) - (f.in.l ? 1 : 0)) === f.face) startAct(f, 'sl');   // avanti + calcio: scivolata
     else if(k === 'p') startAct(f, 'p1'); else if(k === 'k') startAct(f, 'k'); else if(k === 's') { if(f.en >= 100) startAct(f, 'sp'); else { txt(R, f.x, FLOOR - 250, 'SUPER NON CARICA', '#94a3b8', 14); beep(150, .1, 'square', .04); } }
@@ -370,6 +375,7 @@ function hit(d, a, mv, proj) {
         noise(mv.big ? .3 : .12, mv.big ? .5 : .3); beep(mv.big ? 90 : 160, mv.big ? .25 : .1, 'sawtooth', .1, 50); vib(mv.big ? [40, 20, 60] : 25);
         if(d.hp <= 0) { d.ko = true; d.frz = 0; d.vy = -520; d.vx = a.face * 320; d.stun = 9; }
         if(mv.blood) { bloodFx(a, d); if(R.net) d.blN = (d.blN || 0) + 1; }
+        if(mv.zap) { zapFx(d); if(R.net) d.zpN = (d.zpN || 0) + 1; }
     }
     if(R.net && d === R.me) netSend(snap(), true);   // chi viene colpito lo dice subito
 }
@@ -584,6 +590,10 @@ function bodyTarget(f, B) {
             if(wind) { T.rot = -.16; T.dx = -12; T.sy = .94; g('armF', 1.45, 3.9); g('armB', 1.7, 4.1); }
             else if(act) { T.rot = .22; T.dx = 38; T.sx = 1.1; T.dy = 4; g('armF', FW + .55, FW + .1); g('armB', FW + .8, FW + .3); }
             else { T.rot = .08; T.dx = 12; g('armF', FW + .4, FW + .7); g('armB', FW + .6, FW + .9); }
+        } else if(k === 'sp' && isSav(f)) {   // pugno del temporale: si abbassa caricando, poi esplode verso l'alto
+            if(wind) { T.rot = -.12; T.sy = .86; T.dy = 10; T.dx = -8 + Math.sin(t * 60) * 2; g('armF', 2.0, 2.9); g('armB', 1.6, 3.6); g('legF', null, null, .25, -.4); }
+            else if(act) { T.rot = -.1; T.dy = -44; T.sy = 1.14; T.sx = .94; T.dx = 26; g('armF', UPA - .6, UPA - .25); g('armB', null, null, -.5, -.3); }
+            else { T.dy = -14; g('armF', UPA - .45, UPA + .2); }
         } else if(k === 'sp' && (isBia(f) || isMic(f))) {   // soffia il ghiaccio / lancia le gomme: indietro, poi in avanti con la testa
             if(wind) { T.rot = -.2; T.dx = -12; T.dy = -3; g('armF', 2.1, 2.5); g('armB', 1.9, 2.4); }
             else { T.rot = .17; T.dx = 16; T.sx = 1.04; g('armF', FW + .55, FW + .9); g('armB', FW + .75, FW + 1.0); }
@@ -642,7 +652,14 @@ function drawBody(ctx, f, dt, B, o) {
         if(u > -.1 && u < 1.6) { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, u) * .6); ctx.strokeStyle = '#fca5a5'; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 14; ctx.lineCap = 'round';
             for(let i = 0; i < 3; i++) { ctx.lineWidth = 7 - i; const x0 = f.x + fc * (60 + i * 16) * SC, y0 = f.y - (230 - i * 22) * SC; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + fc * 46 * SC, y0 + 40 * SC, x0 + fc * 20 * SC, y0 + 100 * SC); ctx.stroke(); } ctx.restore(); }
     }
-    if(f.act === 'sp' && !f.ko && !isBia(f) && !isGat(f) && !isMic(f)) {   // la super: due mani cariche di energia
+    if(f.act === 'sp' && !f.ko && isSav(f)) {   // fulmini viola attorno al pugno, sempre più forti fino al montante
+        const mv = mvf(f, 'sp'), w = fistWorld(f, B, 'armF'), u = f.at / mv.st, n = f.at < mv.st ? 2 + Math.floor(u * 3) : f.at < mv.st + mv.ac + 220 ? 6 : 0;
+        for(let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, r = (24 + Math.random() * 40 + (f.at >= mv.st ? 40 : 0)) * SC; bolt(ctx, w.x, w.y, w.x + Math.cos(a) * r, w.y + Math.sin(a) * r - (f.at >= mv.st ? 40 * SC : 0), 2.2); }
+        if(f.at >= mv.st && f.at < mv.st + mv.ac + 160) bolt(ctx, w.x, w.y, w.x + f.face * 30 * SC, w.y - 230 * SC, 4);   // la scia del montante verso il cielo
+        if(Math.random() < .5) R.parts.push({ x: w.x, y: w.y, vx: (Math.random() - .5) * 220, vy: (Math.random() - .5) * 220, life: .25, max: .25, ty: 'dot', col: Math.random() < .5 ? '#c4b5fd' : '#f5f3ff', sz: 3 });
+    }
+    if(f.zap > 0 && !f.ko) { f.zap -= .016; for(let i = 0; i < 2; i++) { const yy = f.y - Math.random() * 240 * SC; bolt(ctx, f.x + (Math.random() - .5) * 70 * SC, yy, f.x + (Math.random() - .5) * 90 * SC, yy - 50 * SC, 1.8); } }   // scosse addosso dopo il colpo
+    if(f.act === 'sp' && !f.ko && !isBia(f) && !isGat(f) && !isMic(f) && !isSav(f)) {   // la super: due mani cariche di energia
         ['armF', 'armB'].forEach(nm => { const w = fistWorld(f, B, nm), r = 16 + (f.at < mvf(f, 'sp').st ? f.at / 14 : 10) + Math.sin(performance.now() / 40) * 4;
             const g = ctx.createRadialGradient(w.x, w.y, 2, w.x, w.y, r * 1.8); g.addColorStop(0, '#fff'); g.addColorStop(.4, f.side ? '#67e8f9' : '#fde047'); g.addColorStop(1, 'rgba(255,100,0,0)');
             ctx.fillStyle = g; ctx.beginPath(); ctx.arc(w.x, w.y, r * 1.8, 0, Math.PI * 2); ctx.fill(); });
@@ -1057,6 +1074,27 @@ function drawArenaFront(ctx) {   // davanti: piastrelle in volo, calcinacci che 
 }
 function iceBreak(f) { sparks(f.x, f.y - 140 * SC, 26, ['#e0f2fe', '#7dd3fc', '#fff']); noise(.2, .4); beep(2200, .15, 'triangle', .06, 600); txt(R, f.x, FLOOR - 285, 'SGELATO', '#bae6fd', 16); }
 // artigliate profonde: sfregi sul colpito e sangue che cola dai bordi dello schermo
+// fulmine a zig-zag (viola con il cuore bianco)
+function bolt(ctx, x0, y0, x1, y1, w) {
+    const n = 6, pts = [[x0, y0]], dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    for(let i = 1; i < n; i++) { const k = i / n, o = (Math.random() - .5) * L * .28; pts.push([x0 + dx * k + nx * o, y0 + dy * k + ny * o]); }
+    pts.push([x1, y1]);
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.shadowColor = '#a855f7'; ctx.shadowBlur = 14;
+    [[w * 2.6, 'rgba(168,85,247,.55)'], [w, '#f5f3ff']].forEach(([lw, c]) => { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); });
+    ctx.restore();
+}
+// colpito dal pugno del temporale: un fulmine cade dal cielo sull'avversario
+function zapFx(d) {
+    if(!R) return; d.zap = 1.1; R.zaps = (R.zaps || []).concat([{ f: d, t: .55 }]);
+    sparks(d.x, d.y - 150 * SC, 30, ['#f5f3ff', '#c4b5fd', '#a855f7', '#fff']); txt(R, d.x, FLOOR - 320, 'FULMINATO!', '#c4b5fd', 24);
+    noise(.5, .8); beep(70, .6, 'sawtooth', .12, 35); later(() => beep(1600, .2, 'square', .05, 300), 60);
+}
+function drawZaps(ctx, dt) {
+    if(!R.zaps || !R.zaps.length) return;
+    R.zaps = R.zaps.filter(z => (z.t -= dt) > 0);
+    R.zaps.forEach(z => { const x = z.f.x, top = -60; for(let i = 0; i < 2; i++) bolt(ctx, x + (Math.random() - .5) * 140, top, x + (Math.random() - .5) * 30, z.f.y - 120 * SC, 5 - i * 2);
+        ctx.save(); ctx.globalAlpha = Math.min(.35, z.t); ctx.fillStyle = '#ede9fe'; ctx.fillRect(-VX - 400, -400, VW + 800, H + 800); ctx.restore(); });
+}
 function bloodFx(a, d) {
     const drips = [], P = (side, n) => { for(let i = 0; i < n; i++) drips.push({ side, pos: Math.random(), w: 3 + Math.random() * 7, max: side === 0 ? .18 + Math.random() * .45 : .12 + Math.random() * .4, spd: .05 + Math.random() * .09, dl: Math.random() * 1.4 }); };
     P(0, 26); P(1, 10); P(2, 10);
@@ -1125,6 +1163,7 @@ function draw(dt) {
     } else order.forEach(f => drawFighter(ctx, f, dt));
     R.f.forEach(f => drawProj(ctx, f));
     drawSlash(ctx, dt);
+    drawZaps(ctx, dt);
     drawParts(ctx, dt);
     if(R.arena) drawArenaFront(ctx);
     ctx.restore();
@@ -1132,7 +1171,7 @@ function draw(dt) {
     drawBlood(ctx, dt);
     if(R.cut) {   // bande da film e didascalia
         const t = R.cut.t, e = Math.min(1, t / .5, (EVO_T - t) / .4), bh = H * .13 * Math.max(0, e); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, VW, bh); ctx.fillRect(0, H - bh, VW, bh);
-        const cap = t < 1.6 ? 'QUALCOSA STA CAMBIANDO…' : t < 2.9 ? 'EVOLUZIONE!' : (R.cut.f.ch.nick || '') + (isBia(R.cut.f) ? ' RETTILE!' : isGio(R.cut.f) ? ' SUPER FORZA!' : isMic(R.cut.f) ? ' GOMMA UMANA!' : ' DEMONE!');
+        const cap = t < 1.6 ? 'QUALCOSA STA CAMBIANDO…' : t < 2.9 ? 'EVOLUZIONE!' : (R.cut.f.ch.nick || '') + (isSav(R.cut.f) ? ' TEMPESTA!' : isBia(R.cut.f) ? ' RETTILE!' : isGio(R.cut.f) ? ' SUPER FORZA!' : isMic(R.cut.f) ? ' GOMMA UMANA!' : ' DEMONE!');
         ctx.font = '14px "Press Start 2P", monospace'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#000'; ctx.strokeText(cap, VW / 2, H - bh - 16); ctx.fillStyle = t < 1.6 ? '#fca5a5' : '#ef4444'; ctx.fillText(cap, VW / 2, H - bh - 16);
     }
     const sb = $r('rxSup'); if(sb) sb.classList.toggle('full', R.me.en >= 100);
@@ -1202,7 +1241,7 @@ function bigTxt(t, col, sub, sz) { R.big = { t, col, sub, sz, at: performance.no
 function roundIntro() {
     const [a, b] = R.f;
     if(R.arena && R.roundDone !== R.round) { R.roundDone = R.round; if(R.round > 1) R.dmgBase += Math.max(0, 200 - a.hp - b.hp); }   // i danni al garage restano tra un round e l'altro
-    [a, b].forEach((f, i) => Object.assign(f, { x: i ? W - 170 : 170, y: FLOOR, vx: 0, vy: 0, hp: 100, hpShow: 100, act: 'idle', at: 0, stun: 0, ko: false, proj: [], q: '', evo: false, evoT: 0, frz: 0, blN: 0 })); R.blood = null; R.slash = [];
+    [a, b].forEach((f, i) => Object.assign(f, { x: i ? W - 170 : 170, y: FLOOR, vx: 0, vy: 0, hp: 100, hpShow: 100, act: 'idle', at: 0, stun: 0, ko: false, proj: [], q: '', evo: false, evoT: 0, frz: 0, blN: 0, zpN: 0, zap: 0 })); R.blood = null; R.slash = []; R.zaps = [];
     R.time = ROUND_S; R.ph = 'intro';
     const last = a.wins === WIN_ROUNDS - 1 && b.wins === WIN_ROUNDS - 1;
     bigTxt(last ? 'ULTIMO ROUND' : 'ROUND ' + R.round, '#ffd23f', a.ch.nick + ' VS ' + b.ch.nick, last ? 30 : 40);
@@ -1342,7 +1381,7 @@ function cpuThink(f, dt) {
     if(incoming) { if(Math.random() < .45) press(f, 'j'); else I.blk = true; return; }
     const oAtk = ATK(o.act) && o.at < (mvf(o, o.act).st + mvf(o, o.act).ac) && dist < 150;
     if(oAtk && Math.random() < [.3, .45, .6][lvl]) { I.blk = true; A.t = .35; return; }
-    if(f.en >= 100 && (isGat(f) ? dist < 200 : dist > 180) && Math.random() < .6) { press(f, 's'); return; }
+    if(f.en >= 100 && (isGat(f) || isSav(f) ? dist < 200 : dist > 180) && Math.random() < .6) { press(f, 's'); return; }
     const r = Math.random();
     if(dist > 150) { if(r < .75) I[dir > 0 ? 'r' : 'l'] = true; else if(r < .85) { press(f, 'j'); I[dir > 0 ? 'r' : 'l'] = true; } }
     else if(dist > 95) { if(r < .38) press(f, 'k'); else if(r < .72) I[dir > 0 ? 'r' : 'l'] = true; else if(r < .82) { I[dir > 0 ? 'r' : 'l'] = true; press(f, 'j'); } else if(r < .9) I[dir > 0 ? 'l' : 'r'] = true; }
@@ -1471,7 +1510,7 @@ function netReady() {
     else { R.ph = 'intro'; bigTxt('PRONTI…', '#ffd23f', '', 30); }
 }
 function snap() {
-    const f = R.me, s = { x: Math.round(f.x), y: Math.round(f.y), vx: Math.round(f.vx), vy: Math.round(f.vy), fc: f.face, a: f.act, t: Math.round(f.at), id: f.atkId, hp: f.hp, en: Math.round(f.en), ko: f.ko ? 1 : 0, ev: f.evo ? 1 : 0, fz: Math.round((f.frz || 0) * 10) / 10, bl: f.blN || 0,
+    const f = R.me, s = { x: Math.round(f.x), y: Math.round(f.y), vx: Math.round(f.vx), vy: Math.round(f.vy), fc: f.face, a: f.act, t: Math.round(f.at), id: f.atkId, hp: f.hp, en: Math.round(f.en), ko: f.ko ? 1 : 0, ev: f.evo ? 1 : 0, fz: Math.round((f.frz || 0) * 10) / 10, bl: f.blN || 0, zp: f.zpN || 0,
         pj: (f.proj || []).map(p => [p.id, Math.round(p.x), Math.round(p.y), p.d].join(',')), hp2: R.hitP.slice(-6), ts: Date.now() };   // pj come testo: Firebase non vuole liste dentro liste
     if(R.net.host) Object.assign(s, { ph: R.ph, rd: R.round, w: [R.f[0].wins, R.f[1].wins], tm: Math.round(R.time * 10) / 10 });
     return s;
@@ -1502,7 +1541,7 @@ function netRx(s) {
     if(s.bye) { netGone(); return; }
     if(s.ts && NET.seenTs && s.ts < NET.seenTs) return; NET.seenTs = s.ts;
     const f = R.foe;
-    f.frz = s.fz || 0; if((s.bl || 0) !== (f.blN || 0)) { f.blN = s.bl || 0; bloodFx(R.me, f); }
+    f.frz = s.fz || 0; if((s.bl || 0) !== (f.blN || 0)) { f.blN = s.bl || 0; bloodFx(R.me, f); } if((s.zp || 0) !== (f.zpN || 0)) { f.zpN = s.zp || 0; zapFx(f); }
     if(s.ev && !f.evo && R.ph === 'fight') evolveFx(f); else if(!s.ev && f.evo) { f.evo = false; f.evoT = 0; }
     // è stato colpito da me?
     if(s.hp < f.hp && R.ph === 'fight') {
