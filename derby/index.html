@@ -745,6 +745,23 @@ html,body,#home{background:#26262b}
 .screen{pointer-events:none}
 .sheet .kf{outline:3px solid #ffd23f!important;outline-offset:2px;position:relative}
 .sheet .kf::after{content:"◀";position:absolute;right:-18px;top:50%;transform:translateY(-50%);font:10px/1 var(--px);color:#ffd23f}
+/* GAME BOY FISSO (Mat 19/12): la console riempie lo schermo e non scorre; gettone in un angolino */
+#home{position:fixed;inset:0;overflow:hidden;min-height:0}
+.con{height:100vh;height:100svh;min-height:0!important;margin:0 auto!important;overflow:hidden;position:relative}
+.bezel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.screen{flex:1 1 auto;min-height:0;height:auto!important}
+.pad{flex-shrink:0}
+.ss{flex-shrink:0;margin-bottom:6px}
+.con-top .coinbox{position:static;margin:0 0 0 auto;padding:3px 6px 3px 3px;gap:5px;border-radius:99px;background:rgba(0,0,0,.08);box-shadow:inset 0 1px 3px rgba(0,0,0,.2);flex-shrink:0}
+.con-top .coinbox .slot{width:28px;height:28px;gap:0;border-radius:99px}
+.con-top .coinbox .slot-lbl{display:none}
+.con-top .coinbox .slot-hole{width:4px;height:14px}
+.con-top .coin-txt small{display:none}
+.con-top .coin-txt b{font-size:7px;white-space:nowrap}
+.con-top .con-brand{flex:1;text-align:center}
+.con-top #sndBtn{margin-left:6px}
+.grille{position:absolute;right:16px;bottom:calc(14px + var(--safe-bot));margin:0;padding:0}
+.grille i{height:34px}
 </style>
 </head>
 <body>
@@ -767,6 +784,10 @@ html,body,#home{background:#26262b}
     <div class="con-top">
       <button class="cbtn-s" onclick="goBack()">◀ TURNI</button>
       <span class="con-brand">DERBY·118 <i>CONSOLE</i></span>
+      <div class="coinbox" id="coinBox">
+      <div class="slot" id="coinSlot" title="Inserisci un gettone"><span class="slot-hole"></span><span class="slot-lbl">INSERT<br>COIN</span><span class="coin" id="coin"><b>118</b></span></div>
+      <div class="coin-txt"><b class="credit">CREDIT 00</b><small>TOCCA LA FESSURA PER INSERIRE UN GETTONE</small></div>
+    </div>
       <button class="cbtn-s" id="sndBtn" onclick="toggleSnd()">♪ ON</button>
     </div>
     <div class="bezel">
@@ -838,10 +859,6 @@ html,body,#home{background:#26262b}
       <div class="ab"><button class="abb b" data-k="b">B</button><button class="abb a" data-k="a">A</button></div>
     </div>
     <div class="ss"><button class="pill" data-k="select">SELECT</button><button class="pill" data-k="start">START</button></div>
-    <div class="coinbox" id="coinBox">
-      <div class="slot" id="coinSlot" title="Inserisci un gettone"><span class="slot-hole"></span><span class="slot-lbl">INSERT<br>COIN</span><span class="coin" id="coin"><b>118</b></span></div>
-      <div class="coin-txt"><b class="credit">CREDIT 00</b><small>TOCCA LA FESSURA PER INSERIRE UN GETTONE</small></div>
-    </div>
     <div class="grille"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   </div>
 </div>
