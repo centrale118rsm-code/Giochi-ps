@@ -630,32 +630,49 @@ if(document.fonts&&document.fonts.load){
   }).catch(()=>{});
 }
 const TIRE=lam(0x111216), GLASS=lam(0x172234,0x03060c);
-// l'ambulanza vera di San Marino Soccorso (foto di Mat, 20/12): fianchi, retro e davanti come rivestimento
+// l'ambulanza vera di San Marino Soccorso (foto di Mat, 20/12): carrozzeria col profilo vero del Crafter
+// (cofano, parabrezza inclinato, tetto alto con spigoli arrotondati) e le foto proiettate sopra; F31 sul tetto
 const amb=(function(){
   const g=new THREE.Group();
   const ld=new THREE.TextureLoader();
   const tx=f=>{ const t=ld.load('amb/'+f+'.webp'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=maxAniso; return t; };
-  const skin=f=>new THREE.MeshLambertMaterial({map:tx(f),alphaTest:0.5,transparent:false});
-  const W=lam(0xf2f1ec), D=lam(0x17191f);
-  // corpo pieno dietro le foto (riempie i buchi tra i pannelli)
-  mesh(boxG(1.96,2.25,4.5),W,0,1.45,0.72,g);
-  mesh(boxG(1.96,1.05,1.5),W,0,1.0,-2.2,g);
-  mesh(boxG(1.9,0.45,5.9),D,0,0.42,0,g);
-  const L=6.0, H=2.75;
-  const sR=mesh(new THREE.PlaneGeometry(L,H),skin('right'),1.04,H/2,0,g); sR.rotation.y=PI/2;
-  const sL=mesh(new THREE.PlaneGeometry(L,H),skin('left'),-1.04,H/2,0,g); sL.rotation.y=-PI/2;
-  mesh(new THREE.PlaneGeometry(2.14,H),skin('rear'),0,H/2,3.0,g);
-  const fr=mesh(new THREE.PlaneGeometry(2.57,H),skin('front'),0,H/2,-3.0,g); fr.rotation.y=PI;
-  const roof=mesh(new THREE.PlaneGeometry(2.04,4.4),W,0,2.6,0.75,g); roof.rotation.x=-PI/2;
-  // lampeggianti (si accendono a turno) e luci
+  const S=6/1024, PR=[[0,331],[24,284],[48,257],[96,231],[144,210],[168,191],[216,146],[264,99],[280,66],[296,40],[320,31],[1000,31],[1010,44]];
+  const sh=new THREE.Shape(); sh.moveTo(0.03,0.14); PR.forEach(([px,py])=>sh.lineTo(px*S,(470-py)*S)); sh.lineTo(1012*S,0.14); sh.closePath();
+  const W=1.96, bev=0.08;
+  const eg=new THREE.ExtrudeGeometry(sh,{depth:W-2*bev,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:1,steps:1});
+  eg.translate(0,0,-(W-2*bev)/2); eg.rotateY(-PI/2); eg.translate(0,0,-3);
+  // ogni faccia prende la foto che la guarda: fianchi, davanti, retro; tetto bianco, sotto scuro
+  const P=eg.attributes.position.array, buck={L:[],R:[],F:[],B:[],T:[],D:[]};
+  const va=new THREE.Vector3(), vb=new THREE.Vector3(), vc=new THREE.Vector3(), n=new THREE.Vector3();
+  for(let i=0;i<P.length;i+=9){
+    va.fromArray(P,i); vb.fromArray(P,i+3); vc.fromArray(P,i+6); n.subVectors(vc,vb).cross(vb.clone().sub(va)).normalize(); n.negate();
+    const k=n.x<-0.72?'L':n.x>0.72?'R':n.z<-0.3?'F':n.z>0.3?'B':n.y>=0?'T':'D';
+    for(let j=0;j<9;j++) buck[k].push(P[i+j]);
+  }
+  const UV={L:(x,y,z)=>[(z+3)/6,y/2.75], R:(x,y,z)=>[1-(z+3)/6,y/2.64], F:(x,y,z)=>[0.5-x/2.57,y/2.75], B:(x,y,z)=>[0.5+x/2.14,y/2.75], T:()=>[0,0], D:()=>[0,0]};
+  const MAT={L:new THREE.MeshLambertMaterial({map:tx('left')}), R:new THREE.MeshLambertMaterial({map:tx('right')}), F:new THREE.MeshLambertMaterial({map:tx('front')}), B:new THREE.MeshLambertMaterial({map:tx('rear')}), T:lam(0xf2f1ec), D:lam(0x1a1b20)};
+  for(const k in buck){
+    const ps=buck[k]; if(!ps.length) continue; const uv=[];
+    for(let i=0;i<ps.length;i+=3) uv.push(...UV[k](ps[i],ps[i+1],ps[i+2]));
+    const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.Float32BufferAttribute(ps,3)); bg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); bg.computeVertexNormals();
+    g.add(new THREE.Mesh(bg,MAT[k]));
+  }
+  // ruote vere sotto, specchietti, F31 sul tetto
+  for(const x of [-0.93,0.93]) for(const z of [-3+1.1,-3+4.73]) mesh(wheelG(0.37,0.3),TIRE,x,0.37,z,g);
+  for(const sd of [-1,1]){ mesh(boxG(0.1,0.32,0.22),lam(0x15171c),sd*1.16,1.55,-3+1.15,g); mesh(boxG(0.18,0.05,0.05),lam(0x15171c),sd*1.06,1.5,-3+1.15,g); }
+  const f31=ctex(cv(256,160,(x,w,h)=>{ x.clearRect(0,0,w,h); x.fillStyle='#14306e'; x.font='800 150px "Saira Condensed","Arial Narrow",sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('F31',w/2,h*0.56); }));
+  const roofY=(470-31)*S+bev;
+  const fp=mesh(new THREE.PlaneGeometry(1.5,0.94),new THREE.MeshLambertMaterial({map:f31,transparent:true,depthWrite:false}),0,roofY+0.012,0.9,g); fp.rotation.x=-PI/2;
+  // lampeggianti blu (davanti e dietro sul tetto)
   const mL=new THREE.MeshBasicMaterial({color:0x05102a}), mR=new THREE.MeshBasicMaterial({color:0x05102a});
-  mesh(boxG(0.6,0.2,0.42),mL,-0.62,2.72,-1.45,g); mesh(boxG(0.6,0.2,0.42),mR,0.62,2.72,-1.45,g);
-  mesh(boxG(0.36,0.14,0.18),mL,-0.82,2.7,2.88,g); mesh(boxG(0.36,0.14,0.18),mR,0.82,2.7,2.88,g);
+  const fz=-3+348*S, rz=-3+936*S;
+  mesh(boxG(0.62,0.16,0.4),mL,-0.6,roofY+0.08,fz,g); mesh(boxG(0.62,0.16,0.4),mR,0.6,roofY+0.08,fz,g);
+  mesh(boxG(0.42,0.14,0.22),mL,-0.78,roofY+0.07,rz,g); mesh(boxG(0.42,0.14,0.22),mR,0.78,roofY+0.07,rz,g);
   const tail=new THREE.MeshBasicMaterial({color:0xb01218,transparent:true,opacity:.0,blending:THREE.AdditiveBlending,depthWrite:false});
-  mesh(boxG(0.22,0.55,0.04),tail,-0.98,1.25,3.04,g); mesh(boxG(0.22,0.55,0.04),tail,0.98,1.25,3.04,g);
-  const sh=mesh(new THREE.PlaneGeometry(3.2,7.2),shadowMat,0,0.04,0,g); sh.rotation.x=-PI/2;
+  mesh(boxG(0.2,0.55,0.04),tail,-0.92,1.15,3.04,g); mesh(boxG(0.2,0.55,0.04),tail,0.92,1.15,3.04,g);
+  const sh2=mesh(new THREE.PlaneGeometry(3.0,7.0),shadowMat,0,0.04,0,g); sh2.rotation.x=-PI/2;
   const spot=new THREE.SpotLight(0xfff0d0,60,80,0.42,0.6,1.2); spot.position.set(0,1.0,-3.1); spot.target.position.set(0,0,-30); g.add(spot); g.add(spot.target);
-  const siren=new THREE.PointLight(0x2f6dff,0,24,1.4); siren.position.set(0,3.6,-1.2); g.add(siren);
+  const siren=new THREE.PointLight(0x2f6dff,0,24,1.4); siren.position.set(0,3.6,-1.0); g.add(siren);
   scene.add(g);
   return {g,mL,mR,wheels:[],tail,siren};
 })();
@@ -1318,7 +1335,7 @@ function update(dtReal){
   const rate=G.sirenT>0?10:5; const ph=Math.floor(G.t*rate)%2===0;
   amb.mL.color.setHex(ph?0x2f7dff:0x05102a); amb.mR.color.setHex(ph?0x05102a:0x2f7dff);
   amb.siren.intensity=(G.state==='over'?0.6:(G.sirenT>0?3.2:1.6))*14;
-  amb.tail.opacity=input.brake&&playing?0.95:0.25;
+  amb.tail.opacity=input.brake&&playing?0.95:0;
 
   // telecamera dietro e sopra, gira con la strada
   const asp=camera.aspect; const kk=clamp((1-asp)/0.55,0,1);
