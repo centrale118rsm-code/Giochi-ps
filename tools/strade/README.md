@@ -38,3 +38,12 @@ Provato solo su dati finti (overpass bloccato nel primo thread): da verificare s
 - Traffico: ~14 auto sul grafo vicino al giocatore; davanti nella tua corsia ti rallentano; la
   SIRENA le fa accostare. Minimappa ruotata "testa in su" con le vie vere e il punto d'arrivo.
 - Restano: gettone, saveGame(6), record b6, radio con le facce, turbo.
+
+## 20/12: dati veri scaricati da Overture Maps (strada usata)
+Dal cloud di Claude overpass-api.de chiudeva la connessione, quindi i dati arrivano da Overture Maps
+(gli stessi dati OpenStreetMap, ridistribuiti in Parquet su Amazon S3, pubblici):
+`python3 tools/strade/overture_to_osm.py /tmp/sm.json` scrive un JSON nel formato di Overpass,
+poi `build_strade.py` come sopra. Overture non segna le rotonde e spesso perde il senso unico:
+lo script le ricava dalle vie OSM chiuse ad anello, corte e tonde (senso antiorario).
+Risultato (release 2026-12-16.0): 2350 incroci, 3012 tratti, 580 vie per le chiamate, 9 castelli, 8767 edifici.
+Il motore è in `derby/codice.js` (v3).
