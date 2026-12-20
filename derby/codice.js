@@ -34,11 +34,11 @@ const CSS = `
 #cr .cr-combo{display:block;color:var(--amber);font-weight:800;font-size:16px;min-height:19px;letter-spacing:.06em}
 #cr .cr-icon{width:40px;height:40px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;padding:0}
 #cr .cr-icon svg{width:16px;height:16px;fill:currentColor}
-#cr .cr-route{align-self:center;width:min(320px,100%);display:flex;flex-direction:column;gap:5px;align-items:center}
+#cr .cr-route{align-self:center;width:min(380px,100%);display:flex;flex-direction:column;gap:5px;align-items:center}
 #cr .cr-routebar{width:100%;height:6px;border-radius:3px;background:rgba(242,240,234,.13);overflow:hidden}
 #cr .cr-routebar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1f5fd0,#8fc0ff);box-shadow:0 0 10px rgba(61,139,255,.7)}
 #cr .cr-routebar.pick i{background:linear-gradient(90deg,#c01d2a,#ff8a92);box-shadow:0 0 10px rgba(255,47,60,.7)}
-#cr .cr-routetxt{font-size:14px;letter-spacing:.06em;font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,.8);text-align:center}
+#cr .cr-routetxt{font-size:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.06em;font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,.8);text-align:center}
 #cr .cr-routetxt b{font-variant-numeric:tabular-nums}
 #cr .cr-radio{align-self:center;display:flex;gap:10px;align-items:center;width:min(360px,100%);background:rgba(10,12,20,.82);border:1px solid rgba(255,47,60,.45);border-radius:10px;padding:7px 10px 7px 7px;
   box-shadow:0 6px 22px rgba(0,0,0,.5);transform:translateY(-8px);opacity:0;transition:opacity .25s,transform .25s}
@@ -47,6 +47,13 @@ const CSS = `
 #cr .cr-radio small{display:block;font-size:10px;letter-spacing:.18em;color:#ff9aa1;font-weight:800}
 #cr .cr-radio span{display:block;font-size:16px;line-height:1.15;font-weight:700}
 #cr .cr-spacer{flex:1}
+#cr .cr-map{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 112px);width:124px;height:124px;border-radius:12px;background:rgba(10,12,20,.72);border:1px solid var(--line);pointer-events:none}
+#cr .cr-junc{position:absolute;left:12px;right:146px;bottom:calc(env(safe-area-inset-bottom,0px) + 170px);display:none;flex-direction:column;gap:6px;pointer-events:none}
+#cr .cr-junc.on{display:flex}
+#cr .cr-junc small{font-size:12px;letter-spacing:.18em;font-weight:800;color:#ffd54a;text-shadow:0 1px 6px #000}
+#cr .cr-chips{display:flex;gap:6px}
+#cr .cr-chips b{flex:1;min-width:0;background:rgba(23,71,166,.55);border:1.5px solid rgba(255,255,255,.35);border-radius:6px;padding:5px 4px;font-size:13px;line-height:1.1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cr .cr-chips b.on{background:#1747a6;border-color:#fff;box-shadow:0 0 12px rgba(143,184,255,.8)}
 #cr .cr-pads{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
 #cr .cr-pg{display:flex;gap:10px;flex:none}
 #cr .cr-speedo{flex:1;min-width:0;text-align:center;padding-bottom:4px}
@@ -137,6 +144,8 @@ const HTML = `
   </div>
   <div class="cr-radio" id="crRadio"><img id="crRadioImg" alt=""><div><small id="crRadioWho">CENTRALE 118</small><span id="crRadioTxt"></span></div></div>
   <div class="cr-toasts" id="crToasts"></div>
+  <canvas class="cr-map" id="crMap" width="256" height="256"></canvas>
+  <div class="cr-junc" id="crJunc"><small id="crJuncT">INCROCIO</small><div class="cr-chips" id="crChips"></div></div>
   <div class="cr-spacer"></div>
   <div class="cr-pads">
     <div class="cr-pg">
@@ -161,7 +170,7 @@ const HTML = `
     <div class="cr-lightbar" aria-hidden="true"><i></i><i></i></div>
     <span class="cr-eyebrow">118 · SAN MARINO · SUPERSTRADA</span>
     <h1>Codice <span>Rosso</span></h1>
-    <p class="cr-lede">La Centrale ti chiama: corri in superstrada a prendere il paziente, poi portalo all'Ospedale di Stato prima che scada il tempo. Sfiora le auto per caricare il turbo.</p>
+    <p class="cr-lede">La Centrale ti dà via e castello: parti dall'Ospedale di Stato e a ogni incrocio scegli la corsia giusta, come sulle strade vere. Strada sbagliata = secondi persi. Poi riporta il paziente al Pronto Soccorso.</p>
     <dl class="cr-howto">
       <span class="cr-touch" style="display:contents">
         <dt>◀ ▶</dt><dd>Sterza tra le corsie</dd>
@@ -173,6 +182,7 @@ const HTML = `
         <dt>SPAZIO</dt><dd>Turbo, tieni premuto</dd>
         <dt>S</dt><dd>Sirena: le auto davanti si spostano</dd>
       </span>
+      <dt>INCROCI</dt><dd>Mettiti nella corsia della direzione giusta prima del cartello</dd>
       <dt>3 URTI</dt><dd>e l'ambulanza è fuori uso</dd>
     </dl>
     <div class="cr-row">
@@ -207,6 +217,7 @@ const HTML = `
       <div class="cr-stat"><span>PAZIENTI ALL'OSPEDALE</span><b id="crSHosp">0</b></div>
       <div class="cr-stat"><span>AUTO SFIORATE</span><b id="crSNear">0</b></div>
       <div class="cr-stat"><span>VELOCITÀ MAX</span><b id="crSTop">0</b></div>
+      <div class="cr-stat"><span>INCROCI GIUSTI</span><b id="crSTurn">0</b></div>
     </div>
     <span class="cr-record" id="crRecord" hidden>NUOVO RECORD</span>
     <span class="cr-derby" id="crDerbyMsg"></span>
@@ -261,16 +272,66 @@ function crew() {
 }
 const nickOf = n => { try { const fk = faceKeyOf(String(n).toUpperCase()); return (fk && FACES.f[fk] && FACES.f[fk].k) || nice(String(n).split(' ')[0]); } catch(e) { return String(n || ''); } };
 
-// i paesi della chiamata (sempre in superstrada verso l'Ospedale di Stato)
-const PLACES = ['DOGANA', 'SERRAVALLE', 'FALCIANO', 'DOMAGNANO', 'FIORENTINO', 'FAETANO', 'ACQUAVIVA', 'CHIESANUOVA', 'MONTEGIARDINO', 'BORGO MAGGIORE', 'CITTÀ', 'CAILUNGO', 'VENTOSO', 'GALAZZANO', 'CERBAIOLA', 'MURATA'];
+// ── mappa stradale semplificata di San Marino (posizioni indicative in km: x est, y nord) ──
+// si guida da un incrocio all'altro: a ogni incrocio si sceglie la corsia (sinistra / dritto / destra)
+const NODES = {
+    OSP: { n: 'OSPEDALE DI STATO', x: 2.0, y: 2.15 },
+    JCA: { n: 'SVINCOLO CAILUNGO', x: 2.35, y: 1.7 },
+    BOR: { n: 'BORGO MAGGIORE', x: 1.55, y: 1.35 },
+    CIT: { n: 'CITTÀ', x: 1.15, y: 0.35 },
+    ACQ: { n: 'ACQUAVIVA', x: 0.1, y: 2.5 },
+    CHI: { n: 'CHIESANUOVA', x: -0.5, y: -0.7 },
+    FIO: { n: 'FIORENTINO', x: 1.7, y: -1.5 },
+    MON: { n: 'MONTEGIARDINO', x: 3.5, y: -2.3 },
+    FAE: { n: 'FAETANO', x: 4.3, y: -0.3 },
+    DOM: { n: 'DOMAGNANO', x: 3.0, y: 2.3 },
+    SER: { n: 'SERRAVALLE', x: 3.9, y: 3.5 },
+    DOG: { n: 'DOGANA', x: 4.6, y: 4.9 },
+};
+const EDGES = [['OSP','JCA'],['JCA','BOR'],['JCA','DOM'],['BOR','CIT'],['BOR','ACQ'],['CIT','FIO'],['CIT','CHI'],['ACQ','CHI'],['FIO','MON'],['DOM','SER'],['DOM','FAE'],['SER','DOG'],['SER','FAE'],['FAE','MON']];
+const SUPER = { 'JCA-DOM': 1, 'DOM-SER': 1, 'SER-DOG': 1, 'JCA-BOR': 1 };   // superstrada
+// sotto il nome, sui cartelli, come quelli veri
+const SIGNSUB = { 'JCA>DOM': 'SERRAVALLE · DOGANA · RIMINI', 'JCA>BOR': 'CITTÀ', 'DOM>SER': 'DOGANA · RIMINI', 'DOM>JCA': 'BORGO · CITTÀ · OSPEDALE', 'SER>DOM': 'BORGO · CITTÀ · OSPEDALE',
+    'BOR>JCA': 'OSPEDALE · SERRAVALLE · RIMINI', 'JCA>OSP': 'CAILUNGO', 'SER>DOG': 'RIMINI', 'BOR>CIT': 'CENTRO STORICO', 'DOG>SER': 'BORGO · CITTÀ' };
+// indirizzi delle chiamate (via, località, castello, incrocio dove si trova). Mat può mandarne altri.
+const ADDR = [
+    { v: 'Via Ranco Mauro', l: 'Dogana Bassa', c: 'Serravalle', k: 'DOG' },
+    { v: 'Via Tre Settembre', l: 'Dogana', c: 'Serravalle', k: 'DOG' },
+    { v: 'Via Falciano', l: 'Falciano', c: 'Serravalle', k: 'DOG' },
+    { v: 'Via Olivella', l: 'Serravalle', c: 'Serravalle', k: 'SER' },
+    { v: 'Via Galazzano', l: 'Galazzano', c: 'Serravalle', k: 'SER' },
+    { v: 'Via Rovereta', l: 'Rovereta', c: 'Serravalle', k: 'SER' },
+    { v: 'Via Torraccia', l: 'Torraccia', c: 'Domagnano', k: 'DOM' },
+    { v: 'Via Fiorina', l: 'Fiorina', c: 'Domagnano', k: 'DOM' },
+    { v: 'Via Ventotto Luglio', l: 'Borgo Maggiore', c: 'Borgo Maggiore', k: 'BOR' },
+    { v: 'Via Ventoso', l: 'Ventoso', c: 'Borgo Maggiore', k: 'BOR' },
+    { v: 'Via Valdragone di sopra', l: 'Valdragone', c: 'Borgo Maggiore', k: 'BOR' },
+    { v: 'Contrada del Collegio', l: 'Centro storico', c: 'Città', k: 'CIT' },
+    { v: 'Piazzale Lo Stradone', l: 'Centro storico', c: 'Città', k: 'CIT' },
+    { v: 'Via Piana', l: 'Città', c: 'Città', k: 'CIT' },
+    { v: 'Via Murata', l: 'Murata', c: 'Città', k: 'CIT' },
+    { v: 'Via Gualdicciolo', l: 'Gualdicciolo', c: 'Acquaviva', k: 'ACQ' },
+    { v: 'Via Teglio', l: 'Teglio', c: 'Chiesanuova', k: 'CHI' },
+    { v: 'Centro', l: 'Fiorentino', c: 'Fiorentino', k: 'FIO' },
+    { v: 'Via Cerbaiola', l: 'Cerbaiola', c: 'Montegiardino', k: 'MON' },
+    { v: 'Piazza del Massaro', l: 'Faetano', c: 'Faetano', k: 'FAE' },
+];
+const NB = {}; EDGES.forEach(([a, b]) => { (NB[a] = NB[a] || []).push(b); (NB[b] = NB[b] || []).push(a); });
+const km = (a, b) => Math.hypot(NODES[a].x - NODES[b].x, NODES[a].y - NODES[b].y);
+const edgeLen = (a, b) => Math.round(Math.max(480, Math.min(1150, km(a, b) * 420)) / 10) * 10;   // metri di gioco
+function distTo(t) {   // metri dal nodo t a tutti (Dijkstra, pochi nodi)
+    const D = {}; Object.keys(NODES).forEach(k => D[k] = 1e9); D[t] = 0; const Q = new Set(Object.keys(NODES));
+    while(Q.size) { let u = null; Q.forEach(k => { if(u === null || D[k] < D[u]) u = k; }); Q.delete(u); (NB[u] || []).forEach(v => { const d = D[u] + edgeLen(u, v); if(d < D[v]) D[v] = d; }); }
+    return D;
+}
 const CALLS = [
-    p => `Codice rosso a ${p}! Dolore toracico, vai!`,
-    p => `Caduta dalla scala a ${p}, ti aspettano in strada.`,
-    p => `Malore al bar di ${p}, il gestore ti fa segno.`,
-    p => `Incidente in moto a ${p}, sbrigati!`,
-    p => `Nonna con il fiatone a ${p}: codice giallo che diventa rosso.`,
-    p => `Turista svenuto a ${p} dopo 300 scalini. Vai!`,
-    p => `Sagra a ${p}, uno ha esagerato con la piadina. Corri!`,
+    a => `Codice rosso in ${a}! Dolore toracico, vai!`,
+    a => `Caduta dalla scala in ${a}, ti aspettano in strada.`,
+    a => `Malore in ${a}, il figlio ti fa segno dal cancello.`,
+    a => `Incidente in moto in ${a}, sbrigati!`,
+    a => `Nonna con il fiatone in ${a}: codice giallo che diventa rosso.`,
+    a => `Turista svenuto in ${a} dopo 300 scalini. Vai!`,
+    a => `Sagra in ${a}, uno ha esagerato con la piadina. Corri!`,
 ];
 const EVENTS = ['👴 Pensionato a 30 all\'ora!', '🚜 Trattore in superstrada!', '📸 Turista che rallenta per la foto!', '🐑 Gregge di Faetano in arrivo… scherzo, è un furgone'];
 
@@ -448,22 +509,45 @@ function drawRearDecal(x,w,h){
   x.fillText('118',w/2,h*0.45);
   x.fillStyle='#1b3f8f'; x.font='800 38px "Saira Condensed","Arial Narrow",sans-serif'; x.fillText('SAN MARINO',w/2,h*0.86);
 }
-// cartello del portale: ospedale (blu, H) oppure paese della chiamata (rosso, croce)
-let SIGN={kind:'hosp',place:''};
+// cartello del portale: ospedale (blu, H), indirizzo della chiamata (rosso, croce) o incrocio (blu, frecce per corsia)
+let SIGN={kind:'hosp'};
+const FONT=(w,px)=>w+' '+px+'px "Saira Condensed","Arial Narrow",sans-serif';
+function fitText(x,t,maxW,px,w){ let fs=px; x.font=FONT(w||800,fs); while(x.measureText(t).width>maxW&&fs>20){ fs-=2; x.font=FONT(w||800,fs); } return fs; }
+function arrowGlyph(x,cx,cy,sz,ang){   // freccia bianca ruotata: ang 0 = dritto, + = sinistra
+  x.save(); x.translate(cx,cy); x.rotate(-ang); x.beginPath();
+  x.moveTo(0,-sz); x.lineTo(sz*.62,-sz*.25); x.lineTo(sz*.2,-sz*.25); x.lineTo(sz*.2,sz); x.lineTo(-sz*.2,sz); x.lineTo(-sz*.2,-sz*.25); x.lineTo(-sz*.62,-sz*.25); x.closePath(); x.fill(); x.restore();
+}
 function drawSign(x,w,h){
+  x.clearRect(0,0,w,h);
+  if(SIGN.kind==='junc'||SIGN.kind==='go'){
+    const o=SIGN.opts, n=o.length;
+    x.fillStyle='#1747a6'; x.fillRect(0,0,w,h); x.strokeStyle='#fff'; x.lineWidth=7; x.strokeRect(9,9,w-18,h-18);
+    for(let i=0;i<n;i++){
+      const cw=(w-18)/n, x0=9+i*cw, cx=x0+cw/2;
+      if(i){ x.fillStyle='#fff'; x.fillRect(x0-2,18,4,h-36); }
+      x.fillStyle=o[i].hosp?'#fff':'#ffffff';
+      if(o[i].hosp){ x.fillStyle='#fff'; x.fillRect(cx-cw/2+20,26,54,54); x.fillStyle='#1747a6'; x.font=FONT(800,52); x.textAlign='center'; x.textBaseline='middle'; x.fillText('H',cx-cw/2+47,55); x.fillStyle='#fff'; }
+      arrowGlyph(x,cx,58,34,o[i].ang);
+      x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#fff';
+      fitText(x,o[i].n,cw-26,n>2?52:66); x.fillText(o[i].n,cx,130);
+      if(o[i].sub){ fitText(x,o[i].sub,cw-26,n>2?26:32,700); x.fillStyle='#cfe0ff'; x.fillText(o[i].sub,cx,180); }
+    }
+    if(SIGN.kind==='go'){ x.fillStyle='#ffd54a'; x.font=FONT(800,30); x.textAlign='left'; x.fillText('PROSEGUI',28,36); }
+    return;
+  }
   const hosp=SIGN.kind==='hosp';
   x.fillStyle=hosp?'#1747a6':'#b3121d'; x.fillRect(0,0,w,h);
   x.strokeStyle='#ffffff'; x.lineWidth=8; x.strokeRect(10,10,w-20,h-20);
   x.fillStyle='#ffffff'; x.fillRect(34,34,h-68,h-68);
   x.fillStyle=hosp?'#1747a6':'#b3121d'; x.textAlign='center'; x.textBaseline='middle';
-  if(hosp){ x.font='800 150px "Saira Condensed","Arial Narrow",sans-serif'; x.fillText('H',34+(h-68)/2,h/2+6); }
+  if(hosp){ x.font=FONT(800,150); x.fillText('H',34+(h-68)/2,h/2+6); }
   else { const c=34+(h-68)/2, a=(h-68)*.36, b=(h-68)*.12; x.fillRect(c-b,h/2-a,2*b,2*a); x.fillRect(c-a,h/2-b,2*a,2*b); }
   x.fillStyle='#ffffff'; x.textAlign='left';
-  const title=hosp?'OSPEDALE DI STATO':SIGN.place;
-  let fs=86; x.font='800 '+fs+'px "Saira Condensed","Arial Narrow",sans-serif'; while(x.measureText(title).width>w-h-30&&fs>40){ fs-=4; x.font='800 '+fs+'px "Saira Condensed","Arial Narrow",sans-serif'; }
-  x.fillText(title,h+8,h*0.40);
-  x.font='700 44px "Saira Condensed","Arial Narrow",sans-serif'; x.fillStyle=hosp?'#ffd2d5':'#ffe7a8';
-  x.fillText(hosp?'PRONTO SOCCORSO  ·  +TEMPO':'PAZIENTE QUI  ·  CARICA',h+10,h*0.76);
+  const title=hosp?'OSPEDALE DI STATO':SIGN.addr.v.toUpperCase();
+  fitText(x,title,w-h-30,86); x.fillText(title,h+8,h*0.40);
+  x.font=FONT(700,44); x.fillStyle=hosp?'#ffd2d5':'#ffe7a8';
+  const sub=hosp?'PRONTO SOCCORSO  ·  +TEMPO':(SIGN.addr.l+' · '+SIGN.addr.c).toUpperCase();
+  fitText(x,sub,w-h-30,44,700); x.fillText(sub,h+10,h*0.76);
 }
 const sideCanvas=cv(512,160,drawSideDecal), rearCanvas=cv(256,200,drawRearDecal), signCanvas=cv(1024,222,drawSign);
 const sideTex=ctex(sideCanvas), rearTex=ctex(rearCanvas), signTex=ctex(signCanvas);
@@ -623,15 +707,17 @@ function spawnPickup(){
   p.active=true; p.x=LANES[idx]; p.z=z; p.g.visible=true;
 }
 
-const gantry=(function(){
+const gantry=(function(){ /* portale con cartello */
   const g=new THREE.Group(); const m=lam(0x8d939e);
-  mesh(boxG(0.45,7.4,0.45),m,-10.1,3.7,0,g); mesh(boxG(0.45,7.4,0.45),m,10.1,3.7,0,g);
-  mesh(boxG(20.6,0.5,0.6),m,0,7.2,0,g);
-  mesh(new THREE.PlaneGeometry(12,2.6),new THREE.MeshBasicMaterial({map:signTex}),0,5.75,0.32,g);
+  mesh(boxG(0.45,8.6,0.45),m,-10.1,4.3,0,g); mesh(boxG(0.45,8.6,0.45),m,10.1,4.3,0,g);
+  mesh(boxG(20.6,0.5,0.6),m,0,8.4,0,g);
+  mesh(new THREE.PlaneGeometry(17,3.69),new THREE.MeshBasicMaterial({map:signTex}),0,6.3,0.32,g);
+  // frecce dipinte sulle corsie prima dell'incrocio
+  const arrows=[]; for(let i=0;i<4;i++){ const t=ctex(cv(64,160,()=>{})); const am=new THREE.Mesh(new THREE.PlaneGeometry(1.5,3.8),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:.9})); am.rotation.x=-PI/2; am.position.set(LANES[i],0.05,22); g.add(am); arrows.push({am,t}); }
   const gl=new THREE.SpriteMaterial({map:glowTex,color:0x8fb8ff,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false});
   for(const x of [-5,0,5]){ const s=new THREE.Sprite(gl); s.position.set(x,7.0,0.6); s.scale.set(3,3,1); g.add(s); }
   g.visible=false; scene.add(g);
-  return {g,gl,active:false,z:0};
+  return {g,gl,arrows,active:false,z:0};
 })();
 
 const sparkMat=new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
@@ -643,7 +729,7 @@ function emit(x,y,z,n,spread){
 }
 
 const P={x:0,vx:0,speed:0,turbo:.5,turboOn:false,damage:0,inv:0,top:0};
-const G={state:'menu',t:0,dist:0,scroll:0,score:0,time:40,combo:1,comboT:0,nears:0,hospitals:0,pickups:0,leg:'pick',place:'',nextCP:900,cpStart:0,sirenT:0,sirenCD:0,slow:1,overT:0,pickupT:5,spawnCD:1,shake:0,reason:'',lastBeep:99,fov:65,saved:false};
+const G={state:'menu',t:0,dist:0,scroll:0,score:0,time:40,combo:1,comboT:0,nears:0,hospitals:0,pickups:0,right:0,wrong:0,phase:'pick',addr:null,target:null,D:null,remMax:0,cp:null,heading:null,edgeL:1,nextCP:900,cpStart:0,sirenT:0,sirenCD:0,slow:1,overT:0,pickupT:5,spawnCD:1,shake:0,reason:'',lastBeep:99,fov:65,saved:false};
 const input={left:false,right:false,brake:false,turbo:false};
 let best=0; try{ best=parseInt(localStorage.getItem('derby118_cr_best')||'0',10)||0; }catch(e){}
 
@@ -714,28 +800,104 @@ function radio(text,who){
   $('crRadio').classList.add('on'); radioBeep();
   clearTimeout(radioTm); radioTm=setTimeout(()=>$('crRadio').classList.remove('on'),3800);
 }
-function setSign(sg){ SIGN=sg; if(!gantry.active) redrawSign(); }
+function setSign(sg){ SIGN=sg; redrawSign(); }
+// ── navigazione: da incrocio a incrocio, come in strada ──
+function nodeVec(a,b){ return {x:NODES[b].x-NODES[a].x, y:NODES[b].y-NODES[a].y}; }
+function optsFor(cp){
+  let ks=(NB[cp.at]||[]).filter(k=>k!==cp.prev); if(!ks.length) ks=(NB[cp.at]||[]).slice();
+  const h=cp.prev?nodeVec(cp.prev,cp.at):(G.heading||{x:0,y:1});
+  const o=ks.map(k=>{ const d=nodeVec(cp.at,k); const ang=Math.atan2(h.x*d.y-h.y*d.x, h.x*d.x+h.y*d.y);
+    return {k, n:NODES[k].n==='SVINCOLO CAILUNGO'?'SUPERSTRADA':NODES[k].n, sub:SIGNSUB[cp.at+'>'+k]||'', hosp:k==='OSP', ang:Math.max(-1.3,Math.min(1.3,ang))}; });
+  o.sort((p,q)=>q.ang-p.ang);   // da sinistra a destra
+  // dopo una strada sbagliata, alla rotonda si può tornare indietro
+  if(G.uturn&&cp.prev&&o.length<3&&!o.some(q=>q.k===cp.prev)) o.push({k:cp.prev,n:'INVERSIONE',sub:'TORNA A '+(NODES[cp.prev].n==='SVINCOLO CAILUNGO'?'SUPERSTRADA':NODES[cp.prev].n),hosp:false,ang:-2.7});
+  if(o.length===2&&o[1].ang>-2){ if(o[0].ang-o[1].ang<0.5){ o[0].ang=Math.max(o[0].ang,.5); o[1].ang=Math.min(o[1].ang,-.5); } }
+  return o;
+}
+function zoneIdx(n){ if(n<=1) return 0; if(n===2) return P.x<0?0:1; return P.x<-4?0:P.x>4?2:1; }
+function laneOpt(n,lane){ if(n<=1) return 0; if(n===2) return lane<2?0:1; return lane===0?0:lane===3?2:1; }
+function setLaneArrows(opts){
+  gantry.arrows.forEach((a,i)=>{ const c=a.t.image, x=c.getContext('2d'); x.clearRect(0,0,64,160);
+    if(opts){ const o=opts[laneOpt(opts.length,i)]; x.fillStyle='rgba(240,240,232,.92)'; x.save(); x.translate(32,80); x.scale(1,2.2); arrowGlyph(x,0,0,26,o.ang); x.restore(); }
+    a.t.needsUpdate=true; });
+}
+function prepSign(){
+  const cp=G.cp; if(!cp) return; if(cp.type==='dec'&&cp.at===G.target&&G.phase!=='wait') cp.type='arr';
+  if(cp.type==='arr'){ setLaneArrows(null); if(G.phase==='hosp'){ setSign({kind:'hosp'}); gantry.gl.color.setHex(0x8fb8ff); } else { setSign({kind:'pick',addr:G.addr}); gantry.gl.color.setHex(0xff9aa1); } return; }
+  cp.opts=optsFor(cp); gantry.gl.color.setHex(0x8fb8ff);
+  setSign({kind:cp.opts.length>1?'junc':'go',opts:cp.opts}); setLaneArrows(cp.opts.length>1?cp.opts:null);
+}
+function setTarget(t){ G.target=t; G.D=distTo(t); G.remMax=0; }
 function newCall(){
-  G.leg='pick'; let p; do{ p=pick(PLACES); }while(p===G.place&&PLACES.length>1); G.place=p;
-  setSign({kind:'pick',place:p}); gantry.gl.color.setHex(0xff9aa1);
-  radio(pick(CALLS)(p.charAt(0)+p.slice(1).toLowerCase()));
+  let a; do{ a=pick(ADDR); }while(G.addr&&a.v===G.addr.v&&ADDR.length>1); G.addr=a; G.phase='pick'; setTarget(a.k);
+  const at=G.cp?G.cp.at:'OSP'; G.time+=Math.ceil(G.D[at]/48)+10;
+  radio(pick(CALLS)(a.v+', '+a.l+(a.l!==a.c?' ('+a.c+')':'')));
 }
-function toHospital(){
-  G.leg='hosp'; setSign({kind:'hosp',place:''}); gantry.gl.color.setHex(0x8fb8ff);
+function passCP(){
+  const cp=G.cp; if(cp.type==='dec'&&cp.at===G.target&&G.phase!=='wait') cp.type='arr';
+  if(cp.type==='arr'){
+    if(G.phase==='pick'){
+      G.pickups++; G.score+=250; toast('PAZIENTE A BORDO','red'); toast('+250','amber'); blip(523,659,.15,'triangle',.18);
+      G.phase='hosp'; setTarget('OSP'); const b=Math.ceil(G.D[cp.at]/48)+8; G.time+=b;
+      setTimeout(()=>{ if(G.state==='play') radio(pick(['Paziente caricato, vai al Pronto Soccorso!','Ottimo! Ora all\'Ospedale di Stato, il PS è avvisato.','Carico fatto: torna a Cailungo!'])+' (+'+b+' s)'); },700);
+    } else {
+      G.hospitals++; G.score+=500; toast('PAZIENTE CONSEGNATO','blue'); toast('+500','amber');
+      blip(523,523,.15,'triangle',.18); blip(784,784,.3,'triangle',.18,.15);
+      setTimeout(()=>{ if(G.state==='play') newCall(); },1100);
+      G.phase='wait';
+    }
+    G.cp={type:'dec',at:cp.at,prev:null}; G.nextCP+=440;
+    return;
+  }
+  const opts=cp.opts||optsFor(cp), i=opts.length>1?zoneIdx(opts.length):0, nx=opts[i].k, L=edgeLen(cp.at,nx);
+  if(opts.length>1&&G.phase!=='wait'){
+    const best=Math.min(...opts.map(o=>G.D[o.k]+edgeLen(cp.at,o.k))), ok=G.D[nx]+L<=best+1;   // la migliore tra quelle possibili lì
+    G.uturn=!ok;
+    if(ok){ G.score+=60; G.right++; toast('GIUSTO · '+opts[i].n,'small'); blip(880,1175,.12,'triangle',.12); }
+    else { G.time=Math.max(0.5,G.time-5); G.wrong++; toast('STRADA SBAGLIATA  −5 s','red'); blip(300,180,.3,'square',.15);
+      setTimeout(()=>{ if(G.state==='play') radio(pick(['Ricalcolo il percorso… hai preso per '+opts[i].n+'!','Ma dove vai?! Quella è per '+opts[i].n+'. Ricalcolo.','No no no, '+opts[i].n+' è dall\'altra parte! Ricalcolo.'])); },300); }
+  }
+  G.heading=nodeVec(cp.at,nx); G.from=cp.at; G.edgeL=L;
+  G.cp={type:nx===G.target&&G.phase!=='wait'?'arr':'dec',at:nx,prev:cp.at}; G.nextCP+=L;
 }
-
-const hud={time:'',score:'',kmh:'',route:'',combo:'',hp:-1,low:null,leg:''};
+// mappa piccola come un navigatore (nord in alto): strade, tu, il punto da raggiungere. Il percorso non lo dice: lo devi sapere tu!
+const MAPB=(()=>{ const xs=Object.values(NODES).map(n=>n.x), ys=Object.values(NODES).map(n=>n.y); return {x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}; })();
+function mp(n){ const S=256, pad=26, sc=Math.min((S-2*pad)/(MAPB.x1-MAPB.x0),(S-2*pad)/(MAPB.y1-MAPB.y0)); return {x:pad+(n.x-MAPB.x0)*sc+((S-2*pad)-(MAPB.x1-MAPB.x0)*sc)/2, y:S-pad-(n.y-MAPB.y0)*sc}; }
+function drawMap(){
+  const c=$('crMap'), x=c.getContext('2d'); x.clearRect(0,0,256,256);
+  x.lineCap='round';
+  EDGES.forEach(([a,b])=>{ const p=mp(NODES[a]), q=mp(NODES[b]); const sup=SUPER[a+'-'+b]||SUPER[b+'-'+a];
+    x.strokeStyle=sup?'#c9d2ea':'#7d8499'; x.lineWidth=sup?10:5; x.beginPath(); x.moveTo(p.x,p.y); x.lineTo(q.x,q.y); x.stroke(); });
+  x.font='700 15px "Saira Condensed",sans-serif'; x.textAlign='center'; x.fillStyle='#dfe3ee';
+  Object.entries(NODES).forEach(([k,n])=>{ if(k==='JCA') return; const p=mp(n); x.fillStyle='#dfe3ee'; x.beginPath(); x.arc(p.x,p.y,4,0,7); x.fill();
+    x.fillStyle='rgba(223,227,238,.85)'; x.fillText(k==='OSP'?'H':n.n.split(' ')[0].slice(0,8),Math.max(30,Math.min(226,p.x)),p.y+(k==='BOR'||k==='CIT'?17:-8)); });
+  if(G.target){ const p=mp(NODES[G.target]); x.fillStyle=G.phase==='hosp'?'#3d8bff':'#ff2f3c'; x.beginPath(); x.arc(p.x,p.y-14,11,PI,0); x.lineTo(p.x,p.y); x.closePath(); x.fill(); x.fillStyle='#fff'; x.beginPath(); x.arc(p.x,p.y-14,4.5,0,7); x.fill(); }
+  // tu
+  let me=null; const cp=G.cp;
+  if(cp){ if(cp.prev){ const a=mp(NODES[cp.prev]), b=mp(NODES[cp.at]); const f=clamp(1-(G.nextCP-G.dist)/(G.edgeL||1),0,1); me={x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f}; } else me=mp(NODES[cp.at]); }
+  if(me){ x.fillStyle=Math.floor(G.t*4)%2?'#ffffff':'#ff2f3c'; x.strokeStyle='#000'; x.lineWidth=3; x.beginPath(); x.arc(me.x,me.y,8,0,7); x.fill(); x.stroke(); }
+}
+const hud={time:'',score:'',kmh:'',route:'',combo:'',hp:-1,low:null,junc:''};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function updateHud(){
   const tt=Math.max(0,G.time).toFixed(1); if(tt!==hud.time){ hud.time=tt; $('crTime').textContent=tt; }
   const low=G.time<10; if(low!==hud.low){ hud.low=low; $('crClock').classList.toggle('low',low); }
   const sc=String(Math.floor(G.score)); if(sc!==hud.score){ hud.score=sc; $('crScore').textContent=sc; }
   const k=String(Math.round(P.speed*3.6)); if(k!==hud.kmh){ hud.kmh=k; $('crKmh').textContent=k; }
   const cb=G.combo>1?'COMBO x'+G.combo:''; if(cb!==hud.combo){ hud.combo=cb; $('crCombo').textContent=cb; }
-  const left=Math.max(0,Math.ceil((G.nextCP-G.dist)/10)*10); const rt=G.leg+left;
+  const toCP=Math.max(0,G.nextCP-G.dist), cp=G.cp||{};
+  const rem=G.D?Math.max(0,toCP+(cp.type==='arr'?0:(G.D[cp.at]||0))):0; G.remMax=Math.max(G.remMax||0,rem);
+  const rkm=(rem/1000).toFixed(1).replace('.',',');
+  const rt=G.phase+(G.addr&&G.addr.v)+rkm;
   if(rt!==hud.route){ hud.route=rt;
-    $('crRouteTxt').innerHTML=G.leg==='pick'?'Paziente a <b>'+G.place+'</b> tra <b>'+left+'</b> m':'Ospedale di Stato tra <b>'+left+'</b> m';
-    $('crRouteBar').classList.toggle('pick',G.leg==='pick'); }
-  $('crRouteFill').style.width=(clamp((G.dist-G.cpStart)/(G.nextCP-G.cpStart),0,1)*100).toFixed(1)+'%';
+    $('crRouteTxt').innerHTML=G.phase==='pick'?'<b>'+rkm+' km</b> · 📍 <b>'+esc(G.addr.v)+'</b> · '+esc(G.addr.l)+(G.addr.l!==G.addr.c?' ('+esc(G.addr.c)+')':''):G.phase==='hosp'?'<b>'+rkm+' km</b> · 🏥 <b>Ospedale di Stato</b>':'Rientro… nuova chiamata in arrivo';
+    $('crRouteBar').classList.toggle('pick',G.phase==='pick'); }
+  const jOn=cp.type==='dec'&&cp.opts&&cp.opts.length>1&&toCP<330&&G.phase!=='wait';
+  const jz=jOn?zoneIdx(cp.opts.length):-1, jk=jOn?cp.at+jz+Math.ceil(toCP/10):'';
+  if(jk!==hud.junc){ hud.junc=jk; $('crJunc').classList.toggle('on',jOn);
+    if(jOn){ $('crJuncT').textContent='INCROCIO TRA '+Math.ceil(toCP/10)*10+' m · SCEGLI LA CORSIA'; $('crChips').innerHTML=cp.opts.map((o,i)=>'<b class="'+(i===jz?'on':'')+'">'+(o.ang<-2?'↩ ':o.ang>.35?'↖ ':o.ang<-.35?'↗ ':'↑ ')+esc(o.ang<-2?'INDIETRO':o.n)+'</b>').join(''); } }
+  drawMap();
+  $('crRouteFill').style.width=(G.remMax?clamp(1-rem/G.remMax,0,1)*100:0).toFixed(1)+'%';
   if(P.damage!==hud.hp){ hud.hp=P.damage; [...$('crHp').children].forEach((el,i)=>el.classList.toggle('lost',i>=3-P.damage)); }
   $('crTurboFill').style.width=(P.turbo*100).toFixed(1)+'%';
   $('crBT').classList.toggle('on',P.turboOn);
@@ -745,7 +907,7 @@ function updateHud(){
 function reset(){
   cars.forEach(retire); pickups.forEach(p=>{p.active=false;p.g.visible=false;}); gantry.active=false; gantry.g.visible=false;
   Object.assign(P,{x:0,vx:0,speed:24,turbo:.5,turboOn:false,damage:0,inv:0,top:0});
-  Object.assign(G,{t:0,dist:0,score:0,time:40,combo:1,comboT:0,nears:0,hospitals:0,pickups:0,leg:'pick',place:'',nextCP:900,cpStart:0,sirenT:0,sirenCD:0,slow:1,overT:0,pickupT:5,spawnCD:1.2,shake:0,reason:'',lastBeep:99,saved:false});
+  Object.assign(G,{t:0,dist:0,score:0,time:0,combo:1,comboT:0,nears:0,hospitals:0,pickups:0,right:0,wrong:0,phase:'pick',addr:null,target:null,D:null,remMax:0,uturn:false,cp:{type:'dec',at:'OSP',prev:null},heading:{x:0,y:-1},edgeL:1,nextCP:300,cpStart:0,sirenT:0,sirenCD:0,slow:1,overT:0,pickupT:5,spawnCD:1.2,shake:0,reason:'',lastBeep:99,saved:false});
   for(const k in input) input[k]=false;
   document.querySelectorAll('#cr .cr-pad.on').forEach(b=>b.classList.remove('on'));
 }
@@ -780,6 +942,7 @@ function showOver(){
   $('crSDist').textContent=(G.dist/1000).toFixed(2).replace('.',',')+' km';
   $('crSHosp').textContent=G.hospitals; $('crSNear').textContent=G.nears;
   $('crSTop').textContent=Math.round(P.top*3.6)+' km/h';
+  $('crSTurn').textContent=G.right+' su '+(G.right+G.wrong);
   $('crRecord').hidden=!isRecord;
   $('crBestOver').innerHTML='Il tuo record: <b>'+best.toLocaleString('it-IT')+'</b> punti';
   // punti nella sfida autisti contro infermieri
@@ -846,26 +1009,8 @@ function update(dtReal){
     const want=Math.min(5+Math.floor(G.dist/380),16);
     if(G.spawnCD<=0&&active<want){ spawnCar(); G.spawnCD=Math.max(0.18,0.42-G.dist/25000); }
     G.pickupT-=dt; if(G.pickupT<=0){ spawnPickup(); G.pickupT=rand(4.5,8); }
-    if(!gantry.active&&G.nextCP-G.dist<330){ gantry.active=true; gantry.z=P_Z-(G.nextCP-G.dist); gantry.g.visible=true; }
-    if(G.dist>=G.nextCP){
-      G.cpStart=G.nextCP;
-      if(G.leg==='pick'){
-        // paziente a bordo: ora di corsa all'ospedale
-        const bonus=Math.max(8,14-G.pickups); G.time+=bonus; G.pickups++; G.score+=250;
-        G.nextCP+=900+G.hospitals*150;
-        toast('PAZIENTE A BORDO','red'); toast('+'+bonus+' s  ·  +250','amber');
-        blip(523,659,.15,'triangle',.18);
-        setTimeout(()=>{ if(G.state==='play') radio(pick(['Paziente caricato, vai al Pronto Soccorso!','Ottimo! Ora dritto all\'Ospedale di Stato.','Il PS è avvisato, ti aspettano.'])); },700);
-        toHospital();
-      } else {
-        const bonus=Math.max(10,22-G.hospitals*2); G.time+=bonus; G.hospitals++; G.score+=500;
-        G.nextCP+=900+G.hospitals*150;
-        toast('PAZIENTE CONSEGNATO','blue'); toast('+'+bonus+' s  ·  +500','amber');
-        blip(523,523,.15,'triangle',.18); blip(784,784,.3,'triangle',.18,.15);
-        setTimeout(()=>{ if(G.state==='play') newCall(); },1300);
-        G.leg='wait';
-      }
-    }
+    if((!gantry.active||gantry.cp!==G.cp)&&G.nextCP-G.dist<330){ prepSign(); gantry.cp=G.cp; gantry.active=true; gantry.z=P_Z-(G.nextCP-G.dist); gantry.g.visible=true; }
+    if(G.dist>=G.nextCP){ G.cpStart=G.nextCP; passCP(); }
   } else if(G.state==='menu'){
     P.speed=approach(P.speed,20,10*dt); P.x+=(Math.sin(G.t*.35)*2.2-P.x)*Math.min(1,dt); P.vx=Math.cos(G.t*.35)*0.8; P.turboOn=false;
   } else {
@@ -929,7 +1074,7 @@ function update(dtReal){
     } else if(p.z>25){ p.active=false; p.g.visible=false; }
   }
 
-  if(gantry.active){ gantry.z+=d; gantry.g.position.z=gantry.z; if(gantry.z>40){ gantry.active=false; gantry.g.visible=false; redrawSign(); } }
+  if(gantry.active){ gantry.z+=d; gantry.g.position.z=gantry.z; if(gantry.z>40){ gantry.active=false; gantry.g.visible=false; } }
 
   for(const s of sparks){
     if(s.life<=0) continue;
@@ -1018,7 +1163,7 @@ return {
   enter(){ running=true; resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ running=false; cancelAnimationFrame(rafId); if(G.state==='play'||G.state==='paused'){ G.state='menu'; } reset(); G.state='menu'; try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{G,P,input,startGame,newCall,frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); }}
+  _t:{G,P,input,startGame,newCall,distTo,NODES,frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); }}
 };
 }
 
