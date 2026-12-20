@@ -1,0 +1,12 @@
+[out:json][timeout:180];
+area["ISO3166-1"="SM"][admin_level=2]->.sm;
+way(area.sm)[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$"];
+out body geom;
+relation(area.sm)[boundary=administrative][admin_level=8];
+out body geom;
+node(area.sm)[place~"^(town|village|hamlet|suburb|neighbourhood|locality|quarter)$"];
+out body;
+nwr(area.sm)[amenity=hospital];
+out center tags;
+way(area.sm)[building];
+out tags geom;
