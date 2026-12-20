@@ -854,6 +854,8 @@ function audioInit(){
     AU.sHi=-1;
     const len=ctx.sampleRate; const buf=ctx.createBuffer(1,len,ctx.sampleRate); const d=buf.getChannelData(0);
     for(let i=0;i<len;i++) d[i]=Math.random()*2-1; AU.noise=buf;
+    // audio vero di Mat per gli incidenti contro un altro veicolo
+    fetch('amb/incidente.mp3?v=1').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,ko)=>ctx.decodeAudioData(a,ok,ko))).then(b=>{AU.crashBuf=b;}).catch(()=>{});
   }catch(e){ AU.ctx=null; }
 }
 function noiseHit(dur,freq,gain,type){
@@ -867,6 +869,12 @@ function blip(f1,f2,dur,type,gain,delay){
   const o=ctx.createOscillator(); o.type=type||'sine'; o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(f2,t+dur);
   const g=ctx.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(gain||.2,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.connect(g); g.connect(AU.master); o.start(t); o.stop(t+dur+0.05);
+}
+function crashVoice(){
+  if(!AU.ctx||!AU.crashBuf) return; const t=AU.ctx.currentTime;
+  if(AU.crashSrc){ try{AU.crashSrc.stop();}catch(e){} }
+  const src=AU.ctx.createBufferSource(); src.buffer=AU.crashBuf; const g=AU.ctx.createGain(); g.gain.value=1.4;
+  src.connect(g); g.connect(AU.master); src.start(t+0.05); AU.crashSrc=src;
 }
 function radioBeep(){ blip(1400,1400,.06,'square',.08); blip(1050,1050,.06,'square',.08,.08); noiseHit(.18,2400,.12,'bandpass'); }
 function audioUpdate(){
@@ -1076,7 +1084,7 @@ function spawnPatrol(){
 function hit(c){
   if(c.parked){   // contro il carro attrezzi: si sbatte e si riparte, lui resta lì
     P.damage++; P.inv=1.6; G.shake=1.3; G.combo=1; G.comboT=0; P.speed*=0.25;
-    emit((c.x+P.x)/2,1.0,-(c.y+P.y)/2,30,1.4); noiseHit(.6,700,.6); blip(140,50,.35,'square',.22); flashHit();
+    emit((c.x+P.x)/2,1.0,-(c.y+P.y)/2,30,1.4); noiseHit(.6,700,.6); blip(140,50,.35,'square',.22); flashHit(); crashVoice();
     if(P.damage>=3){ endGame('wreck'); setTimeout(()=>radio('Falco 31, ironia della sorte: vi viene a prendere proprio Menicucci…'),300); }
     else { toast('CONTRO IL CARRO ATTREZZI!','red'); radio(pick(['Menicucci ti saluta! Occhio al mezzo!','Ma non l\'hai visto il carro attrezzi?!'])); }
     return;
@@ -1088,7 +1096,7 @@ function hit(c){
   P.speed*=0.45;
   emit((c.x+P.x)/2,0.9,-(c.y+P.y)/2,28,1.3);
   noiseHit(.5,900,.55); blip(160,60,.3,'square',.2);
-  flashHit();
+  flashHit(); crashVoice();
   if(P.damage>=3){ endGame('wreck'); setTimeout(()=>radio('Falco 31, mandiamo il carro attrezzi…'),300); }
   else { toast(P.damage===2?'MEZZO DANNEGGIATO':'URTO!','red'); if(P.damage===2) radio('Ma come guidi?! Attento al mezzo!'); }
 }
@@ -1440,7 +1448,7 @@ return {
   enter(){ running=true; resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{uTurn,update,cars,G,P,input,startGame,newCall,selSet,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
+  _t:{AU,hit,crashVoice,uTurn,update,cars,G,P,input,startGame,newCall,selSet,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }
