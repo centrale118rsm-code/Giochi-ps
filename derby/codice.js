@@ -65,12 +65,19 @@ const CSS = `
 #cr .cr-speedo small{display:block;font-size:11px;letter-spacing:.2em;color:var(--dim);font-weight:700}
 #cr .cr-tbar{width:min(140px,100%);height:6px;border-radius:3px;background:rgba(242,240,234,.13);margin:6px auto 0;overflow:hidden}
 #cr .cr-tbar i{display:block;height:100%;width:50%;background:var(--blue);box-shadow:0 0 10px var(--blue)}
-#cr .cr-driver{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px;font-size:11px;letter-spacing:.14em;color:var(--dim);font-weight:700}
+#cr .cr-driver{white-space:nowrap;overflow:hidden;display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px;font-size:11px;letter-spacing:.14em;color:var(--dim);font-weight:700}
 #cr .cr-driver img{width:22px;height:22px;border-radius:50%;object-fit:cover}
 #cr .cr-pad{width:66px;height:66px;border-radius:50%;border:1.5px solid rgba(242,240,234,.28);background:rgba(16,18,28,.55);color:var(--ink);
   font-weight:800;font-size:13px;letter-spacing:.08em;display:grid;place-items:center;padding:0;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);touch-action:none}
 #cr .cr-pad svg{width:24px;height:24px;fill:currentColor}
 #cr .cr-pad.on{background:rgba(242,240,234,.24);transform:scale(.95)}
+#cr .cr-pad.gas{border-color:rgba(80,200,120,.75);color:#c9f5d6;width:76px;height:76px}
+#cr .cr-pad.gas.on{background:rgba(80,200,120,.45)}
+#cr .cr-pad.brake{border-color:rgba(255,47,60,.7);color:#ffd0d3}
+#cr .cr-pad.brake.on{background:rgba(255,47,60,.4)}
+#cr .cr-pg.rt{position:relative}
+#cr .cr-pad.uturn{width:50px;height:50px;font-size:22px;position:absolute;left:46px;bottom:80px}
+#cr .cr-pg{display:flex;gap:8px;align-items:flex-end}
 #cr .cr-pad.turbo{border-color:rgba(61,139,255,.7);color:#bcd6ff}
 #cr .cr-pad.turbo.on{background:rgba(61,139,255,.45)}
 #cr .cr-pad.siren{border-color:rgba(255,47,60,.7);color:#ffd0d3;background:conic-gradient(rgba(255,47,60,.42) calc(var(--r,1)*360deg),rgba(16,18,28,.55) 0)}
@@ -152,21 +159,21 @@ const HTML = `
   <div class="cr-junc" id="crJunc"><small id="crJuncT">INCROCIO</small><div class="cr-chips" id="crChips"></div></div>
   <div class="cr-spacer"></div>
   <div class="cr-pads">
-    <div class="cr-pg">
+    <div class="cr-pg rt">
+      <button class="cr-pad uturn" id="crBU" aria-label="Inversione">↩</button>
       <button class="cr-pad" id="crBL" aria-label="Sterza a sinistra"><svg viewBox="0 0 24 24"><path d="M15.5 3.5 7 12l8.5 8.5 1.8-1.8L10.6 12l6.7-6.7z"/></svg></button>
       <button class="cr-pad" id="crBR" aria-label="Sterza a destra"><svg viewBox="0 0 24 24"><path d="M8.5 3.5 17 12l-8.5 8.5-1.8-1.8 6.7-6.7-6.7-6.7z"/></svg></button>
     </div>
     <div class="cr-speedo">
       <span class="cr-kmh" id="crKmh">0</span><small>KM/H</small>
-      <div class="cr-tbar"><i id="crTurboFill"></i></div>
       <div class="cr-driver"><img id="crDrvImg" alt=""><span id="crDrvName"></span></div>
     </div>
     <div class="cr-pg">
-      <button class="cr-pad siren" id="crBS">SIRENA</button>
-      <button class="cr-pad turbo" id="crBT">TURBO</button>
+      <button class="cr-pad brake" id="crBB">FRENO</button>
+      <button class="cr-pad gas" id="crBG">GAS</button>
     </div>
   </div>
-  <div class="cr-keys">← → scegli l'uscita / sorpassa · ↓ frena · SPAZIO turbo · S sirena · P pausa</div>
+  <div class="cr-keys">↑ gas · ↓ freno · ← → sterza · U inversione · P pausa</div>
   <div class="cr-osm">© OpenStreetMap contributors</div>
 </div>
 
@@ -178,16 +185,16 @@ const HTML = `
     <p class="cr-lede">Le vie vere di San Marino, con incroci e rotonde. La Centrale ti dà via e castello: parti dall'Ospedale di Stato e trovi la strada da solo, guardando i cartelli. Strada sbagliata = secondi persi. Poi riporta il paziente al Pronto Soccorso.</p>
     <dl class="cr-howto">
       <span class="cr-touch" style="display:contents">
-        <dt>◀ ▶</dt><dd>All'incrocio scegli dove girare; tieni premuto per sorpassare o accostare</dd>
-        <dt>TURBO</dt><dd>Tieni premuto per spingere</dd>
-        <dt>SIRENA</dt><dd>Le auto davanti si spostano</dd>
+        <dt>GAS</dt><dd>Tieni premuto per andare, FRENO per rallentare</dd>
+        <dt>◀ ▶</dt><dd>Sterza: tienilo premuto all'incrocio per girare, in strada per sorpassare</dd>
+        <dt>↩</dt><dd>Inversione a U</dd>
       </span>
       <span class="cr-fine">
-        <dt>← →</dt><dd>All'incrocio scegli dove girare; tieni premuto per sorpassare o accostare. ↓ frena</dd>
-        <dt>SPAZIO</dt><dd>Turbo, tieni premuto</dd>
-        <dt>S</dt><dd>Sirena: le auto davanti si spostano</dd>
+        <dt>↑ ↓</dt><dd>Gas e freno</dd>
+        <dt>← →</dt><dd>Sterza: tienilo premuto all'incrocio per girare, in strada per sorpassare</dd>
+        <dt>U</dt><dd>Inversione a U</dd>
       </span>
-      <dt>INCROCI</dt><dd>Il cartello blu dice dove porta ogni uscita. Puoi anche toccare la via sullo schermo</dd>
+      <dt>INCROCI</dt><dd>Il cartello blu dice dove porta ogni uscita. Curva troppo veloce = sbandata. Puoi anche toccare la via sullo schermo</dd>
       <dt>MAPPA</dt><dd>In basso a destra: le vie intorno a te e il punto rosso da raggiungere</dd>
       <dt>3 URTI</dt><dd>e l'ambulanza è fuori uso</dd>
     </dl>
@@ -324,8 +331,13 @@ const OUT=[], INC=[]; for(let i=0;i<NN;i++){ OUT.push([]); INC.push([]); }
 R.E.forEach((e,k)=>{
   const a=e[0], b=e[1], mid=e[5]||[];
   EA[k]=a; EB[k]=b; ECLS[k]=e[2]; EFL[k]=e[3]; ENM[k]=e[4];
-  const n=2+(mid.length>>1), p=new Float32Array(n*2), cu=new Float32Array(n);
-  p[0]=NX[a]; p[1]=NY[a]; for(let i=0;i<mid.length;i++) p[2+i]=mid[i]/10; p[2*n-2]=NX[b]; p[2*n-1]=NY[b];
+  // curve arrotondate: smussa gli spigoli della via (Chaikin, 2 passate), gli incroci restano dove sono
+  let q=[NX[a],NY[a]]; for(let i=0;i<mid.length;i++) q.push(mid[i]/10); q.push(NX[b],NY[b]);
+  for(let it=0;it<2&&q.length>4;it++){ const o=[q[0],q[1]]; const m=q.length>>1;
+    for(let i=0;i<m-1;i++){ const x0=q[2*i],y0=q[2*i+1],x1=q[2*i+2],y1=q[2*i+3]; if(Math.hypot(x1-x0,y1-y0)<0.6) continue;
+      if(i>0) o.push(.75*x0+.25*x1,.75*y0+.25*y1); if(i<m-2) o.push(.25*x0+.75*x1,.25*y0+.75*y1); }
+    o.push(q[q.length-2],q[q.length-1]); q=o; }
+  const n=q.length>>1, p=new Float32Array(q), cu=new Float32Array(n);
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   for(let i=0;i<n;i++){ const x=p[2*i], y=p[2*i+1]; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; if(i) cu[i]=cu[i-1]+Math.hypot(x-p[2*i-2],y-p[2*i-1]); }
   EBB[4*k]=x0; EBB[4*k+1]=y0; EBB[4*k+2]=x1; EBB[4*k+3]=y1;
@@ -818,7 +830,7 @@ function emit(x,y,z,n,spread){
 const AVG=14;   // m/s medi per il tempo concesso a ogni chiamata
 const P={de:0,s:0,prev:-1,off:2,speed:0,turbo:.5,turboOn:false,damage:0,inv:0,top:0,x:0,y:0,hx:0,hy:1};
 const G={state:'menu',t:0,dist:0,score:0,time:0,combo:1,comboT:0,nears:0,hospitals:0,pickups:0,right:0,wrong:0,phase:'wait',addr:null,tgt:null,jn:null,remMax:0,sirenT:0,sirenCD:0,slow:1,overT:0,spawnCD:1,shake:0,reason:'',lastBeep:99,fov:65,saved:false,camYaw:0,mapT:0};
-const input={left:false,right:false,brake:false,turbo:false};
+const input={left:false,right:false,brake:false,gas:false};
 let best=0; try{ best=parseInt(localStorage.getItem('derby118_cr_best')||'0',10)||0; }catch(e){}
 
 // ── audio (si spegne col tasto ♪ del Game Boy) ──
@@ -835,7 +847,11 @@ function audioInit(){
     AU.e1=ctx.createOscillator(); AU.e1.type='sawtooth'; AU.e1.frequency.value=60; AU.e1.connect(AU.ef); AU.e1.start();
     AU.e2=ctx.createOscillator(); AU.e2.type='square'; AU.e2.frequency.value=30; const g2=ctx.createGain(); g2.gain.value=.35; AU.e2.connect(g2); g2.connect(AU.ef); AU.e2.start();
     AU.sg=ctx.createGain(); AU.sg.gain.value=0; AU.sg.connect(AU.master);
-    AU.so=ctx.createOscillator(); AU.so.type='triangle'; AU.so.frequency.value=440; AU.so.connect(AU.sg); AU.so.start();
+    // sirena bitonale (due note alternate, timbro "a tromba": quadra + triangolo filtrati)
+    AU.sf=ctx.createBiquadFilter(); AU.sf.type='lowpass'; AU.sf.frequency.value=2600; AU.sf.Q.value=.7; AU.sf.connect(AU.sg);
+    AU.so=ctx.createOscillator(); AU.so.type='square'; AU.so.frequency.value=440; const gq=ctx.createGain(); gq.gain.value=.45; AU.so.connect(gq); gq.connect(AU.sf); AU.so.start();
+    AU.so2=ctx.createOscillator(); AU.so2.type='triangle'; AU.so2.frequency.value=440; AU.so2.connect(AU.sf); AU.so2.start();
+    AU.sHi=-1;
     const len=ctx.sampleRate; const buf=ctx.createBuffer(1,len,ctx.sampleRate); const d=buf.getChannelData(0);
     for(let i=0;i<len;i++) d[i]=Math.random()*2-1; AU.noise=buf;
   }catch(e){ AU.ctx=null; }
@@ -859,8 +875,12 @@ function audioUpdate(){
   AU.ef.frequency.setTargetAtTime(380+P.speed*15+(P.turboOn?500:0),t,.1);
   AU.eg.gain.setTargetAtTime(G.state==='play'?0.11:G.state==='menu'?0.045:0.02,t,.2);
   const on=G.sirenT>0&&G.state==='play';
-  AU.sg.gain.setTargetAtTime(on?0.085:0,t,.04);
-  if(on) AU.so.frequency.setTargetAtTime(Math.floor(G.t*2.2)%2?587:440,t,.01);
+  AU.sg.gain.setTargetAtTime(on?0.07:0,t,.04);
+  if(on){ // bitonale come le ambulanze italiane: La - Re, ~0,6 s per nota
+    const hi=Math.floor(G.t/0.6)%2;
+    if(hi!==AU.sHi){ AU.sHi=hi; const f=hi?587:440;
+      [AU.so,AU.so2].forEach(o=>{ o.frequency.cancelScheduledValues(t); o.frequency.setTargetAtTime(f,t,.012); }); }
+  }
 }
 function setMuted(m){
   AU.muted=m; if(AU.master) AU.master.gain.value=m?0:0.55;
@@ -945,6 +965,8 @@ function selStep(d){
 function selSet(i){ const J=G.jn; if(!J||!J.prompted||G.state!=='play') return; J.sel=clamp(i,0,J.opts.length-1); drawJSign(J); hud.junc=''; }
 function passNode(){
   const J=G.jn, p=J.opts[J.sel];
+  { const a=Math.abs(p.ang), lim=p.u?6:a>1.1?12:a>0.55?18:99;
+    if(P.speed>lim+2&&G.state==='play'){ P.speed=Math.min(P.speed*0.45,lim); G.shake=Math.max(G.shake,.8); toast('SBANDATA! FRENA PRIMA DELLE CURVE','red'); noiseHit(.5,1200,.35,'bandpass'); } }
   if(J.prompted&&G.tgt&&G.phase!=='wait'){
     const tol=Math.max(60,J.bestC*0.05);
     if(p.c<=J.bestC+tol){ G.score+=60; G.right++; toast('GIUSTO · '+String(p.chip).toUpperCase(),'small'); blip(880,1175,.12,'triangle',.12); }
@@ -954,6 +976,13 @@ function passNode(){
   } else if(p.u){ toast(J.opts.length===1?'STRADA CHIUSA · INVERSIONE':'INVERSIONE','small'); }
   P.prev=P.de; P.de=p.de;
   G.jn=junction(P.de); gantry.g.visible=false; G.gantryFor=null;
+}
+function uTurn(){
+  if(G.state!=='play') return;
+  const k=P.de>>1; if(!twoWay(k)){ toast('SENSO UNICO: NIENTE INVERSIONE','red'); return; }
+  P.de^=1; P.s=Math.max(0,deLen(P.de)-P.s); P.prev=-1; P.speed=Math.min(P.speed,3); P.off=-P.off;
+  G.jn=junction(P.de); gantry.g.visible=false; G.gantryFor=null; hud.junc='';
+  toast('INVERSIONE','small'); blip(520,380,.15,'triangle',.12);
 }
 function setTarget(T){
   G.tgt=T; G.remMax=0;
@@ -1119,9 +1148,7 @@ function updateHud(){
   if((G.mapT=(G.mapT+1)%2)===0) drawMap();
   $('crRouteFill').style.width=(G.remMax?clamp(1-rem/G.remMax,0,1)*100:0).toFixed(1)+'%';
   if(P.damage!==hud.hp){ hud.hp=P.damage; [...$('crHp').children].forEach((el,i)=>el.classList.toggle('lost',i>=3-P.damage)); }
-  $('crTurboFill').style.width=(P.turbo*100).toFixed(1)+'%';
-  $('crBT').classList.toggle('on',P.turboOn);
-  const r=1-G.sirenCD/SIREN_CD; const bs=$('crBS'); bs.style.setProperty('--r',r.toFixed(3)); bs.classList.toggle('ready',G.sirenCD<=0);
+
 }
 $('crChips').addEventListener('pointerdown',e=>{ const b=e.target.closest('b[data-i]'); if(b){ e.preventDefault(); selSet(+b.dataset.i); } });
 
@@ -1162,7 +1189,7 @@ function startGame(again){
   if(again){ try { if(CRED>0){ CRED--; credTxt(); } else { toast('INSERISCI UN GETTONE','red'); try{ insertCoinHint(); }catch(e){} return; } } catch(e) {} }
   audioInit(); reset(); G.state='play';
   const { me } = crew();
-  $('crDrvImg').src=me?faceSrc(me.n):''; $('crDrvName').textContent=me?'AUTISTA: '+String(nickOf(me.n)).toUpperCase():'';
+  $('crDrvImg').src=me?faceSrc(me.n):''; $('crDrvName').textContent=me?String(nickOf(me.n)).toUpperCase():'';
   $('crMenu').hidden=true; $('crOver').hidden=true; $('crPause').hidden=true; $('crUi').hidden=false;
   if(document.activeElement) document.activeElement.blur();
   try { fsOn(); } catch(e) {}
@@ -1218,21 +1245,27 @@ function update(dtReal){
   const k=P.de>>1, cls=ECLS[k], hw=EW(k)/2, one=ONEW(k)||!!(EFL[k]&2);
   if(playing){
     const rem=deLen(P.de)-P.s;
-    let target=SPD[cls]; if(EFL[k]&2) target=Math.min(target,11);
+    const vmax=SPD[cls]*1.2;
+    P.turboOn=false;
+    if(input.brake) P.speed=Math.max(0,P.speed-15*dt);
+    else if(input.gas) P.speed=P.speed<vmax?Math.min(vmax,P.speed+(P.speed<12?7:4.5)*dt):approach(P.speed,vmax,3*dt);
+    else P.speed=Math.max(0,P.speed-1.6*dt);
+    G.sirenT=1;   // sirena sempre accesa: le auto vicine accostano da sole
+    // all'incrocio sterzi verso l'uscita: ◀ la più a sinistra, ▶ la più a destra, niente = dritto
     const J=G.jn;
-    if(J){ const a=Math.abs(J.opts[J.sel].ang), cap=a>2.4?5:a>1.1?10:a>0.55?15:99; if(rem<28+P.speed*1.3) target=Math.min(target,cap+rem*0.22); }
-    if(input.brake) target*=0.35;
-    P.turboOn=input.turbo&&P.turbo>0.02;
-    if(P.turboOn){ target*=1.35; P.turbo=Math.max(0,P.turbo-0.3*dt); } else P.turbo=Math.min(1,P.turbo+0.025*dt);
-    P.speed=approach(P.speed,target,(P.speed<target?(P.turboOn?14:8):17)*dt);
+    if(J&&rem<38&&G.phase!=='wait'&&(input.left||input.right)){
+      const want=input.left?1.3:-1.3; let bi=J.sel, bd=1e9;
+      J.opts.forEach((o,i)=>{ if(o.u) return; const d=Math.abs(o.ang-want); if(d<bd){ bd=d; bi=i; } });
+      if(bi!==J.sel){ if(!J.prompted&&G.tgt){ J.user=true; evalJ(J); } J.sel=bi; if(J.prompted) drawJSign(J); hud.junc=''; }
+    }
     // corsia: a destra; ← per sorpassare nella corsia opposta, → per accostare; con la sirena si va al centro
     const rest=(G.sirenT>0||one)?0:(cls===0?hw*0.35:hw*0.5);
-    let to=rest; if(input.left) to=-hw+1.2; else if(input.right) to=hw-1.2;
+    let to=rest; if(rem>=38||!J||J.opts.length<2){ if(input.left) to=-hw+1.2; else if(input.right) to=hw-1.2; }
     to=clamp(to,-hw+1.15,hw-1.15);
     P.off=approach(P.off,to,6*dt);
     if(P.inv>0) P.inv-=dt;
     P.top=Math.max(P.top,P.speed);
-    G.time-=dt; G.score+=P.speed*dt*(P.turboOn?1.5:1)*0.3;
+    G.time-=dt; G.score+=P.speed*dt*0.3;
     if(G.time<10&&G.time>0){ const sec=Math.ceil(G.time); if(sec!==G.lastBeep){ G.lastBeep=sec; blip(990,990,.08,'square',.08); } }
     if(G.time<=0){ G.time=0; endGame('time'); }
     if(G.comboT>0){ G.comboT-=dt; if(G.comboT<=0) G.combo=1; }
@@ -1281,7 +1314,7 @@ function update(dtReal){
       for(const o of cars){ if(o!==c&&o.active&&o.state==='drive'&&o.de===c.de&&o.s>c.s&&o.s-c.s<o.hl+c.hl+6) lim=Math.min(lim,o.speed*0.9); }
       if(P.de===c.de&&P.s>c.s&&P.s-c.s<14) lim=Math.min(lim,P.speed);
       const dp=Math.hypot(c.x-P.x,c.y-P.y);
-      if(G.sirenT>0&&dp<120&&c.yieldT<=0&&!c.patrol){ c.yieldT=4; c.blinkT=1.6; }
+      if(G.sirenT>0&&dp<70&&c.yieldT<=0&&!c.patrol){ c.yieldT=4; c.blinkT=1.6; }
       const ccl=ECLS[c.de>>1];
       let toff=baseOff(c);
       if(c.yieldT>0){ c.yieldT-=dt; toff=EW(c.de>>1)/2-1.0; lim=Math.min(lim,c.cruise*0.45); }
@@ -1374,25 +1407,25 @@ function resize(){ const w=innerWidth, h=innerHeight; renderer.setSize(w,h,false
 addEventListener('resize',()=>{ if(running) resize(); });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&running) pauseGame(); });
 
-const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',Space:'turbo',ArrowUp:'turbo',KeyW:'turbo'};
+const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',KeyS:'brake',ArrowUp:'gas',KeyW:'gas',Space:'gas'};
 addEventListener('keydown',e=>{
   if(!running) return;
   if(G.state==='menu'&&(e.code==='Enter'||e.code==='Space')){ e.preventDefault(); startGame(false); return; }
   if(G.state==='over'&&!$('crOver').hidden&&e.code==='Enter'){ e.preventDefault(); startGame(true); return; }
   if(e.code==='KeyP'||e.code==='Escape'){ if(G.state==='play') pauseGame(); else if(G.state==='paused') resumeGame(); return; }
   if(G.state!=='play') return;
-  if(e.code==='KeyS'){ e.preventDefault(); triggerSiren(); return; }
-  const k=KEYS[e.code]; if(k){ e.preventDefault(); if(!e.repeat&&(k==='left'||k==='right')) selStep(k==='left'?-1:1); input[k]=true; }
+  if(e.code==='KeyU'){ e.preventDefault(); uTurn(); return; }
+  const k=KEYS[e.code]; if(k){ e.preventDefault(); input[k]=true; }
 });
 addEventListener('keyup',e=>{ const k=KEYS[e.code]; if(k) input[k]=false; });
 addEventListener('blur',()=>{ for(const k in input) input[k]=false; });
 function bindHold(el,key){
-  const down=e=>{ e.preventDefault(); try{ el.setPointerCapture(e.pointerId); }catch(_){} input[key]=true; el.classList.add('on'); if(key==='left'||key==='right') selStep(key==='left'?-1:1); };
+  const down=e=>{ e.preventDefault(); try{ el.setPointerCapture(e.pointerId); }catch(_){} input[key]=true; el.classList.add('on'); };
   const up=()=>{ input[key]=false; el.classList.remove('on'); };
   el.addEventListener('pointerdown',down); el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up); el.addEventListener('lostpointercapture',up);
 }
-bindHold($('crBL'),'left'); bindHold($('crBR'),'right'); bindHold($('crBT'),'turbo');
-$('crBS').addEventListener('pointerdown',e=>{ e.preventDefault(); triggerSiren(); });
+bindHold($('crBL'),'left'); bindHold($('crBR'),'right'); bindHold($('crBG'),'gas'); bindHold($('crBB'),'brake');
+$('crBU').addEventListener('pointerdown',e=>{ e.preventDefault(); uTurn(); });
 $('cr').addEventListener('contextmenu',e=>e.preventDefault());
 $('crStartBtn').addEventListener('click',()=>startGame(false));
 $('crAgainBtn').addEventListener('click',()=>startGame(true));
@@ -1407,7 +1440,7 @@ return {
   enter(){ running=true; resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{update,cars,G,P,input,startGame,newCall,selSet,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
+  _t:{uTurn,update,cars,G,P,input,startGame,newCall,selSet,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }

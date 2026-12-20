@@ -1924,7 +1924,7 @@ function nascOpen() {
 // Codice Rosso (20/12): l'ambulanza 3D in superstrada, file a parte codice.js + lib/three
 function crOpen() {
     if(window.CR) { CR.open(); return; }
-    const s = document.createElement('script'); s.src = 'codice.js?v=4';
+    const s = document.createElement('script'); s.src = 'codice.js?v=5';
     s.onload = () => CR.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
