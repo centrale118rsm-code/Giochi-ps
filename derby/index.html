@@ -786,7 +786,7 @@ html,body,#home{background:#26262b}
       <span class="con-brand">DERBY·118 <i>CONSOLE</i></span>
       <div class="coinbox" id="coinBox">
       <div class="slot" id="coinSlot" title="Inserisci un gettone"><span class="slot-hole"></span><span class="slot-lbl">INSERT<br>COIN</span><span class="coin" id="coin"><b>118</b></span></div>
-      <div class="coin-txt"><b class="credit">CREDIT 00</b><small>TOCCA LA FESSURA PER INSERIRE UN GETTONE</small></div>
+      <div class="coin-txt"><b class="credit">CREDIT 00</b><b class="piggy hide" id="piggy"></b><small>TOCCA LA FESSURA PER INSERIRE UN GETTONE</small></div>
     </div>
       <button class="cbtn-s" id="sndBtn" onclick="toggleSnd()">♪ ON</button>
     </div>
@@ -1860,7 +1860,7 @@ function useCoin() {
     b.scrollIntoView({ behavior: 'smooth', block: 'end' });
     return false;
 }
-$('coinSlot').addEventListener('click', insertCoin);
+$('coinSlot').addEventListener('click', () => insertCoin());   // per nome: conti.js lo aggancia
 // ── password per entrare: chiesta una volta su ogni telefono ──
 (function pwGate() {
     if(LS.get('derby118_pw', '') === PW_HASH) return;
@@ -1970,5 +1970,7 @@ loadDoc();
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 </script>
+<!-- 20/12 Mat: giochi accesi/spenti, gettoni al giorno, salvadanaio, registro accessi e partite (Portale Admin › Giochi) -->
+<script src="conti.js?v=1"></script>
 </body>
 </html>
