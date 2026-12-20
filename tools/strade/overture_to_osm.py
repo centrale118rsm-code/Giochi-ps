@@ -62,9 +62,16 @@ def main(dst):
     conn_id = {}
     segs = load('transportation', 'segment')
     for r in segs:
-        if r['subtype'] != 'road' or r['class'] not in HW or r['subclass'] in ('driveway', 'parking_aisle'):
+        g = None
+        if r['subtype'] == 'road' and r['class'] == 'service' and r['subclass'] in (None, 'alley'):
+            # viali dell'Ospedale (Via Vittorio Scialoja, ingresso del Pronto Soccorso): servono per arrivare al PS
+            g = wkb.loads(r['geometry'])
+            if g.distance(Point(PS[1], PS[0])) > 0.0035:
+                continue
+            r = dict(r, **{'class': 'living_street'})
+        elif r['subtype'] != 'road' or r['class'] not in HW or r['subclass'] in ('driveway', 'parking_aisle'):
             continue
-        g = wkb.loads(r['geometry'])
+        g = g or wkb.loads(r['geometry'])
         if not smb.intersects(g):
             continue
         pts = list(g.coords)
