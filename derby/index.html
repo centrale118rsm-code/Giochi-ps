@@ -1409,7 +1409,7 @@ function jingle(name, then) {
     if(then) setTimeout(() => musicPlay(then), (t - AC.currentTime) * 1000 + 300);
 }
 // la musica parte al primo tocco (i telefoni non la fanno partire da sola)
-document.addEventListener('pointerdown', () => { if(SND && !MUS.timer && !G && !(window.RISSA && RISSA.R) && !(window.CR && CR.on)) musicPlay('menu'); }, { passive: true });   // mai la musica del menu mentre si combatte
+document.addEventListener('pointerdown', () => { if(SND && !MUS.timer && !G && !(window.RISSA && RISSA.R) && !(window.CR && CR.on) && !(window.CRA && CRA.on)) musicPlay('menu'); }, { passive: true });   // mai la musica del menu mentre si combatte
 document.addEventListener('visibilitychange', () => { if(document.hidden) musicStop(); else if(SND && MUS.tune && (!G || !G.over)) { const t = MUS.tune; MUS.tune = null; musicPlay(t); } });
 const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e) {} };
 
@@ -1884,7 +1884,7 @@ function conGo(what) {
     if(what === 'g1' || what === 'g2') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin()) return; startGame(what === 'g1' ? 1 : 2); }
     else if(what === 'g3') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin()) return; rissaOpen(); }
     else if(what === 'g4') { if(!ME) { openWho(); return; } if(!gateOk()) return; lupoOpen(); }
-    else if(what === 'g6') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin()) return; crOpen(); }
+    else if(what === 'g6') { if(!ME) { openWho(); return; } if(!CR_MODE) { crPick(); return; } const m = CR_MODE; CR_MODE = ''; if(!gateOk() || !useCoin()) return; if(m === 'a') craOpen(); else crOpen(); }
     else if(what === 'g5') { if(!ME) { openWho(); return; } if(!gateOk()) return; nascOpen(); }
     else if(what === 'scores') conShow('scores'); else if(what === 'info') conShow('info');
     else if(what === 'who') openWho();
@@ -1922,6 +1922,22 @@ function nascOpen() {
     document.head.appendChild(s);
 }
 // Codice Rosso (20/12): l'ambulanza 3D in superstrada, file a parte codice.js + lib/three
+// Mat 20/12: "crea 2 versioni, una classica chiamata arcade dove c'è la strada dritta e una simulativa"
+let CR_MODE = '';
+function crPick() {
+    showSheet(`<h3>CODICE ROSSO</h3><p>Scegli come guidare.</p>
+        <button class="btn" id="crPickA">ARCADE<br><small>superstrada dritta, si corre e si schiva</small></button>
+        <button class="btn" id="crPickS" style="margin-top:10px">SIMULATORE<br><small>strade vere di San Marino, pazienti e garage</small></button>`);
+    $('crPickA').onclick = () => { CR_MODE = 'a'; closeSheet(); conGo('g6'); };
+    $('crPickS').onclick = () => { CR_MODE = 's'; closeSheet(); conGo('g6'); };
+}
+// Codice Rosso ARCADE: la versione classica (superstrada dritta), file a parte codice-arcade.js
+function craOpen() {
+    if(window.CRA) { CRA.open(); return; }
+    const s = document.createElement('script'); s.src = 'codice-arcade.js?v=1';
+    s.onload = () => CRA.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
+    document.head.appendChild(s);
+}
 function crOpen() {
     if(window.CR) { CR.open(); return; }
     const s = document.createElement('script'); s.src = 'codice.js?v=8';
@@ -1929,7 +1945,7 @@ function crOpen() {
     document.head.appendChild(s);
 }
 function conKey(k) {
-    if(window.CR && CR.on) return;
+    if((window.CR && CR.on) || (window.CRA && CRA.on)) return;
     if($('nasc') && !$('nasc').classList.contains('hide')) return;
     if(window.RISSA && $('rissa') && !$('rissa').classList.contains('hide')) return;
     if($('lupo') && !$('lupo').classList.contains('hide')) return;

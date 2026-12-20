@@ -215,7 +215,7 @@ const HTML = `
 <div class="cr-ov" id="crMenu">
   <div class="cr-panel">
     <div class="cr-lightbar" aria-hidden="true"><i></i><i></i></div>
-    <span class="cr-eyebrow">118 · SAN MARINO · STRADE VERE</span>
+    <span class="cr-eyebrow">118 · SAN MARINO · SIMULATORE · STRADE VERE</span>
     <h1>Codice <span>Rosso</span></h1>
     <p class="cr-lede">Le vie vere di San Marino, con incroci e rotonde. La Centrale ti dà via e castello: parti dall'Ospedale di Stato e trovi la strada da solo, guardando i cartelli. Strada sbagliata = secondi persi. Poi riporta il paziente al Pronto Soccorso.</p>
     <dl class="cr-howto">
