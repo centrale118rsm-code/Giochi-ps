@@ -1105,13 +1105,19 @@ function drawMap(){
   }
   const T=G.tgt;
   if(T){
-    let dx=(T.x-P.x)*sc, dy=-(T.y-P.y)*sc; const dl=Math.hypot(dx,dy), far=dl>118;
-    if(far){ dx*=118/dl; dy*=118/dl; }
-    x.save(); x.translate(dx,dy); x.rotate(PI/2+Math.atan2(-P.hy,P.hx));
-    x.fillStyle=T.kind==='hosp'?'#3d8bff':'#ff2f3c';
-    if(far){ x.beginPath(); x.arc(0,0,9,0,7); x.fill(); }
-    else { x.beginPath(); x.arc(0,-16,11,PI,0); x.lineTo(0,0); x.closePath(); x.fill(); x.fillStyle='#fff'; x.beginPath(); x.arc(0,-16,4.5,0,7); x.fill(); }
-    x.restore();
+    const col=T.kind==='hosp'?'#3d8bff':'#ff2f3c';
+    // la via della chiamata tutta colorata: il punto d'arrivo è su quella strada, non su quelle vicine
+    x.strokeStyle=col; x.lineWidth=7; x.shadowColor=col; x.shadowBlur=8; x.beginPath();
+    for(const k of T.edges){ const p=EPT[k]; x.moveTo((p[0]-P.x)*sc,-(p[1]-P.y)*sc); for(let i=2;i<p.length;i+=2) x.lineTo((p[i]-P.x)*sc,-(p[i+1]-P.y)*sc); }
+    x.stroke(); x.shadowBlur=0;
+    let dx=(T.x-P.x)*sc, dy=-(T.y-P.y)*sc; const dl=Math.hypot(dx,dy), far=dl>112;
+    x.fillStyle=col;
+    if(far){ // fuori dalla mappa: freccia sul bordo che indica la direzione
+      const a=Math.atan2(dy,dx); x.save(); x.translate(Math.cos(a)*112,Math.sin(a)*112); x.rotate(a);
+      x.beginPath(); x.moveTo(11,0); x.lineTo(-7,-9); x.lineTo(-3,0); x.lineTo(-7,9); x.closePath(); x.fill(); x.restore(); }
+    else { // punto esatto: cerchio centrato sul punto, senza spilli spostati
+      x.beginPath(); x.arc(dx,dy,9,0,7); x.fill(); x.strokeStyle='#fff'; x.lineWidth=2.5; x.stroke();
+      x.fillStyle='#fff'; x.beginPath(); x.arc(dx,dy,3,0,7); x.fill(); }
   }
   x.restore();
   x.fillStyle='#ffffff'; x.strokeStyle='#ff2f3c'; x.lineWidth=3; x.beginPath(); x.moveTo(cx,cy-13); x.lineTo(cx+9,cy+9); x.lineTo(cx,cy+4); x.lineTo(cx-9,cy+9); x.closePath(); x.fill(); x.stroke();
