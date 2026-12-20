@@ -34,26 +34,29 @@ const CSS = `
 #cr .cr-combo{display:block;color:var(--amber);font-weight:800;font-size:16px;min-height:19px;letter-spacing:.06em}
 #cr .cr-icon{width:40px;height:40px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--ink);display:grid;place-items:center;padding:0}
 #cr .cr-icon svg{width:16px;height:16px;fill:currentColor}
-#cr .cr-route{align-self:center;width:min(380px,100%);display:flex;flex-direction:column;gap:5px;align-items:center}
+#cr .cr-route{position:relative;align-self:center;width:min(380px,100%);display:flex;flex-direction:column;gap:5px;align-items:center}
 #cr .cr-routebar{width:100%;height:6px;border-radius:3px;background:rgba(242,240,234,.13);overflow:hidden}
 #cr .cr-routebar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1f5fd0,#8fc0ff);box-shadow:0 0 10px rgba(61,139,255,.7)}
 #cr .cr-routebar.pick i{background:linear-gradient(90deg,#c01d2a,#ff8a92);box-shadow:0 0 10px rgba(255,47,60,.7)}
 #cr .cr-routetxt{font-size:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.06em;font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,.8);text-align:center}
 #cr .cr-routetxt b{font-variant-numeric:tabular-nums}
-#cr .cr-radio{align-self:center;display:flex;gap:10px;align-items:center;width:min(360px,100%);background:rgba(10,12,20,.82);border:1px solid rgba(255,47,60,.45);border-radius:10px;padding:7px 10px 7px 7px;
-  box-shadow:0 6px 22px rgba(0,0,0,.5);transform:translateY(-8px);opacity:0;transition:opacity .25s,transform .25s}
-#cr .cr-radio.on{opacity:1;transform:none}
-#cr .cr-radio img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#222;flex:none;border:2px solid var(--red)}
-#cr .cr-radio small{display:block;font-size:10px;letter-spacing:.18em;color:#ff9aa1;font-weight:800}
-#cr .cr-radio span{display:block;font-size:16px;line-height:1.15;font-weight:700}
+#cr .cr-radio{position:absolute;left:50%;top:calc(100% + 8px);width:min(300px,calc(100% - 24px));display:flex;gap:8px;align-items:center;
+  background:rgba(10,12,20,.72);border-left:3px solid var(--red);border-radius:8px;padding:5px 9px 5px 5px;pointer-events:none;
+  transform:translate(-50%,-6px);opacity:0;transition:opacity .25s,transform .25s}
+#cr .cr-radio.on{opacity:1;transform:translate(-50%,0)}
+#cr .cr-radio img{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#222;flex:none}
+#cr .cr-radio div{min-width:0}
+#cr .cr-radio small{display:block;font-size:9px;letter-spacing:.16em;color:#ff9aa1;font-weight:800}
+#cr .cr-radio span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.2;font-weight:600}
+#cr .cr-radio b{color:var(--amber);font-weight:800}
 #cr .cr-spacer{flex:1}
 #cr .cr-map{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 112px);width:124px;height:124px;border-radius:12px;background:rgba(10,12,20,.72);border:1px solid var(--line);pointer-events:none}
-#cr .cr-junc{position:absolute;left:12px;right:146px;bottom:calc(env(safe-area-inset-bottom,0px) + 170px);display:none;flex-direction:column;gap:6px;pointer-events:none}
+#cr .cr-junc{position:absolute;left:12px;right:146px;bottom:calc(env(safe-area-inset-bottom,0px) + 176px);display:none;flex-direction:column;gap:6px;pointer-events:none}
 #cr .cr-junc.on{display:flex}
 #cr .cr-junc small{font-size:12px;letter-spacing:.18em;font-weight:800;color:#ffd54a;text-shadow:0 1px 6px #000}
 #cr .cr-chips{display:flex;gap:6px}
 #cr .cr-chips b{flex:1;min-width:0;background:rgba(23,71,166,.55);border:1.5px solid rgba(255,255,255,.35);border-radius:6px;padding:5px 4px;font-size:13px;line-height:1.1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#cr .cr-chips b{pointer-events:auto;cursor:pointer;white-space:normal;max-height:44px}
+#cr .cr-chips b{white-space:nowrap;font-size:12px;padding:4px 4px}
 #cr .cr-chips b small{display:block;font-size:10px;color:#cfe0ff;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #cr .cr-routetxt small{font-size:12px;color:var(--dim);font-weight:600}
 #cr .cr-osm{position:absolute;left:6px;bottom:2px;font-size:9px;color:rgba(242,240,234,.45);pointer-events:none}
@@ -65,7 +68,7 @@ const CSS = `
 #cr .cr-speedo small{display:block;font-size:11px;letter-spacing:.2em;color:var(--dim);font-weight:700}
 #cr .cr-tbar{width:min(140px,100%);height:6px;border-radius:3px;background:rgba(242,240,234,.13);margin:6px auto 0;overflow:hidden}
 #cr .cr-tbar i{display:block;height:100%;width:50%;background:var(--blue);box-shadow:0 0 10px var(--blue)}
-#cr .cr-driver{white-space:nowrap;overflow:hidden;display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px;font-size:11px;letter-spacing:.14em;color:var(--dim);font-weight:700}
+#cr .cr-driver{white-space:nowrap;overflow:hidden;display:flex;gap:6px;align-items:center;margin-top:7px;font-size:11px;letter-spacing:.14em;color:var(--dim);font-weight:700}
 #cr .cr-driver img{width:22px;height:22px;border-radius:50%;object-fit:cover}
 #cr .cr-pad{width:66px;height:66px;border-radius:50%;border:1.5px solid rgba(242,240,234,.28);background:rgba(16,18,28,.55);color:var(--ink);
   font-weight:800;font-size:13px;letter-spacing:.08em;display:grid;place-items:center;padding:0;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);touch-action:none}
@@ -75,8 +78,9 @@ const CSS = `
 #cr .cr-pad.gas.on{background:rgba(80,200,120,.45)}
 #cr .cr-pad.brake{border-color:rgba(255,47,60,.7);color:#ffd0d3}
 #cr .cr-pad.brake.on{background:rgba(255,47,60,.4)}
-#cr .cr-pg.rt{position:relative}
-#cr .cr-pad.uturn{width:50px;height:50px;font-size:22px;position:absolute;left:46px;bottom:80px}
+#cr .cr-pad small{display:block;font-size:8px;letter-spacing:.06em;font-weight:700;opacity:.75;margin-top:-14px}
+#cr .cr-wheel{width:30px;height:30px;color:rgba(242,240,234,.75);display:block;margin:0 auto 4px;will-change:transform}
+#cr .cr-speedo small.r{color:#fff;background:var(--red);border-radius:3px;padding:0 5px;display:inline-block}
 #cr .cr-pg{display:flex;gap:8px;align-items:flex-end}
 #cr .cr-pad.turbo{border-color:rgba(61,139,255,.7);color:#bcd6ff}
 #cr .cr-pad.turbo.on{background:rgba(61,139,255,.45)}
@@ -87,9 +91,9 @@ const CSS = `
   #cr .cr-pg{display:none}
   #cr .cr-keys{display:block;text-align:center;color:var(--dim);font-size:13px;letter-spacing:.08em;font-weight:500}
 }
-#cr .cr-toasts{position:absolute;left:0;right:0;top:36%;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
-#cr .cr-toast{font-family:var(--display);font-size:clamp(22px,6.5vw,34px);letter-spacing:.03em;text-shadow:0 0 18px rgba(0,0,0,.9),0 2px 0 rgba(0,0,0,.5);animation:crTin 1.4s ease-out forwards;white-space:nowrap}
-#cr .cr-toast.small{font-family:var(--hud);font-weight:800;font-size:18px;letter-spacing:.1em}
+#cr .cr-toasts{position:absolute;left:0;right:0;top:40%;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#cr .cr-toast{font-family:var(--display);font-size:clamp(18px,5vw,26px);letter-spacing:.03em;text-shadow:0 0 18px rgba(0,0,0,.9),0 2px 0 rgba(0,0,0,.5);animation:crTin 1.4s ease-out forwards;white-space:nowrap}
+#cr .cr-toast.small{font-family:var(--hud);font-weight:800;font-size:15px;letter-spacing:.1em}
 #cr .cr-toast.red{color:var(--red)} #cr .cr-toast.blue{color:#8fc0ff} #cr .cr-toast.amber{color:var(--amber)}
 @keyframes crTin{0%{opacity:0;transform:translateY(12px) scale(.85)}14%{opacity:1;transform:none}72%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
 #cr .cr-flash{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,rgba(255,30,40,.55));opacity:0;pointer-events:none;transition:opacity .5s}
@@ -139,6 +143,7 @@ const HTML = `
       <span class="cr-lbl">TEMPO</span>
       <span class="cr-big" id="crTime">40.0</span>
       <div class="cr-hp" id="crHp" aria-label="Stato del mezzo"><i></i><i></i><i></i></div>
+      <div class="cr-driver"><img id="crDrvImg" alt=""><span id="crDrvName"></span></div>
     </div>
     <div class="cr-right">
       <div class="cr-score">
@@ -152,28 +157,27 @@ const HTML = `
   <div class="cr-route">
     <div class="cr-routebar" id="crRouteBar"><i id="crRouteFill"></i></div>
     <span class="cr-routetxt" id="crRouteTxt"></span>
+    <div class="cr-radio" id="crRadio"><img id="crRadioImg" alt=""><div><small id="crRadioWho">CENTRALE 118</small><span id="crRadioTxt"></span></div></div>
   </div>
-  <div class="cr-radio" id="crRadio"><img id="crRadioImg" alt=""><div><small id="crRadioWho">CENTRALE 118</small><span id="crRadioTxt"></span></div></div>
   <div class="cr-toasts" id="crToasts"></div>
   <canvas class="cr-map" id="crMap" width="256" height="256"></canvas>
   <div class="cr-junc" id="crJunc"><small id="crJuncT">INCROCIO</small><div class="cr-chips" id="crChips"></div></div>
   <div class="cr-spacer"></div>
   <div class="cr-pads">
-    <div class="cr-pg rt">
-      <button class="cr-pad uturn" id="crBU" aria-label="Inversione">↩</button>
+    <div class="cr-pg">
       <button class="cr-pad" id="crBL" aria-label="Sterza a sinistra"><svg viewBox="0 0 24 24"><path d="M15.5 3.5 7 12l8.5 8.5 1.8-1.8L10.6 12l6.7-6.7z"/></svg></button>
       <button class="cr-pad" id="crBR" aria-label="Sterza a destra"><svg viewBox="0 0 24 24"><path d="M8.5 3.5 17 12l-8.5 8.5-1.8-1.8 6.7-6.7-6.7-6.7z"/></svg></button>
     </div>
     <div class="cr-speedo">
-      <span class="cr-kmh" id="crKmh">0</span><small>KM/H</small>
-      <div class="cr-driver"><img id="crDrvImg" alt=""><span id="crDrvName"></span></div>
+      <svg class="cr-wheel" id="crWheel" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16.5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M4 18h11l3 4h4l3-4h11M20 22v14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+      <span class="cr-kmh" id="crKmh">0</span><small id="crGear">KM/H</small>
     </div>
     <div class="cr-pg">
-      <button class="cr-pad brake" id="crBB">FRENO</button>
+      <button class="cr-pad brake" id="crBB">FRENO<small>tieni = retro</small></button>
       <button class="cr-pad gas" id="crBG">GAS</button>
     </div>
   </div>
-  <div class="cr-keys">↑ gas · ↓ freno · ← → sterza · U inversione · P pausa</div>
+  <div class="cr-keys">↑ gas · ↓ freno e retromarcia · ← → volante · P pausa</div>
   <div class="cr-osm">© OpenStreetMap contributors</div>
 </div>
 
@@ -185,17 +189,16 @@ const HTML = `
     <p class="cr-lede">Le vie vere di San Marino, con incroci e rotonde. La Centrale ti dà via e castello: parti dall'Ospedale di Stato e trovi la strada da solo, guardando i cartelli. Strada sbagliata = secondi persi. Poi riporta il paziente al Pronto Soccorso.</p>
     <dl class="cr-howto">
       <span class="cr-touch" style="display:contents">
-        <dt>GAS</dt><dd>Tieni premuto per andare, FRENO per rallentare</dd>
-        <dt>◀ ▶</dt><dd>Sterza: tienilo premuto all'incrocio per girare, in strada per sorpassare</dd>
-        <dt>↩</dt><dd>Inversione a U</dd>
+        <dt>GAS</dt><dd>Tieni premuto per accelerare</dd>
+        <dt>FRENO</dt><dd>Rallenta. Da fermo, tenuto premuto, va in retromarcia</dd>
+        <dt>◀ ▶</dt><dd>Il volante: più lo tieni, più giri. Lascia e torna dritto</dd>
       </span>
       <span class="cr-fine">
-        <dt>↑ ↓</dt><dd>Gas e freno</dd>
-        <dt>← →</dt><dd>Sterza: tienilo premuto all'incrocio per girare, in strada per sorpassare</dd>
-        <dt>U</dt><dd>Inversione a U</dd>
+        <dt>↑ ↓</dt><dd>Gas e freno (da fermo, freno = retromarcia)</dd>
+        <dt>← →</dt><dd>Il volante: più lo tieni, più giri</dd>
       </span>
-      <dt>INCROCI</dt><dd>Il cartello blu dice dove porta ogni uscita. Curva troppo veloce = sbandata. Puoi anche toccare la via sullo schermo</dd>
-      <dt>MAPPA</dt><dd>In basso a destra: le vie intorno a te e il punto rosso da raggiungere</dd>
+      <dt>INCROCI</dt><dd>Il cartello blu dice dove porta ogni uscita: rallenta e gira tu. Troppo veloce in curva e finisci sull'erba</dd>
+      <dt>MAPPA</dt><dd>In basso a destra: le vie intorno a te e il punto rosso da raggiungere. Arrivato, fermati per caricare</dd>
       <dt>3 URTI</dt><dd>e l'ambulanza è fuori uso</dd>
     </dl>
     <div class="cr-row">
@@ -292,15 +295,7 @@ function crew() {
 }
 const nickOf = n => { try { const fk = faceKeyOf(String(n).toUpperCase()); return (fk && FACES.f[fk] && FACES.f[fk].k) || nice(String(n).split(' ')[0]); } catch(e) { return String(n || ''); } };
 
-const CALLS = [
-    a => `Codice rosso in ${a}! Dolore toracico, vai!`,
-    a => `Caduta dalla scala in ${a}, ti aspettano in strada.`,
-    a => `Malore in ${a}, il figlio ti fa segno dal cancello.`,
-    a => `Incidente in moto in ${a}, sbrigati!`,
-    a => `Nonna con il fiatone in ${a}: codice giallo che diventa rosso.`,
-    a => `Turista svenuto in ${a} dopo 300 scalini. Vai!`,
-    a => `Sagra in ${a}, uno ha esagerato con la piadina. Corri!`,
-];
+const CALLS = ['Dolore toracico, codice rosso!','Caduta dalla scala, ti aspettano in strada.','Malore, il figlio ti fa segno dal cancello.','Incidente in moto, sbrigati!','Nonna col fiatone, sta peggiorando.','Turista svenuto dopo 300 scalini.','Sagra: troppa piadina. Corri!'];
 const EVENTS = ['👴 Pensionato a 30 all\'ora!', '🚜 Trattore in superstrada!', '📸 Turista che rallenta per la foto!', '🐑 Gregge di Faetano in arrivo… scherzo, è un furgone'];
 
 function init() {
@@ -670,7 +665,7 @@ const amb=(function(){
     g.add(new THREE.Mesh(bg,MAT[k]));
   }
   // ruote vere sotto, specchietti, F31 sul tetto
-  for(const x of [-0.93,0.93]) for(const z of [-3+1.1,-3+4.73]) mesh(wheelG(0.37,0.3),TIRE,x,0.37,z,g);
+  const fw=[]; for(const x of [-0.93,0.93]) for(const z of [-3+1.1,-3+4.73]){ const w=mesh(wheelG(0.37,0.3),TIRE,x,0.37,z,g); if(z<0) fw.push(w); }
   for(const sd of [-1,1]){ mesh(boxG(0.1,0.32,0.22),lam(0x15171c),sd*1.16,1.55,-3+1.15,g); mesh(boxG(0.18,0.05,0.05),lam(0x15171c),sd*1.06,1.5,-3+1.15,g); }
   const f31=ctex(cv(256,160,(x,w,h)=>{ x.clearRect(0,0,w,h); x.fillStyle='#14306e'; x.font='800 150px "Saira Condensed","Arial Narrow",sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('F31',w/2,h*0.56); }));
   const roofY=(470-31)*S+bev;
@@ -682,11 +677,14 @@ const amb=(function(){
   mesh(boxG(0.42,0.14,0.22),mL,-0.78,roofY+0.07,rz,g); mesh(boxG(0.42,0.14,0.22),mR,0.78,roofY+0.07,rz,g);
   const tail=new THREE.MeshBasicMaterial({color:0xb01218,transparent:true,opacity:.0,blending:THREE.AdditiveBlending,depthWrite:false});
   mesh(boxG(0.2,0.55,0.04),tail,-0.92,1.15,3.04,g); mesh(boxG(0.2,0.55,0.04),tail,0.92,1.15,3.04,g);
+  const revL=new THREE.MeshBasicMaterial({color:0xf4f2ea,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+  mesh(boxG(0.16,0.16,0.04),revL,-0.92,0.78,3.05,g); mesh(boxG(0.16,0.16,0.04),revL,0.92,0.78,3.05,g);
+  g.rotation.order='YXZ';
   const sh2=mesh(new THREE.PlaneGeometry(3.0,7.0),shadowMat,0,0.04,0,g); sh2.rotation.x=-PI/2;
   const spot=new THREE.SpotLight(0xfff0d0,60,80,0.42,0.6,1.2); spot.position.set(0,1.0,-3.1); spot.target.position.set(0,0,-30); g.add(spot); g.add(spot.target);
   const siren=new THREE.PointLight(0x2f6dff,0,24,1.4); siren.position.set(0,3.6,-1.0); g.add(siren);
   scene.add(g);
-  return {g,mL,mR,wheels:[],tail,siren};
+  return {g,mL,mR,wheels:[],fw,tail,revL,siren};
 })();
 
 const CAR_COLORS=[0x3567d6,0xdedcd6,0x222429,0xb3302a,0x6b7a8f,0xd8a422,0x2d7a59,0x7f4cbf,0x9aa3ad,0x12345a];
@@ -854,6 +852,8 @@ function audioInit(){
     AU.sHi=-1;
     const len=ctx.sampleRate; const buf=ctx.createBuffer(1,len,ctx.sampleRate); const d=buf.getChannelData(0);
     for(let i=0;i<len;i++) d[i]=Math.random()*2-1; AU.noise=buf;
+    const loop=(type,f,q)=>{ const src=ctx.createBufferSource(); src.buffer=buf; src.loop=true; const fl=ctx.createBiquadFilter(); fl.type=type; fl.frequency.value=f; fl.Q.value=q; const g=ctx.createGain(); g.gain.value=0; src.connect(fl); fl.connect(g); g.connect(AU.master); src.start(); return g; };
+    AU.squeal=loop('bandpass',2300,9); AU.grass=loop('lowpass',260,1);
     // audio vero di Mat per gli incidenti contro un altro veicolo
     fetch('amb/incidente.mp3?v=1').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,ko)=>ctx.decodeAudioData(a,ok,ko))).then(b=>{AU.crashBuf=b;}).catch(()=>{});
   }catch(e){ AU.ctx=null; }
@@ -878,15 +878,18 @@ function crashVoice(){
 }
 function radioBeep(){ blip(1400,1400,.06,'square',.08); blip(1050,1050,.06,'square',.08,.08); noiseHit(.18,2400,.12,'bandpass'); }
 function audioUpdate(){
-  if(!AU.ctx) return; const t=AU.ctx.currentTime; const f=45+P.speed*1.5+(P.turboOn?28:0);
+  if(!AU.ctx) return; const t=AU.ctx.currentTime; const f=45+Math.abs(P.speed)*1.5+(input.gas&&G.state==='play'?10:0);
   AU.e1.frequency.setTargetAtTime(f,t,.08); AU.e2.frequency.setTargetAtTime(f/2+0.7,t,.08);
-  AU.ef.frequency.setTargetAtTime(380+P.speed*15+(P.turboOn?500:0),t,.1);
+  AU.ef.frequency.setTargetAtTime(380+Math.abs(P.speed)*15+(input.gas&&G.state==='play'?250:0),t,.1);
   AU.eg.gain.setTargetAtTime(G.state==='play'?0.11:G.state==='menu'?0.045:0.02,t,.2);
+  const pl=G.state==='play';
+  if(AU.squeal){ AU.squeal.gain.setTargetAtTime(pl&&P.road<=0.4?clamp((Math.abs(P.alat||0)-5.2)*0.09,0,0.22):0,t,.05);
+    AU.grass.gain.setTargetAtTime(pl&&P.road>0.4?clamp(Math.abs(P.speed)*0.02,0,0.35):0,t,.08); }
   const on=G.sirenT>0&&G.state==='play';
   AU.sg.gain.setTargetAtTime(on?0.07:0,t,.04);
-  if(on){ // bitonale come le ambulanze italiane: La - Re, ~0,6 s per nota
-    const hi=Math.floor(G.t/0.6)%2;
-    if(hi!==AU.sHi){ AU.sHi=hi; const f=hi?587:440;
+  if(on){ // bitonale delle ambulanze italiane (DM 1980): Sol 392 Hz e Mi 660 Hz alternati
+    const hi=Math.floor(G.t/0.75)%2;
+    if(hi!==AU.sHi){ AU.sHi=hi; const f=hi?660:392;
       [AU.so,AU.so2].forEach(o=>{ o.frequency.cancelScheduledValues(t); o.frequency.setTargetAtTime(f,t,.012); }); }
   }
 }
@@ -910,11 +913,12 @@ function radio(text,who){
   const { me, all } = crew();
   let op = who;
   if(!op){ const others=all.filter(([,f])=>!me||faceKeyOf(String(me.n).toUpperCase())!==faceKeyOf(String(f.n).toUpperCase())); const c=others.length?pick(others):null; op=c?{n:c[1].n,img:c[1].img}:{n:'CENTRALE',img:''}; }
-  $('crRadioImg').src=op.img||''; $('crRadioImg').style.visibility=op.img?'visible':'hidden';
+  $('crRadioImg').src=op.img||''; $('crRadioImg').style.display=op.img?'':'none';
   $('crRadioWho').textContent='CENTRALE 118 · '+String(nickOf(op.n)).toUpperCase();
-  $('crRadioTxt').textContent=text;
+  const m=String(text).match(/^(.*?)\s*(\(\+\d+ s\))?$/);
+  $('crRadioTxt').innerHTML=esc(m[1])+(m[2]?' <b>'+m[2].slice(1,-1)+'</b>':'');
   $('crRadio').classList.add('on'); radioBeep();
-  clearTimeout(radioTm); radioTm=setTimeout(()=>$('crRadio').classList.remove('on'),3800);
+  clearTimeout(radioTm); radioTm=setTimeout(()=>$('crRadio').classList.remove('on'),Math.min(4200,1800+text.length*35));
 }
 
 // ══ navigazione sulle strade vere ══
@@ -925,12 +929,12 @@ function junction(de){   // l'incrocio alla fine del tratto: uscite ordinate da 
   const opts=[];
   for(const od of OUT[v]){ if(od===r) continue; at(od,Math.min(14,deLen(od)),T2);
     const dx=T2.x-NX[v], dy=T2.y-NY[v]; opts.push({de:od,k:od>>1,ang:Math.atan2(hx*dy-hy*dx,hx*dx+hy*dy)}); }
-  if(twoWay(de>>1)) opts.push({de:r,k:de>>1,ang:3.0,u:true});
   opts.sort((a,b)=>b.ang-a.ang);
   let def=-1, ds=1e9;
   opts.forEach((p,i)=>{ if(p.u) return; const sc=Math.abs(p.ang)+(ENM[p.k]>=0&&ENM[p.k]===ENM[de>>1]?-.35:0)+ECLS[p.k]*.04; if(sc<ds){ ds=sc; def=i; } });
-  if(def<0) def=opts.findIndex(p=>p.u);
+  if(def<0) def=0;
   const J={v,de,opts,def,sel:def,prompted:false,user:false,bestC:0};
+  if(!opts.length){ J.dead=true; return J; }
   evalJ(J); return J;
 }
 function optCost(T,p){ return T.edges.has(p.k)?0:deLen(p.de)+T.D[deTo(p.de)]; }
@@ -939,7 +943,7 @@ function evalJ(J){
   if(!T||G.phase==='wait'){ J.sel=J.def; return; }
   J.opts.forEach(p=>p.c=optCost(T,p));
   J.bestC=Math.min(...J.opts.map(p=>p.c));
-  const nonU=J.opts.filter(p=>!p.u);
+  const nonU=J.opts;
   const need=J.opts[J.def].c>J.bestC+5;
   const sig=nonU.filter(p=>ECLS[p.k]<=3).length>=2;
   const near=T.D[J.v]<450;
@@ -961,40 +965,22 @@ function labelJ(J){   // come i cartelli veri: per ogni uscita i castelli che si
   drawJSign(J);
 }
 function drawJSign(J){
-  const o=J.opts.length>4?J.opts.filter((p,i)=>!p.u||i===J.sel).slice(0,4):J.opts;
-  setSign({kind:'junc',sel:o.indexOf(J.opts[J.sel]),opts:o.map(p=>({n:p.n,sub:p.sub,hosp:p.hosp,ang:p.u?2.6:clamp(p.ang,-1.5,1.5)}))});
+  const o=J.opts.slice(0,4);
+  setSign({kind:'junc',sel:-1,opts:o.map(p=>({n:p.n,sub:p.sub,hosp:p.hosp,ang:p.u?2.6:clamp(p.ang,-1.5,1.5)}))});
 }
-function selStep(d){
-  const J=G.jn; if(!J||G.state!=='play') return;
-  const rem=deLen(P.de)-P.s;
-  if(!J.prompted){ if(rem>90||!G.tgt||G.phase==='wait'||J.opts.length<2) return; J.user=true; evalJ(J); }
-  const n=clamp(J.sel+d,0,J.opts.length-1); if(n!==J.sel){ J.sel=n; drawJSign(J); blip(660,660,.04,'square',.06); hud.junc=''; }
-}
-function selSet(i){ const J=G.jn; if(!J||!J.prompted||G.state!=='play') return; J.sel=clamp(i,0,J.opts.length-1); drawJSign(J); hud.junc=''; }
-function passNode(){
-  const J=G.jn, p=J.opts[J.sel];
-  { const a=Math.abs(p.ang), lim=p.u?6:a>1.1?12:a>0.55?18:99;
-    if(P.speed>lim+2&&G.state==='play'){ P.speed=Math.min(P.speed*0.45,lim); G.shake=Math.max(G.shake,.8); toast('SBANDATA! FRENA PRIMA DELLE CURVE','red'); noiseHit(.5,1200,.35,'bandpass'); } }
-  if(J.prompted&&G.tgt&&G.phase!=='wait'){
-    const tol=Math.max(60,J.bestC*0.05);
-    if(p.c<=J.bestC+tol){ G.score+=60; G.right++; toast('GIUSTO · '+String(p.chip).toUpperCase(),'small'); blip(880,1175,.12,'triangle',.12); }
-    else { G.time=Math.max(0.5,G.time-5); G.wrong++; toast('STRADA SBAGLIATA  −5 s','red'); blip(300,180,.3,'square',.15);
-      const w=p.chip;
-      setTimeout(()=>{ if(G.state==='play') radio(pick(['Ricalcolo il percorso… hai preso '+w+'!','Ma dove vai?! Non è '+w+'. Ricalcolo.','No no no, '+w+' non va bene! Torna indietro o trova un\'altra strada.'])); },300); }
-  } else if(p.u){ toast(J.opts.length===1?'STRADA CHIUSA · INVERSIONE':'INVERSIONE','small'); }
-  P.prev=P.de; P.de=p.de;
-  G.jn=junction(P.de); gantry.g.visible=false; G.gantryFor=null;
-}
-function uTurn(){
-  if(G.state!=='play') return;
-  const k=P.de>>1; if(!twoWay(k)){ toast('SENSO UNICO: NIENTE INVERSIONE','red'); return; }
-  P.de^=1; P.s=Math.max(0,deLen(P.de)-P.s); P.prev=-1; P.speed=Math.min(P.speed,3); P.off=-P.off;
-  G.jn=junction(P.de); gantry.g.visible=false; G.gantryFor=null; hud.junc='';
-  toast('INVERSIONE','small'); blip(520,380,.15,'triangle',.12);
+// sei passato da un incrocio: guardiamo dove sei andato davvero
+function judgePass(J,de){
+  if(!J||J.dead||!G.tgt||G.phase==='wait'||J.opts.length<2) return;
+  const T=G.tgt, cost=o=>optCost(T,o);
+  const best=Math.min(...J.opts.map(cost)), mine=cost({de,k:de>>1});
+  const nm=roadName(de>>1)||(EFL[de>>1]&2?'la rotonda':'quella strada');
+  if(mine<=best+Math.max(60,best*0.05)){ if(J.prompted){ G.score+=60; G.right++; toast('GIUSTO','small'); blip(880,1175,.12,'triangle',.12); } }
+  else { G.time=Math.max(0.5,G.time-5); G.wrong++; toast('STRADA SBAGLIATA  −5 s','red'); blip(300,180,.3,'square',.15);
+    setTimeout(()=>{ if(G.state==='play') radio(pick(['Non è '+nm+'! Torna indietro.','Ma dove vai?! Non '+nm+'.','No, '+nm+' no! Gira appena puoi.'])); },300); }
 }
 function setTarget(T){
   G.tgt=T; G.remMax=0;
-  if(G.jn) evalJ(G.jn);
+  if(G.jn&&!G.jn.dead) evalJ(G.jn);
   if(T){ beacon.g.position.set(T.x,0,-T.y); beacon.g.visible=true; const col=T.kind==='hosp'?0x3d8bff:0xff2f3c; beacon.mat.color.setHex(col); beacon.sm.color.setHex(col); }
   else beacon.g.visible=false;
 }
@@ -1015,14 +1001,14 @@ function newCall(){
   G.addr={v:st.v,l:st.l||st.c,c:st.c};
   G.phase='pick'; setTarget({edges:new Set(st.edges),D:r.D,x:T3.x,y:T3.y,kind:'pick'});
   const b=Math.ceil(r.d/AVG)+8; G.time+=b;
-  const a=G.addr; radio(pick(CALLS)(a.v+', '+a.l+(a.l!==a.c?' ('+a.c+')':''))+' (+'+b+' s)');
+  radio(pick(CALLS)+' (+'+b+' s)');
 }
 function arrive(){
   if(G.phase==='pick'){
     G.pickups++; G.score+=250; toast('PAZIENTE A BORDO','red'); toast('+250','amber'); blip(523,659,.15,'triangle',.18);
     G.phase='hosp'; setTarget({edges:HOSP.edges,D:HOSP.D,x:HOSP.x,y:HOSP.y,kind:'hosp'});
     const b=Math.ceil((deLen(P.de)-P.s+HOSP.D[deTo(P.de)])/AVG)+8; G.time+=b;
-    setTimeout(()=>{ if(G.state==='play') radio(pick(['Paziente caricato, vai al Pronto Soccorso!','Ottimo! Ora all\'Ospedale di Stato, il PS è avvisato.','Carico fatto: torna a Cailungo!'])+' (+'+b+' s)'); },700);
+    setTimeout(()=>{ if(G.state==='play') radio(pick(['Caricato: al Pronto Soccorso!','Ora all\'Ospedale di Stato.','Carico fatto: torna a Cailungo!'])+' (+'+b+' s)'); },700);
   } else if(G.phase==='hosp'){
     G.hospitals++; G.score+=500; toast('PAZIENTE CONSEGNATO','blue'); toast('+500','amber');
     blip(523,523,.15,'triangle',.18); blip(784,784,.3,'triangle',.18,.15);
@@ -1038,7 +1024,7 @@ function spawnCar(){
   const r=Math.random(), want=r<0.04?'tractor':r<0.72?'car':r<0.9?'van':'truck';
   const c=cars.find(k=>!k.active&&k.type===want)||cars.find(k=>!k.active&&!k.special&&k.type!=='tractor'); if(!c) return;
   let de=-1, s=0;
-  if(Math.random()<0.6&&G.jn){
+  if(Math.random()<0.6&&G.jn&&!G.jn.dead){
     const a=rand(80,230), nx=G.jn.opts[G.jn.sel].de;
     if(P.s+a<deLen(P.de)-3){ de=P.de; s=P.s+a; } else { de=nx; s=a-(deLen(P.de)-P.s); if(s>deLen(de)-3) return; }
     if(Math.random()<0.5&&twoWay(de>>1)){ s=deLen(de)-s; de^=1; }
@@ -1067,7 +1053,7 @@ function spawnTow(){
   tow.off=side*(hw*0.38); tow.skew=side*(ECLS[k]<=1?0.55:0.35); tow.lonPrev=null; tow.yieldT=0;
   carPose(tow); tow.yaw=Math.atan2(-tow.hx,tow.hy); tow.g.rotation.set(0,tow.yaw,0); tow.g.position.set(tow.x,0,-tow.y); tow.g.visible=true;
   const nm=roadName(k)||'questa strada';
-  radio('Attenzione: carro attrezzi Menicucci fermo di traverso in '+nm+'! Passa '+(side>0?'a sinistra':'a destra')+'.');
+  radio('Menicucci di traverso in '+nm+': passa '+(side>0?'a sinistra':'a destra')+'.');
   return true;
 }
 // pattuglie che arrivano di corsa nel senso opposto
@@ -1119,18 +1105,24 @@ function drawMap(){
   }
   const T=G.tgt;
   if(T){
-    let dx=(T.x-P.x)*sc, dy=-(T.y-P.y)*sc; const dl=Math.hypot(dx,dy), far=dl>118;
-    if(far){ dx*=118/dl; dy*=118/dl; }
-    x.save(); x.translate(dx,dy); x.rotate(PI/2+Math.atan2(-P.hy,P.hx));
-    x.fillStyle=T.kind==='hosp'?'#3d8bff':'#ff2f3c';
-    if(far){ x.beginPath(); x.arc(0,0,9,0,7); x.fill(); }
-    else { x.beginPath(); x.arc(0,-16,11,PI,0); x.lineTo(0,0); x.closePath(); x.fill(); x.fillStyle='#fff'; x.beginPath(); x.arc(0,-16,4.5,0,7); x.fill(); }
-    x.restore();
+    const col=T.kind==='hosp'?'#3d8bff':'#ff2f3c';
+    // la via della chiamata tutta colorata: il punto d'arrivo è su quella strada, non su quelle vicine
+    x.strokeStyle=col; x.lineWidth=7; x.shadowColor=col; x.shadowBlur=8; x.beginPath();
+    for(const k of T.edges){ const p=EPT[k]; x.moveTo((p[0]-P.x)*sc,-(p[1]-P.y)*sc); for(let i=2;i<p.length;i+=2) x.lineTo((p[i]-P.x)*sc,-(p[i+1]-P.y)*sc); }
+    x.stroke(); x.shadowBlur=0;
+    let dx=(T.x-P.x)*sc, dy=-(T.y-P.y)*sc; const dl=Math.hypot(dx,dy), far=dl>112;
+    x.fillStyle=col;
+    if(far){ // fuori dalla mappa: freccia sul bordo che indica la direzione
+      const a=Math.atan2(dy,dx); x.save(); x.translate(Math.cos(a)*112,Math.sin(a)*112); x.rotate(a);
+      x.beginPath(); x.moveTo(11,0); x.lineTo(-7,-9); x.lineTo(-3,0); x.lineTo(-7,9); x.closePath(); x.fill(); x.restore(); }
+    else { // punto esatto: cerchio centrato sul punto, senza spilli spostati
+      x.beginPath(); x.arc(dx,dy,9,0,7); x.fill(); x.strokeStyle='#fff'; x.lineWidth=2.5; x.stroke();
+      x.fillStyle='#fff'; x.beginPath(); x.arc(dx,dy,3,0,7); x.fill(); }
   }
   x.restore();
   x.fillStyle='#ffffff'; x.strokeStyle='#ff2f3c'; x.lineWidth=3; x.beginPath(); x.moveTo(cx,cy-13); x.lineTo(cx+9,cy+9); x.lineTo(cx,cy+4); x.lineTo(cx-9,cy+9); x.closePath(); x.fill(); x.stroke();
 }
-const hud={time:'',score:'',kmh:'',route:'',combo:'',hp:-1,low:null,junc:''};
+const hud={time:'',score:'',kmh:'',route:'',combo:'',hp:-1,low:null,junc:'',gear:null,wh:null};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function remToTarget(){ const T=G.tgt; if(!T) return 0; if(T.edges.has(P.de>>1)) return Math.max(0,Math.hypot(T.x-P.x,T.y-P.y)); return deLen(P.de)-P.s+T.D[deTo(P.de)]; }
 function arrowOf(p){ return p.u?'↩':p.ang>1.1?'←':p.ang>.35?'↖':p.ang<-1.1?'→':p.ang<-.35?'↗':'↑'; }
@@ -1138,33 +1130,36 @@ function updateHud(){
   const tt=Math.max(0,G.time).toFixed(1); if(tt!==hud.time){ hud.time=tt; $('crTime').textContent=tt; }
   const low=G.time<10; if(low!==hud.low){ hud.low=low; $('crClock').classList.toggle('low',low); }
   const sc=String(Math.floor(G.score)); if(sc!==hud.score){ hud.score=sc; $('crScore').textContent=sc; }
-  const k=String(Math.round(P.speed*3.6)); if(k!==hud.kmh){ hud.kmh=k; $('crKmh').textContent=k; }
+  const k=String(Math.round(Math.abs(P.speed)*3.6)); if(k!==hud.kmh){ hud.kmh=k; $('crKmh').textContent=k; }
+  const gr=P.speed<-0.1||P.rev>0.35?'R':''; if(gr!==hud.gear){ hud.gear=gr; const e=$('crGear'); e.textContent=gr?'RETRO':'KM/H'; e.classList.toggle('r',!!gr); }
+  const wh=Math.round(P.wheel*40); if(wh!==hud.wh){ hud.wh=wh; $('crWheel').style.transform='rotate('+(-wh*3)+'deg)'; }
   const cb=G.combo>1?'COMBO x'+G.combo:''; if(cb!==hud.combo){ hud.combo=cb; $('crCombo').textContent=cb; }
   const rem=remToTarget(); G.remMax=Math.max(G.remMax||0,rem);
   const rkm=(rem/1000).toFixed(1).replace('.',','), nm=roadName(P.de>>1);
-  const rt=G.phase+(G.addr&&G.addr.v)+rkm+nm;
+  const lost=P.road>3; const rt=G.phase+(G.addr&&G.addr.v)+rkm+nm+lost;
   if(rt!==hud.route){ hud.route=rt;
-    $('crRouteTxt').innerHTML=(G.phase==='pick'?'<b>'+rkm+' km</b> · 📍 <b>'+esc(G.addr.v)+'</b> · '+esc(G.addr.l)+(G.addr.l!==G.addr.c?' ('+esc(G.addr.c)+')':''):G.phase==='hosp'?'<b>'+rkm+' km</b> · 🏥 <b>Ospedale di Stato</b>':'Rientro… nuova chiamata in arrivo')+'<br><small>sei in '+esc(nm||'strada senza nome')+'</small>';
+    $('crRouteTxt').innerHTML=(G.phase==='pick'?'<b>'+rkm+' km</b> · 📍 <b>'+esc(G.addr.v)+'</b> · '+esc(G.addr.l)+(G.addr.l!==G.addr.c?' ('+esc(G.addr.c)+')':''):G.phase==='hosp'?'<b>'+rkm+' km</b> · 🏥 <b>Ospedale di Stato</b>':'Rientro… nuova chiamata in arrivo')+'<br><small>'+(lost?'fuori strada · torna sull\'asfalto':'sei in '+esc(nm||'strada senza nome'))+'</small>';
     $('crRouteBar').classList.toggle('pick',G.phase==='pick'); }
   const J=G.jn, toN=deLen(P.de)-P.s;
-  const jOn=!!(J&&J.prompted&&toN<Math.max(110,P.speed*5)&&G.phase!=='wait');
+  const jOn=!!(J&&!J.dead&&J.prompted&&P.road<3&&toN<Math.max(110,P.speed*5)&&G.phase!=='wait');
   const jk=jOn?J.v+'_'+J.sel+'_'+Math.ceil(toN/10):'';
   if(jk!==hud.junc){ hud.junc=jk; $('crJunc').classList.toggle('on',jOn);
-    if(jOn){ $('crJuncT').textContent=(J.opts.some(p=>EFL[p.k]&2)?'ROTONDA':'INCROCIO')+' TRA '+Math.max(10,Math.ceil(toN/10)*10)+' m · ◀ ▶ SCEGLI';
-      $('crChips').innerHTML=J.opts.map((p,i)=>'<b data-i="'+i+'" class="'+(i===J.sel?'on':'')+'">'+arrowOf(p)+' '+esc(p.chip)+(p.cst?'<small>'+esc(p.cst)+'</small>':'')+'</b>').join(''); } }
+    if(jOn){ $('crJuncT').textContent=(J.opts.some(p=>EFL[p.k]&2)?'ROTONDA':'INCROCIO')+' TRA '+Math.max(10,Math.ceil(toN/10)*10)+' m';
+      $('crChips').innerHTML=J.opts.slice(0,4).map(p=>'<b>'+arrowOf(p)+' '+esc(p.cst||p.chip)+'</b>').join(''); } }
   if(jOn&&G.gantryFor!==J){ G.gantryFor=J; const L=deLen(P.de); at(P.de,Math.max(Math.min(P.s+20,L),L-26),T3); gantry.place(T3.x,T3.y,T3.hx,T3.hy,EW(P.de>>1)); }
   if((G.mapT=(G.mapT+1)%2)===0) drawMap();
   $('crRouteFill').style.width=(G.remMax?clamp(1-rem/G.remMax,0,1)*100:0).toFixed(1)+'%';
   if(P.damage!==hud.hp){ hud.hp=P.damage; [...$('crHp').children].forEach((el,i)=>el.classList.toggle('lost',i>=3-P.damage)); }
 
 }
-$('crChips').addEventListener('pointerdown',e=>{ const b=e.target.closest('b[data-i]'); if(b){ e.preventDefault(); selSet(+b.dataset.i); } });
 
 function placeStart(){
-  // si parte dal Pronto Soccorso dell'Ospedale di Stato
+  // si parte dal Pronto Soccorso dell'Ospedale di Stato, sulla corsia di destra
   P.de=2*HOSP.k; if(!OUT[EA[HOSP.k]].includes(P.de)) P.de=2*HOSP.k+1;
-  P.s=P.de&1?ELEN[HOSP.k]-HOSP.s:HOSP.s; P.prev=-1; P.off=ONEW(HOSP.k)?0:WID[ECLS[HOSP.k]]/4;
-  G.jn=junction(P.de); pose(); G.camYaw=Math.atan2(-P.hx,P.hy);
+  P.s=P.de&1?ELEN[HOSP.k]-HOSP.s:HOSP.s; P.prev=-1; P.off=ONEW(HOSP.k)?0:EW(HOSP.k)/4;
+  at(P.de,P.s,T3); P.hx=T3.hx; P.hy=T3.hy; P.h=Math.atan2(P.hy,P.hx); P.x=T3.x+P.hy*P.off; P.y=T3.y-P.hx*P.off;
+  P.wheel=0; P.steer=0; P.rev=0; P.pend=null; P.road=0; P.lat=P.off; P.contro=false; P.offT=-9; P.alat=0; P.acc=0;
+  G.jn=junction(P.de); G.camYaw=Math.atan2(-P.hx,P.hy); trackRoad();
 }
 function reset(){
   cars.forEach(retire); gantry.g.visible=false; G.gantryFor=null;
@@ -1175,6 +1170,41 @@ function reset(){
   document.querySelectorAll('#cr .cr-pad.on').forEach(b=>b.classList.remove('on'));
 }
 // posizione dell'ambulanza: segue la strada e taglia un po' le curve negli incroci
+const PJ={};
+function projEdge(k,x,y){   // distanza dal centro del tratto k e posizione lungo il tratto (dal suo inizio A)
+  const p=EPT[k], cu=ECU[k]; let bd=1e9, bs=0;
+  for(let i=0;i+1<cu.length;i++){
+    const ax=p[2*i],ay=p[2*i+1],dx=p[2*i+2]-ax,dy=p[2*i+3]-ay,l2=dx*dx+dy*dy||1e-9;
+    const t=clamp(((x-ax)*dx+(y-ay)*dy)/l2,0,1), d=Math.hypot(ax+dx*t-x,ay+dy*t-y);
+    if(d<bd){ bd=d; bs=cu[i]+t*Math.sqrt(l2); }
+  }
+  PJ.d=bd; PJ.s=bs; return PJ;
+}
+// su quale tratto sei: il più vicino tra il tuo e quelli che partono dai suoi due incroci
+function trackRoad(){
+  const k0=P.de>>1, cand=new Set([k0]);
+  for(const v of [EA[k0],EB[k0]]){ for(const d of OUT[v]) cand.add(d>>1); for(const d of INC[v]) cand.add(d>>1); }
+  let bk=k0, bd=1e9, bs=0, braw=1e9;
+  for(const k of cand){ projEdge(k,P.x,P.y); const d=PJ.d-(k===k0?0.9:0); if(d<bd){ bd=d; bk=k; bs=PJ.s; braw=PJ.d; } }
+  if(braw>EW(bk)/2+25&&G.t-(P.lostT||-9)>0.4){ P.lostT=G.t; const ne=nearestEdge(P.x,P.y,5); if(ne.d<braw){ bk=ne.k; bs=ne.s; braw=ne.d; } }
+  at(2*bk,bs,T4); const dot=T4.hx*P.hx+T4.hy*P.hy;
+  let de=2*bk+(dot<0?1:0);
+  if(bk===k0&&Math.abs(dot)<0.35) de=P.de;
+  P.road=Math.max(0,braw-EW(bk)/2);
+  let lat=(P.x-T4.x)*T4.hy-(P.y-T4.y)*T4.hx; if(de&1) lat=-lat; P.lat=P.off=lat;
+  if(de!==P.de){
+    const old=P.de, pd=P.pend;
+    // la svolta si giudica solo quando sei davvero entrato nella strada nuova (in mezzo all'incrocio il tratto più vicino cambia spesso)
+    if(pd&&pd.de===old&&deFrom(de)===deTo(old)){ judgePass(pd.J,old); P.pend=null; }
+    if(P.pend&&deFrom(de)===P.pend.J.v) P.pend.de=de;
+    else if(P.pend&&deTo(de)===P.pend.J.v) P.pend=null;
+    else if((de>>1)!==(old>>1)&&deFrom(de)===deTo(old)) P.pend={J:G.jn,de};
+    P.prev=old; P.de=de; G.jn=junction(de); gantry.g.visible=false; G.gantryFor=null; hud.junc='';
+  }
+  P.s=clamp(de&1?ELEN[bk]-bs:bs,0,deLen(P.de));
+  if(P.pend&&P.pend.de===P.de&&P.s>=Math.min(12,deLen(P.de)*0.6)){ judgePass(P.pend.J,P.de); P.pend=null; }
+  P.contro=!twoWay(P.de>>1)&&(P.de&1)===1;
+}
 function pathPoint(d,o){
   let de=P.de, s=P.s+d;
   if(s<0){ if(P.prev>=0){ de=P.prev; s+=deLen(de); if(s<0) s=0; } else s=0; }
@@ -1190,6 +1220,36 @@ function pose(){
 }
 const angWrap=a=>{ while(a>PI) a-=2*PI; while(a<-PI) a+=2*PI; return a; };
 
+// ── guida da simulatore: gas, freno/retromarcia, volante ──
+const WB=3.66, STEER_MAX=0.6, A_LAT=7.5, V_MAX=38, V_REV=6;
+function steerLimit(v){ v=Math.abs(v); if(v<2) return STEER_MAX; return Math.min(STEER_MAX,Math.atan(WB*A_LAT/(v*v))*1.12); }
+function drive(dt){
+  const v=P.speed, off=P.road>0.4;
+  G.sirenT=1;   // sirena sempre accesa: le auto vicine accostano da sole
+  // volante: tenendo premuto gira sempre di più, lasciando torna dritto da solo
+  const want=(input.left?1:0)-(input.right?1:0);
+  if(want) P.wheel=clamp(P.wheel+want*(P.wheel*want<0?4.2:1.9)*dt,-1,1);
+  else P.wheel=approach(P.wheel,0,(2.2+Math.abs(v)*0.06)*dt);
+  let a=0;
+  if(input.brake){
+    if(v>0.15) a=-11.5;
+    else { P.rev+=dt; a=P.rev>0.35?-3.2:-v/Math.max(dt,1e-3); }
+  } else P.rev=0;
+  if(input.gas){
+    if(v<-0.15) a=11.5;
+    else a=v<8?5.6:v<16?4.4:v<26?3.0:1.7;
+  }
+  // attrito, aria, erba
+  a-=Math.sign(v)*(0.35+0.00055*v*v)*(input.gas||input.brake?0.5:1.6);
+  if(off){ a-=Math.sign(v)*(2.2+Math.abs(v)*0.22); if(Math.abs(v)>4&&Math.random()<dt*8) G.shake=Math.max(G.shake,0.18); }
+  let nv=v+a*dt;
+  if(!input.gas&&!input.brake&&v!==0&&Math.sign(nv)!==Math.sign(v)) nv=0;
+  if(input.brake&&v>0&&nv<0) nv=0;
+  if(input.gas&&v<0&&nv>0) nv=0;
+  P.speed=clamp(nv,-V_REV,V_MAX); P.acc=a;
+  if(off&&Math.abs(P.speed)>6&&G.t-(P.offT||-9)>3.5){ P.offT=G.t; toast('FUORI STRADA','red'); }
+  if(P.contro&&Math.abs(P.speed)>3&&G.t-(P.wrongT2||-9)>5){ P.wrongT2=G.t; toast('CONTROMANO!','red'); }
+}
 let wakeLock=null;
 function startGame(again){
   // regole del Derby: spento / in turno; RIPARTI costa un gettone come gli altri giochi
@@ -1197,7 +1257,7 @@ function startGame(again){
   if(again){ try { if(CRED>0){ CRED--; credTxt(); } else { toast('INSERISCI UN GETTONE','red'); try{ insertCoinHint(); }catch(e){} return; } } catch(e) {} }
   audioInit(); reset(); G.state='play';
   const { me } = crew();
-  $('crDrvImg').src=me?faceSrc(me.n):''; $('crDrvName').textContent=me?String(nickOf(me.n)).toUpperCase():'';
+  const fs0=me?faceSrc(me.n):''; $('crDrvImg').src=fs0||''; $('crDrvImg').style.display=fs0?'':'none'; $('crDrvName').textContent=me?String(nickOf(me.n)).toUpperCase():'';
   $('crMenu').hidden=true; $('crOver').hidden=true; $('crPause').hidden=true; $('crUi').hidden=false;
   if(document.activeElement) document.activeElement.blur();
   try { fsOn(); } catch(e) {}
@@ -1250,30 +1310,11 @@ function update(dtReal){
   if(G.state==='over'){ G.overT+=dtReal; G.slow=approach(G.slow,0.22,dtReal*2.2); if(G.overT>1.5&&$('crOver').hidden) showOver(); }
   const dt=dtReal*G.slow; G.t+=dt;
   const playing=G.state==='play';
-  const k=P.de>>1, cls=ECLS[k], hw=EW(k)/2, one=ONEW(k)||!!(EFL[k]&2);
   if(playing){
-    const rem=deLen(P.de)-P.s;
-    const vmax=SPD[cls]*1.2;
-    P.turboOn=false;
-    if(input.brake) P.speed=Math.max(0,P.speed-15*dt);
-    else if(input.gas) P.speed=P.speed<vmax?Math.min(vmax,P.speed+(P.speed<12?7:4.5)*dt):approach(P.speed,vmax,3*dt);
-    else P.speed=Math.max(0,P.speed-1.6*dt);
-    G.sirenT=1;   // sirena sempre accesa: le auto vicine accostano da sole
-    // all'incrocio sterzi verso l'uscita: ◀ la più a sinistra, ▶ la più a destra, niente = dritto
-    const J=G.jn;
-    if(J&&rem<38&&G.phase!=='wait'&&(input.left||input.right)){
-      const want=input.left?1.3:-1.3; let bi=J.sel, bd=1e9;
-      J.opts.forEach((o,i)=>{ if(o.u) return; const d=Math.abs(o.ang-want); if(d<bd){ bd=d; bi=i; } });
-      if(bi!==J.sel){ if(!J.prompted&&G.tgt){ J.user=true; evalJ(J); } J.sel=bi; if(J.prompted) drawJSign(J); hud.junc=''; }
-    }
-    // corsia: a destra; ← per sorpassare nella corsia opposta, → per accostare; con la sirena si va al centro
-    const rest=(G.sirenT>0||one)?0:(cls===0?hw*0.35:hw*0.5);
-    let to=rest; if(rem>=38||!J||J.opts.length<2){ if(input.left) to=-hw+1.2; else if(input.right) to=hw-1.2; }
-    to=clamp(to,-hw+1.15,hw-1.15);
-    P.off=approach(P.off,to,6*dt);
+    drive(dt);
     if(P.inv>0) P.inv-=dt;
     P.top=Math.max(P.top,P.speed);
-    G.time-=dt; G.score+=P.speed*dt*0.3;
+    G.time-=dt; G.score+=Math.max(0,P.speed)*dt*0.3;
     if(G.time<10&&G.time>0){ const sec=Math.ceil(G.time); if(sec!==G.lastBeep){ G.lastBeep=sec; blip(990,990,.08,'square',.08); } }
     if(G.time<=0){ G.time=0; endGame('time'); }
     if(G.comboT>0){ G.comboT-=dt; if(G.comboT<=0) G.combo=1; }
@@ -1287,17 +1328,22 @@ function update(dtReal){
   } else if(G.state==='menu'){
     P.speed=0;
   } else {
-    P.speed=approach(P.speed,0,18*dt); P.turboOn=false;
+    P.speed=approach(P.speed,0,18*dt); P.wheel=approach(P.wheel,0,3*dt); P.turboOn=false;
   }
-  const d=P.speed*dt;
   if(G.state!=='menu'){
-    P.s+=d; if(playing) G.dist+=d;
-    let guard=0; while(P.s>=deLen(P.de)&&guard++<4){ P.s-=deLen(P.de); passNode(); }
+    // modello a bicicletta: il muso gira in base a velocità e angolo delle ruote davanti
+    P.steer=P.wheel*steerLimit(P.speed);
+    const yr=P.speed*Math.tan(P.steer)/WB; P.h+=yr*dt; P.alat=P.speed*yr;
+    P.hx=Math.cos(P.h); P.hy=Math.sin(P.h);
+    P.x+=P.hx*P.speed*dt; P.y+=P.hy*P.speed*dt; if(playing) G.dist+=Math.abs(P.speed*dt);
+    trackRoad();
   }
-  pose();
   if(playing&&G.tgt){
-    const T=G.tgt, onT=T.edges.has(P.de>>1);
-    if((onT&&(P.s>=deLen(P.de)*0.5||deLen(P.de)<16))||Math.hypot(T.x-P.x,T.y-P.y)<14) arrive();
+    const T=G.tgt, onT=T.edges.has(P.de>>1), dT=Math.hypot(T.x-P.x,T.y-P.y);
+    if((onT&&(P.s>=Math.min(deLen(P.de)*0.5,30)||deLen(P.de)<20))||dT<16){
+      if(Math.abs(P.speed)<8) arrive();
+      else if(G.t-(G.slowT||-9)>4){ G.slowT=G.t; toast(G.phase==='hosp'?'FRENA: SEI AL PRONTO SOCCORSO':'FRENA: SEI ARRIVATO','small'); }
+    }
   }
 
   // traffico
@@ -1320,7 +1366,7 @@ function update(dtReal){
       if(c.patrol){ const on=Math.floor(G.t*8)%2===0; c.bA.color.setHex(on?0x2f7dff:0x05102a); c.bB.color.setHex(on?0x05102a:0x2f7dff); c.glow.material.opacity=on?1:.35; }
       let lim=c.cruise;
       for(const o of cars){ if(o!==c&&o.active&&o.state==='drive'&&o.de===c.de&&o.s>c.s&&o.s-c.s<o.hl+c.hl+6) lim=Math.min(lim,o.speed*0.9); }
-      if(P.de===c.de&&P.s>c.s&&P.s-c.s<14) lim=Math.min(lim,P.speed);
+      if(P.de===c.de&&P.s>c.s&&P.s-c.s<14) lim=Math.min(lim,Math.max(0,P.speed));
       const dp=Math.hypot(c.x-P.x,c.y-P.y);
       if(G.sirenT>0&&dp<70&&c.yieldT<=0&&!c.patrol){ c.yieldT=4; c.blinkT=1.6; }
       const ccl=ECLS[c.de>>1];
@@ -1371,12 +1417,16 @@ function update(dtReal){
   // ambulanza
   const yaw=Math.atan2(-P.hx,P.hy);
   amb.g.position.set(P.x,(P.damage>0&&playing)?Math.abs(Math.sin(G.t*30))*0.02*P.damage:0,-P.y);
-  amb.g.rotation.set(0,yaw,0);
+  P.roll=approach(P.roll||0,playing?-clamp(P.alat*0.007,-0.07,0.07):0,0.25*dtReal);
+  P.pitch=approach(P.pitch||0,playing?clamp(P.acc*0.0045,-0.05,0.03):0,0.2*dtReal);
+  amb.g.rotation.set(P.pitch,yaw,P.roll);
+  amb.fw.forEach(w=>w.rotation.y=P.steer||0);
+  amb.revL.opacity=playing&&P.speed<-0.1?0.9:0;
   amb.g.visible=P.inv>0&&playing?Math.floor(G.t*16)%2===0:true;
   const rate=G.sirenT>0?10:5; const ph=Math.floor(G.t*rate)%2===0;
   amb.mL.color.setHex(ph?0x2f7dff:0x05102a); amb.mR.color.setHex(ph?0x05102a:0x2f7dff);
   amb.siren.intensity=(G.state==='over'?0.6:(G.sirenT>0?3.2:1.6))*14;
-  amb.tail.opacity=input.brake&&playing?0.95:0;
+  amb.tail.opacity=input.brake&&playing&&P.speed>0.1?0.95:0;
 
   // telecamera dietro e sopra, gira con la strada
   const asp=camera.aspect; const kk=clamp((1-asp)/0.55,0,1);
@@ -1422,7 +1472,6 @@ addEventListener('keydown',e=>{
   if(G.state==='over'&&!$('crOver').hidden&&e.code==='Enter'){ e.preventDefault(); startGame(true); return; }
   if(e.code==='KeyP'||e.code==='Escape'){ if(G.state==='play') pauseGame(); else if(G.state==='paused') resumeGame(); return; }
   if(G.state!=='play') return;
-  if(e.code==='KeyU'){ e.preventDefault(); uTurn(); return; }
   const k=KEYS[e.code]; if(k){ e.preventDefault(); input[k]=true; }
 });
 addEventListener('keyup',e=>{ const k=KEYS[e.code]; if(k) input[k]=false; });
@@ -1433,7 +1482,6 @@ function bindHold(el,key){
   el.addEventListener('pointerdown',down); el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up); el.addEventListener('lostpointercapture',up);
 }
 bindHold($('crBL'),'left'); bindHold($('crBR'),'right'); bindHold($('crBG'),'gas'); bindHold($('crBB'),'brake');
-$('crBU').addEventListener('pointerdown',e=>{ e.preventDefault(); uTurn(); });
 $('cr').addEventListener('contextmenu',e=>e.preventDefault());
 $('crStartBtn').addEventListener('click',()=>startGame(false));
 $('crAgainBtn').addEventListener('click',()=>startGame(true));
@@ -1448,7 +1496,7 @@ return {
   enter(){ running=true; resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{AU,hit,crashVoice,uTurn,update,cars,G,P,input,startGame,newCall,selSet,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
+  _t:{AU,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }
