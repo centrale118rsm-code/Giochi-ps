@@ -65,12 +65,19 @@ const CSS = `
 #cr .cr-speedo small{display:block;font-size:11px;letter-spacing:.2em;color:var(--dim);font-weight:700}
 #cr .cr-tbar{width:min(140px,100%);height:6px;border-radius:3px;background:rgba(242,240,234,.13);margin:6px auto 0;overflow:hidden}
 #cr .cr-tbar i{display:block;height:100%;width:50%;background:var(--blue);box-shadow:0 0 10px var(--blue)}
-#cr .cr-driver{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px;font-size:11px;letter-spacing:.14em;color:var(--dim);font-weight:700}
+#cr .cr-driver{white-space:nowrap;overflow:hidden;display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px;font-size:11px;letter-spacing:.14em;color:var(--dim);font-weight:700}
 #cr .cr-driver img{width:22px;height:22px;border-radius:50%;object-fit:cover}
 #cr .cr-pad{width:66px;height:66px;border-radius:50%;border:1.5px solid rgba(242,240,234,.28);background:rgba(16,18,28,.55);color:var(--ink);
   font-weight:800;font-size:13px;letter-spacing:.08em;display:grid;place-items:center;padding:0;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);touch-action:none}
 #cr .cr-pad svg{width:24px;height:24px;fill:currentColor}
 #cr .cr-pad.on{background:rgba(242,240,234,.24);transform:scale(.95)}
+#cr .cr-pad.gas{border-color:rgba(80,200,120,.75);color:#c9f5d6;width:76px;height:76px}
+#cr .cr-pad.gas.on{background:rgba(80,200,120,.45)}
+#cr .cr-pad.brake{border-color:rgba(255,47,60,.7);color:#ffd0d3}
+#cr .cr-pad.brake.on{background:rgba(255,47,60,.4)}
+#cr .cr-pg.rt{position:relative}
+#cr .cr-pad.uturn{width:50px;height:50px;font-size:22px;position:absolute;left:46px;bottom:80px}
+#cr .cr-pg{display:flex;gap:8px;align-items:flex-end}
 #cr .cr-pad.turbo{border-color:rgba(61,139,255,.7);color:#bcd6ff}
 #cr .cr-pad.turbo.on{background:rgba(61,139,255,.45)}
 #cr .cr-pad.siren{border-color:rgba(255,47,60,.7);color:#ffd0d3;background:conic-gradient(rgba(255,47,60,.42) calc(var(--r,1)*360deg),rgba(16,18,28,.55) 0)}
@@ -152,21 +159,21 @@ const HTML = `
   <div class="cr-junc" id="crJunc"><small id="crJuncT">INCROCIO</small><div class="cr-chips" id="crChips"></div></div>
   <div class="cr-spacer"></div>
   <div class="cr-pads">
-    <div class="cr-pg">
+    <div class="cr-pg rt">
+      <button class="cr-pad uturn" id="crBU" aria-label="Inversione">↩</button>
       <button class="cr-pad" id="crBL" aria-label="Sterza a sinistra"><svg viewBox="0 0 24 24"><path d="M15.5 3.5 7 12l8.5 8.5 1.8-1.8L10.6 12l6.7-6.7z"/></svg></button>
       <button class="cr-pad" id="crBR" aria-label="Sterza a destra"><svg viewBox="0 0 24 24"><path d="M8.5 3.5 17 12l-8.5 8.5-1.8-1.8 6.7-6.7-6.7-6.7z"/></svg></button>
     </div>
     <div class="cr-speedo">
       <span class="cr-kmh" id="crKmh">0</span><small>KM/H</small>
-      <div class="cr-tbar"><i id="crTurboFill"></i></div>
       <div class="cr-driver"><img id="crDrvImg" alt=""><span id="crDrvName"></span></div>
     </div>
     <div class="cr-pg">
-      <button class="cr-pad siren" id="crBS">SIRENA</button>
-      <button class="cr-pad turbo" id="crBT">TURBO</button>
+      <button class="cr-pad brake" id="crBB">FRENO</button>
+      <button class="cr-pad gas" id="crBG">GAS</button>
     </div>
   </div>
-  <div class="cr-keys">← → scegli l'uscita / sorpassa · ↓ frena · SPAZIO turbo · S sirena · P pausa</div>
+  <div class="cr-keys">↑ gas · ↓ freno · ← → sterza · U inversione · P pausa</div>
   <div class="cr-osm">© OpenStreetMap contributors</div>
 </div>
 
@@ -178,16 +185,16 @@ const HTML = `
     <p class="cr-lede">Le vie vere di San Marino, con incroci e rotonde. La Centrale ti dà via e castello: parti dall'Ospedale di Stato e trovi la strada da solo, guardando i cartelli. Strada sbagliata = secondi persi. Poi riporta il paziente al Pronto Soccorso.</p>
     <dl class="cr-howto">
       <span class="cr-touch" style="display:contents">
-        <dt>◀ ▶</dt><dd>All'incrocio scegli dove girare; tieni premuto per sorpassare o accostare</dd>
-        <dt>TURBO</dt><dd>Tieni premuto per spingere</dd>
-        <dt>SIRENA</dt><dd>Le auto davanti si spostano</dd>
+        <dt>GAS</dt><dd>Tieni premuto per andare, FRENO per rallentare</dd>
+        <dt>◀ ▶</dt><dd>Sterza: tienilo premuto all'incrocio per girare, in strada per sorpassare</dd>
+        <dt>↩</dt><dd>Inversione a U</dd>
       </span>
       <span class="cr-fine">
-        <dt>← →</dt><dd>All'incrocio scegli dove girare; tieni premuto per sorpassare o accostare. ↓ frena</dd>
-        <dt>SPAZIO</dt><dd>Turbo, tieni premuto</dd>
-        <dt>S</dt><dd>Sirena: le auto davanti si spostano</dd>
+        <dt>↑ ↓</dt><dd>Gas e freno</dd>
+        <dt>← →</dt><dd>Sterza: tienilo premuto all'incrocio per girare, in strada per sorpassare</dd>
+        <dt>U</dt><dd>Inversione a U</dd>
       </span>
-      <dt>INCROCI</dt><dd>Il cartello blu dice dove porta ogni uscita. Puoi anche toccare la via sullo schermo</dd>
+      <dt>INCROCI</dt><dd>Il cartello blu dice dove porta ogni uscita. Curva troppo veloce = sbandata. Puoi anche toccare la via sullo schermo</dd>
       <dt>MAPPA</dt><dd>In basso a destra: le vie intorno a te e il punto rosso da raggiungere</dd>
       <dt>3 URTI</dt><dd>e l'ambulanza è fuori uso</dd>
     </dl>
@@ -324,8 +331,13 @@ const OUT=[], INC=[]; for(let i=0;i<NN;i++){ OUT.push([]); INC.push([]); }
 R.E.forEach((e,k)=>{
   const a=e[0], b=e[1], mid=e[5]||[];
   EA[k]=a; EB[k]=b; ECLS[k]=e[2]; EFL[k]=e[3]; ENM[k]=e[4];
-  const n=2+(mid.length>>1), p=new Float32Array(n*2), cu=new Float32Array(n);
-  p[0]=NX[a]; p[1]=NY[a]; for(let i=0;i<mid.length;i++) p[2+i]=mid[i]/10; p[2*n-2]=NX[b]; p[2*n-1]=NY[b];
+  // curve arrotondate: smussa gli spigoli della via (Chaikin, 2 passate), gli incroci restano dove sono
+  let q=[NX[a],NY[a]]; for(let i=0;i<mid.length;i++) q.push(mid[i]/10); q.push(NX[b],NY[b]);
+  for(let it=0;it<2&&q.length>4;it++){ const o=[q[0],q[1]]; const m=q.length>>1;
+    for(let i=0;i<m-1;i++){ const x0=q[2*i],y0=q[2*i+1],x1=q[2*i+2],y1=q[2*i+3]; if(Math.hypot(x1-x0,y1-y0)<0.6) continue;
+      if(i>0) o.push(.75*x0+.25*x1,.75*y0+.25*y1); if(i<m-2) o.push(.25*x0+.75*x1,.25*y0+.75*y1); }
+    o.push(q[q.length-2],q[q.length-1]); q=o; }
+  const n=q.length>>1, p=new Float32Array(q), cu=new Float32Array(n);
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   for(let i=0;i<n;i++){ const x=p[2*i], y=p[2*i+1]; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; if(i) cu[i]=cu[i-1]+Math.hypot(x-p[2*i-2],y-p[2*i-1]); }
   EBB[4*k]=x0; EBB[4*k+1]=y0; EBB[4*k+2]=x1; EBB[4*k+3]=y1;
@@ -630,32 +642,49 @@ if(document.fonts&&document.fonts.load){
   }).catch(()=>{});
 }
 const TIRE=lam(0x111216), GLASS=lam(0x172234,0x03060c);
-// l'ambulanza vera di San Marino Soccorso (foto di Mat, 20/12): fianchi, retro e davanti come rivestimento
+// l'ambulanza vera di San Marino Soccorso (foto di Mat, 20/12): carrozzeria col profilo vero del Crafter
+// (cofano, parabrezza inclinato, tetto alto con spigoli arrotondati) e le foto proiettate sopra; F31 sul tetto
 const amb=(function(){
   const g=new THREE.Group();
   const ld=new THREE.TextureLoader();
   const tx=f=>{ const t=ld.load('amb/'+f+'.webp'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=maxAniso; return t; };
-  const skin=f=>new THREE.MeshLambertMaterial({map:tx(f),alphaTest:0.5,transparent:false});
-  const W=lam(0xf2f1ec), D=lam(0x17191f);
-  // corpo pieno dietro le foto (riempie i buchi tra i pannelli)
-  mesh(boxG(1.96,2.25,4.5),W,0,1.45,0.72,g);
-  mesh(boxG(1.96,1.05,1.5),W,0,1.0,-2.2,g);
-  mesh(boxG(1.9,0.45,5.9),D,0,0.42,0,g);
-  const L=6.0, H=2.75;
-  const sR=mesh(new THREE.PlaneGeometry(L,H),skin('right'),1.04,H/2,0,g); sR.rotation.y=PI/2;
-  const sL=mesh(new THREE.PlaneGeometry(L,H),skin('left'),-1.04,H/2,0,g); sL.rotation.y=-PI/2;
-  mesh(new THREE.PlaneGeometry(2.14,H),skin('rear'),0,H/2,3.0,g);
-  const fr=mesh(new THREE.PlaneGeometry(2.57,H),skin('front'),0,H/2,-3.0,g); fr.rotation.y=PI;
-  const roof=mesh(new THREE.PlaneGeometry(2.04,4.4),W,0,2.6,0.75,g); roof.rotation.x=-PI/2;
-  // lampeggianti (si accendono a turno) e luci
+  const S=6/1024, PR=[[0,331],[24,284],[48,257],[96,231],[144,210],[168,191],[216,146],[264,99],[280,66],[296,40],[320,31],[1000,31],[1010,44]];
+  const sh=new THREE.Shape(); sh.moveTo(0.03,0.14); PR.forEach(([px,py])=>sh.lineTo(px*S,(470-py)*S)); sh.lineTo(1012*S,0.14); sh.closePath();
+  const W=1.96, bev=0.08;
+  const eg=new THREE.ExtrudeGeometry(sh,{depth:W-2*bev,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:1,steps:1});
+  eg.translate(0,0,-(W-2*bev)/2); eg.rotateY(-PI/2); eg.translate(0,0,-3);
+  // ogni faccia prende la foto che la guarda: fianchi, davanti, retro; tetto bianco, sotto scuro
+  const P=eg.attributes.position.array, buck={L:[],R:[],F:[],B:[],T:[],D:[]};
+  const va=new THREE.Vector3(), vb=new THREE.Vector3(), vc=new THREE.Vector3(), n=new THREE.Vector3();
+  for(let i=0;i<P.length;i+=9){
+    va.fromArray(P,i); vb.fromArray(P,i+3); vc.fromArray(P,i+6); n.subVectors(vc,vb).cross(vb.clone().sub(va)).normalize(); n.negate();
+    const k=n.x<-0.72?'L':n.x>0.72?'R':n.z<-0.3?'F':n.z>0.3?'B':n.y>=0?'T':'D';
+    for(let j=0;j<9;j++) buck[k].push(P[i+j]);
+  }
+  const UV={L:(x,y,z)=>[(z+3)/6,y/2.75], R:(x,y,z)=>[1-(z+3)/6,y/2.64], F:(x,y,z)=>[0.5-x/2.57,y/2.75], B:(x,y,z)=>[0.5+x/2.14,y/2.75], T:()=>[0,0], D:()=>[0,0]};
+  const MAT={L:new THREE.MeshLambertMaterial({map:tx('left')}), R:new THREE.MeshLambertMaterial({map:tx('right')}), F:new THREE.MeshLambertMaterial({map:tx('front')}), B:new THREE.MeshLambertMaterial({map:tx('rear')}), T:lam(0xf2f1ec), D:lam(0x1a1b20)};
+  for(const k in buck){
+    const ps=buck[k]; if(!ps.length) continue; const uv=[];
+    for(let i=0;i<ps.length;i+=3) uv.push(...UV[k](ps[i],ps[i+1],ps[i+2]));
+    const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.Float32BufferAttribute(ps,3)); bg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); bg.computeVertexNormals();
+    g.add(new THREE.Mesh(bg,MAT[k]));
+  }
+  // ruote vere sotto, specchietti, F31 sul tetto
+  for(const x of [-0.93,0.93]) for(const z of [-3+1.1,-3+4.73]) mesh(wheelG(0.37,0.3),TIRE,x,0.37,z,g);
+  for(const sd of [-1,1]){ mesh(boxG(0.1,0.32,0.22),lam(0x15171c),sd*1.16,1.55,-3+1.15,g); mesh(boxG(0.18,0.05,0.05),lam(0x15171c),sd*1.06,1.5,-3+1.15,g); }
+  const f31=ctex(cv(256,160,(x,w,h)=>{ x.clearRect(0,0,w,h); x.fillStyle='#14306e'; x.font='800 150px "Saira Condensed","Arial Narrow",sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('F31',w/2,h*0.56); }));
+  const roofY=(470-31)*S+bev;
+  const fp=mesh(new THREE.PlaneGeometry(1.5,0.94),new THREE.MeshLambertMaterial({map:f31,transparent:true,depthWrite:false}),0,roofY+0.012,0.9,g); fp.rotation.x=-PI/2;
+  // lampeggianti blu (davanti e dietro sul tetto)
   const mL=new THREE.MeshBasicMaterial({color:0x05102a}), mR=new THREE.MeshBasicMaterial({color:0x05102a});
-  mesh(boxG(0.6,0.2,0.42),mL,-0.62,2.72,-1.45,g); mesh(boxG(0.6,0.2,0.42),mR,0.62,2.72,-1.45,g);
-  mesh(boxG(0.36,0.14,0.18),mL,-0.82,2.7,2.88,g); mesh(boxG(0.36,0.14,0.18),mR,0.82,2.7,2.88,g);
+  const fz=-3+348*S, rz=-3+936*S;
+  mesh(boxG(0.62,0.16,0.4),mL,-0.6,roofY+0.08,fz,g); mesh(boxG(0.62,0.16,0.4),mR,0.6,roofY+0.08,fz,g);
+  mesh(boxG(0.42,0.14,0.22),mL,-0.78,roofY+0.07,rz,g); mesh(boxG(0.42,0.14,0.22),mR,0.78,roofY+0.07,rz,g);
   const tail=new THREE.MeshBasicMaterial({color:0xb01218,transparent:true,opacity:.0,blending:THREE.AdditiveBlending,depthWrite:false});
-  mesh(boxG(0.22,0.55,0.04),tail,-0.98,1.25,3.04,g); mesh(boxG(0.22,0.55,0.04),tail,0.98,1.25,3.04,g);
-  const sh=mesh(new THREE.PlaneGeometry(3.2,7.2),shadowMat,0,0.04,0,g); sh.rotation.x=-PI/2;
+  mesh(boxG(0.2,0.55,0.04),tail,-0.92,1.15,3.04,g); mesh(boxG(0.2,0.55,0.04),tail,0.92,1.15,3.04,g);
+  const sh2=mesh(new THREE.PlaneGeometry(3.0,7.0),shadowMat,0,0.04,0,g); sh2.rotation.x=-PI/2;
   const spot=new THREE.SpotLight(0xfff0d0,60,80,0.42,0.6,1.2); spot.position.set(0,1.0,-3.1); spot.target.position.set(0,0,-30); g.add(spot); g.add(spot.target);
-  const siren=new THREE.PointLight(0x2f6dff,0,24,1.4); siren.position.set(0,3.6,-1.2); g.add(siren);
+  const siren=new THREE.PointLight(0x2f6dff,0,24,1.4); siren.position.set(0,3.6,-1.0); g.add(siren);
   scene.add(g);
   return {g,mL,mR,wheels:[],tail,siren};
 })();
@@ -801,7 +830,7 @@ function emit(x,y,z,n,spread){
 const AVG=14;   // m/s medi per il tempo concesso a ogni chiamata
 const P={de:0,s:0,prev:-1,off:2,speed:0,turbo:.5,turboOn:false,damage:0,inv:0,top:0,x:0,y:0,hx:0,hy:1};
 const G={state:'menu',t:0,dist:0,score:0,time:0,combo:1,comboT:0,nears:0,hospitals:0,pickups:0,right:0,wrong:0,phase:'wait',addr:null,tgt:null,jn:null,remMax:0,sirenT:0,sirenCD:0,slow:1,overT:0,spawnCD:1,shake:0,reason:'',lastBeep:99,fov:65,saved:false,camYaw:0,mapT:0};
-const input={left:false,right:false,brake:false,turbo:false};
+const input={left:false,right:false,brake:false,gas:false};
 let best=0; try{ best=parseInt(localStorage.getItem('derby118_cr_best')||'0',10)||0; }catch(e){}
 
 // ── audio (si spegne col tasto ♪ del Game Boy) ──
@@ -818,9 +847,15 @@ function audioInit(){
     AU.e1=ctx.createOscillator(); AU.e1.type='sawtooth'; AU.e1.frequency.value=60; AU.e1.connect(AU.ef); AU.e1.start();
     AU.e2=ctx.createOscillator(); AU.e2.type='square'; AU.e2.frequency.value=30; const g2=ctx.createGain(); g2.gain.value=.35; AU.e2.connect(g2); g2.connect(AU.ef); AU.e2.start();
     AU.sg=ctx.createGain(); AU.sg.gain.value=0; AU.sg.connect(AU.master);
-    AU.so=ctx.createOscillator(); AU.so.type='triangle'; AU.so.frequency.value=440; AU.so.connect(AU.sg); AU.so.start();
+    // sirena bitonale (due note alternate, timbro "a tromba": quadra + triangolo filtrati)
+    AU.sf=ctx.createBiquadFilter(); AU.sf.type='lowpass'; AU.sf.frequency.value=2600; AU.sf.Q.value=.7; AU.sf.connect(AU.sg);
+    AU.so=ctx.createOscillator(); AU.so.type='square'; AU.so.frequency.value=440; const gq=ctx.createGain(); gq.gain.value=.45; AU.so.connect(gq); gq.connect(AU.sf); AU.so.start();
+    AU.so2=ctx.createOscillator(); AU.so2.type='triangle'; AU.so2.frequency.value=440; AU.so2.connect(AU.sf); AU.so2.start();
+    AU.sHi=-1;
     const len=ctx.sampleRate; const buf=ctx.createBuffer(1,len,ctx.sampleRate); const d=buf.getChannelData(0);
     for(let i=0;i<len;i++) d[i]=Math.random()*2-1; AU.noise=buf;
+    // audio vero di Mat per gli incidenti contro un altro veicolo
+    fetch('amb/incidente.mp3?v=1').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,ko)=>ctx.decodeAudioData(a,ok,ko))).then(b=>{AU.crashBuf=b;}).catch(()=>{});
   }catch(e){ AU.ctx=null; }
 }
 function noiseHit(dur,freq,gain,type){
@@ -835,6 +870,12 @@ function blip(f1,f2,dur,type,gain,delay){
   const g=ctx.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(gain||.2,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.connect(g); g.connect(AU.master); o.start(t); o.stop(t+dur+0.05);
 }
+function crashVoice(){
+  if(!AU.ctx||!AU.crashBuf) return; const t=AU.ctx.currentTime;
+  if(AU.crashSrc){ try{AU.crashSrc.stop();}catch(e){} }
+  const src=AU.ctx.createBufferSource(); src.buffer=AU.crashBuf; const g=AU.ctx.createGain(); g.gain.value=1.4;
+  src.connect(g); g.connect(AU.master); src.start(t+0.05); AU.crashSrc=src;
+}
 function radioBeep(){ blip(1400,1400,.06,'square',.08); blip(1050,1050,.06,'square',.08,.08); noiseHit(.18,2400,.12,'bandpass'); }
 function audioUpdate(){
   if(!AU.ctx) return; const t=AU.ctx.currentTime; const f=45+P.speed*1.5+(P.turboOn?28:0);
@@ -842,8 +883,12 @@ function audioUpdate(){
   AU.ef.frequency.setTargetAtTime(380+P.speed*15+(P.turboOn?500:0),t,.1);
   AU.eg.gain.setTargetAtTime(G.state==='play'?0.11:G.state==='menu'?0.045:0.02,t,.2);
   const on=G.sirenT>0&&G.state==='play';
-  AU.sg.gain.setTargetAtTime(on?0.085:0,t,.04);
-  if(on) AU.so.frequency.setTargetAtTime(Math.floor(G.t*2.2)%2?587:440,t,.01);
+  AU.sg.gain.setTargetAtTime(on?0.07:0,t,.04);
+  if(on){ // bitonale come le ambulanze italiane: La - Re, ~0,6 s per nota
+    const hi=Math.floor(G.t/0.6)%2;
+    if(hi!==AU.sHi){ AU.sHi=hi; const f=hi?587:440;
+      [AU.so,AU.so2].forEach(o=>{ o.frequency.cancelScheduledValues(t); o.frequency.setTargetAtTime(f,t,.012); }); }
+  }
 }
 function setMuted(m){
   AU.muted=m; if(AU.master) AU.master.gain.value=m?0:0.55;
@@ -928,6 +973,8 @@ function selStep(d){
 function selSet(i){ const J=G.jn; if(!J||!J.prompted||G.state!=='play') return; J.sel=clamp(i,0,J.opts.length-1); drawJSign(J); hud.junc=''; }
 function passNode(){
   const J=G.jn, p=J.opts[J.sel];
+  { const a=Math.abs(p.ang), lim=p.u?6:a>1.1?12:a>0.55?18:99;
+    if(P.speed>lim+2&&G.state==='play'){ P.speed=Math.min(P.speed*0.45,lim); G.shake=Math.max(G.shake,.8); toast('SBANDATA! FRENA PRIMA DELLE CURVE','red'); noiseHit(.5,1200,.35,'bandpass'); } }
   if(J.prompted&&G.tgt&&G.phase!=='wait'){
     const tol=Math.max(60,J.bestC*0.05);
     if(p.c<=J.bestC+tol){ G.score+=60; G.right++; toast('GIUSTO · '+String(p.chip).toUpperCase(),'small'); blip(880,1175,.12,'triangle',.12); }
@@ -937,6 +984,13 @@ function passNode(){
   } else if(p.u){ toast(J.opts.length===1?'STRADA CHIUSA · INVERSIONE':'INVERSIONE','small'); }
   P.prev=P.de; P.de=p.de;
   G.jn=junction(P.de); gantry.g.visible=false; G.gantryFor=null;
+}
+function uTurn(){
+  if(G.state!=='play') return;
+  const k=P.de>>1; if(!twoWay(k)){ toast('SENSO UNICO: NIENTE INVERSIONE','red'); return; }
+  P.de^=1; P.s=Math.max(0,deLen(P.de)-P.s); P.prev=-1; P.speed=Math.min(P.speed,3); P.off=-P.off;
+  G.jn=junction(P.de); gantry.g.visible=false; G.gantryFor=null; hud.junc='';
+  toast('INVERSIONE','small'); blip(520,380,.15,'triangle',.12);
 }
 function setTarget(T){
   G.tgt=T; G.remMax=0;
@@ -1030,7 +1084,7 @@ function spawnPatrol(){
 function hit(c){
   if(c.parked){   // contro il carro attrezzi: si sbatte e si riparte, lui resta lì
     P.damage++; P.inv=1.6; G.shake=1.3; G.combo=1; G.comboT=0; P.speed*=0.25;
-    emit((c.x+P.x)/2,1.0,-(c.y+P.y)/2,30,1.4); noiseHit(.6,700,.6); blip(140,50,.35,'square',.22); flashHit();
+    emit((c.x+P.x)/2,1.0,-(c.y+P.y)/2,30,1.4); noiseHit(.6,700,.6); blip(140,50,.35,'square',.22); flashHit(); crashVoice();
     if(P.damage>=3){ endGame('wreck'); setTimeout(()=>radio('Falco 31, ironia della sorte: vi viene a prendere proprio Menicucci…'),300); }
     else { toast('CONTRO IL CARRO ATTREZZI!','red'); radio(pick(['Menicucci ti saluta! Occhio al mezzo!','Ma non l\'hai visto il carro attrezzi?!'])); }
     return;
@@ -1042,7 +1096,7 @@ function hit(c){
   P.speed*=0.45;
   emit((c.x+P.x)/2,0.9,-(c.y+P.y)/2,28,1.3);
   noiseHit(.5,900,.55); blip(160,60,.3,'square',.2);
-  flashHit();
+  flashHit(); crashVoice();
   if(P.damage>=3){ endGame('wreck'); setTimeout(()=>radio('Falco 31, mandiamo il carro attrezzi…'),300); }
   else { toast(P.damage===2?'MEZZO DANNEGGIATO':'URTO!','red'); if(P.damage===2) radio('Ma come guidi?! Attento al mezzo!'); }
 }
@@ -1102,9 +1156,7 @@ function updateHud(){
   if((G.mapT=(G.mapT+1)%2)===0) drawMap();
   $('crRouteFill').style.width=(G.remMax?clamp(1-rem/G.remMax,0,1)*100:0).toFixed(1)+'%';
   if(P.damage!==hud.hp){ hud.hp=P.damage; [...$('crHp').children].forEach((el,i)=>el.classList.toggle('lost',i>=3-P.damage)); }
-  $('crTurboFill').style.width=(P.turbo*100).toFixed(1)+'%';
-  $('crBT').classList.toggle('on',P.turboOn);
-  const r=1-G.sirenCD/SIREN_CD; const bs=$('crBS'); bs.style.setProperty('--r',r.toFixed(3)); bs.classList.toggle('ready',G.sirenCD<=0);
+
 }
 $('crChips').addEventListener('pointerdown',e=>{ const b=e.target.closest('b[data-i]'); if(b){ e.preventDefault(); selSet(+b.dataset.i); } });
 
@@ -1145,7 +1197,7 @@ function startGame(again){
   if(again){ try { if(CRED>0){ CRED--; credTxt(); } else { toast('INSERISCI UN GETTONE','red'); try{ insertCoinHint(); }catch(e){} return; } } catch(e) {} }
   audioInit(); reset(); G.state='play';
   const { me } = crew();
-  $('crDrvImg').src=me?faceSrc(me.n):''; $('crDrvName').textContent=me?'AUTISTA: '+String(nickOf(me.n)).toUpperCase():'';
+  $('crDrvImg').src=me?faceSrc(me.n):''; $('crDrvName').textContent=me?String(nickOf(me.n)).toUpperCase():'';
   $('crMenu').hidden=true; $('crOver').hidden=true; $('crPause').hidden=true; $('crUi').hidden=false;
   if(document.activeElement) document.activeElement.blur();
   try { fsOn(); } catch(e) {}
@@ -1201,21 +1253,27 @@ function update(dtReal){
   const k=P.de>>1, cls=ECLS[k], hw=EW(k)/2, one=ONEW(k)||!!(EFL[k]&2);
   if(playing){
     const rem=deLen(P.de)-P.s;
-    let target=SPD[cls]; if(EFL[k]&2) target=Math.min(target,11);
+    const vmax=SPD[cls]*1.2;
+    P.turboOn=false;
+    if(input.brake) P.speed=Math.max(0,P.speed-15*dt);
+    else if(input.gas) P.speed=P.speed<vmax?Math.min(vmax,P.speed+(P.speed<12?7:4.5)*dt):approach(P.speed,vmax,3*dt);
+    else P.speed=Math.max(0,P.speed-1.6*dt);
+    G.sirenT=1;   // sirena sempre accesa: le auto vicine accostano da sole
+    // all'incrocio sterzi verso l'uscita: ◀ la più a sinistra, ▶ la più a destra, niente = dritto
     const J=G.jn;
-    if(J){ const a=Math.abs(J.opts[J.sel].ang), cap=a>2.4?5:a>1.1?10:a>0.55?15:99; if(rem<28+P.speed*1.3) target=Math.min(target,cap+rem*0.22); }
-    if(input.brake) target*=0.35;
-    P.turboOn=input.turbo&&P.turbo>0.02;
-    if(P.turboOn){ target*=1.35; P.turbo=Math.max(0,P.turbo-0.3*dt); } else P.turbo=Math.min(1,P.turbo+0.025*dt);
-    P.speed=approach(P.speed,target,(P.speed<target?(P.turboOn?14:8):17)*dt);
+    if(J&&rem<38&&G.phase!=='wait'&&(input.left||input.right)){
+      const want=input.left?1.3:-1.3; let bi=J.sel, bd=1e9;
+      J.opts.forEach((o,i)=>{ if(o.u) return; const d=Math.abs(o.ang-want); if(d<bd){ bd=d; bi=i; } });
+      if(bi!==J.sel){ if(!J.prompted&&G.tgt){ J.user=true; evalJ(J); } J.sel=bi; if(J.prompted) drawJSign(J); hud.junc=''; }
+    }
     // corsia: a destra; ← per sorpassare nella corsia opposta, → per accostare; con la sirena si va al centro
     const rest=(G.sirenT>0||one)?0:(cls===0?hw*0.35:hw*0.5);
-    let to=rest; if(input.left) to=-hw+1.2; else if(input.right) to=hw-1.2;
+    let to=rest; if(rem>=38||!J||J.opts.length<2){ if(input.left) to=-hw+1.2; else if(input.right) to=hw-1.2; }
     to=clamp(to,-hw+1.15,hw-1.15);
     P.off=approach(P.off,to,6*dt);
     if(P.inv>0) P.inv-=dt;
     P.top=Math.max(P.top,P.speed);
-    G.time-=dt; G.score+=P.speed*dt*(P.turboOn?1.5:1)*0.3;
+    G.time-=dt; G.score+=P.speed*dt*0.3;
     if(G.time<10&&G.time>0){ const sec=Math.ceil(G.time); if(sec!==G.lastBeep){ G.lastBeep=sec; blip(990,990,.08,'square',.08); } }
     if(G.time<=0){ G.time=0; endGame('time'); }
     if(G.comboT>0){ G.comboT-=dt; if(G.comboT<=0) G.combo=1; }
@@ -1264,7 +1322,7 @@ function update(dtReal){
       for(const o of cars){ if(o!==c&&o.active&&o.state==='drive'&&o.de===c.de&&o.s>c.s&&o.s-c.s<o.hl+c.hl+6) lim=Math.min(lim,o.speed*0.9); }
       if(P.de===c.de&&P.s>c.s&&P.s-c.s<14) lim=Math.min(lim,P.speed);
       const dp=Math.hypot(c.x-P.x,c.y-P.y);
-      if(G.sirenT>0&&dp<120&&c.yieldT<=0&&!c.patrol){ c.yieldT=4; c.blinkT=1.6; }
+      if(G.sirenT>0&&dp<70&&c.yieldT<=0&&!c.patrol){ c.yieldT=4; c.blinkT=1.6; }
       const ccl=ECLS[c.de>>1];
       let toff=baseOff(c);
       if(c.yieldT>0){ c.yieldT-=dt; toff=EW(c.de>>1)/2-1.0; lim=Math.min(lim,c.cruise*0.45); }
@@ -1318,7 +1376,7 @@ function update(dtReal){
   const rate=G.sirenT>0?10:5; const ph=Math.floor(G.t*rate)%2===0;
   amb.mL.color.setHex(ph?0x2f7dff:0x05102a); amb.mR.color.setHex(ph?0x05102a:0x2f7dff);
   amb.siren.intensity=(G.state==='over'?0.6:(G.sirenT>0?3.2:1.6))*14;
-  amb.tail.opacity=input.brake&&playing?0.95:0.25;
+  amb.tail.opacity=input.brake&&playing?0.95:0;
 
   // telecamera dietro e sopra, gira con la strada
   const asp=camera.aspect; const kk=clamp((1-asp)/0.55,0,1);
@@ -1357,25 +1415,25 @@ function resize(){ const w=innerWidth, h=innerHeight; renderer.setSize(w,h,false
 addEventListener('resize',()=>{ if(running) resize(); });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&running) pauseGame(); });
 
-const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',Space:'turbo',ArrowUp:'turbo',KeyW:'turbo'};
+const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',KeyS:'brake',ArrowUp:'gas',KeyW:'gas',Space:'gas'};
 addEventListener('keydown',e=>{
   if(!running) return;
   if(G.state==='menu'&&(e.code==='Enter'||e.code==='Space')){ e.preventDefault(); startGame(false); return; }
   if(G.state==='over'&&!$('crOver').hidden&&e.code==='Enter'){ e.preventDefault(); startGame(true); return; }
   if(e.code==='KeyP'||e.code==='Escape'){ if(G.state==='play') pauseGame(); else if(G.state==='paused') resumeGame(); return; }
   if(G.state!=='play') return;
-  if(e.code==='KeyS'){ e.preventDefault(); triggerSiren(); return; }
-  const k=KEYS[e.code]; if(k){ e.preventDefault(); if(!e.repeat&&(k==='left'||k==='right')) selStep(k==='left'?-1:1); input[k]=true; }
+  if(e.code==='KeyU'){ e.preventDefault(); uTurn(); return; }
+  const k=KEYS[e.code]; if(k){ e.preventDefault(); input[k]=true; }
 });
 addEventListener('keyup',e=>{ const k=KEYS[e.code]; if(k) input[k]=false; });
 addEventListener('blur',()=>{ for(const k in input) input[k]=false; });
 function bindHold(el,key){
-  const down=e=>{ e.preventDefault(); try{ el.setPointerCapture(e.pointerId); }catch(_){} input[key]=true; el.classList.add('on'); if(key==='left'||key==='right') selStep(key==='left'?-1:1); };
+  const down=e=>{ e.preventDefault(); try{ el.setPointerCapture(e.pointerId); }catch(_){} input[key]=true; el.classList.add('on'); };
   const up=()=>{ input[key]=false; el.classList.remove('on'); };
   el.addEventListener('pointerdown',down); el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up); el.addEventListener('lostpointercapture',up);
 }
-bindHold($('crBL'),'left'); bindHold($('crBR'),'right'); bindHold($('crBT'),'turbo');
-$('crBS').addEventListener('pointerdown',e=>{ e.preventDefault(); triggerSiren(); });
+bindHold($('crBL'),'left'); bindHold($('crBR'),'right'); bindHold($('crBG'),'gas'); bindHold($('crBB'),'brake');
+$('crBU').addEventListener('pointerdown',e=>{ e.preventDefault(); uTurn(); });
 $('cr').addEventListener('contextmenu',e=>e.preventDefault());
 $('crStartBtn').addEventListener('click',()=>startGame(false));
 $('crAgainBtn').addEventListener('click',()=>startGame(true));
@@ -1390,7 +1448,7 @@ return {
   enter(){ running=true; resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{update,cars,G,P,input,startGame,newCall,selSet,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
+  _t:{AU,hit,crashVoice,uTurn,update,cars,G,P,input,startGame,newCall,selSet,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }
