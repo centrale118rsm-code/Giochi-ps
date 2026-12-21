@@ -1934,7 +1934,7 @@ function crPick() {
 // Codice Rosso ARCADE: la versione classica (superstrada dritta), file a parte codice-arcade.js
 function craOpen() {
     if(window.CRA) { CRA.open(); return; }
-    const s = document.createElement('script'); s.src = 'codice-arcade.js?v=1';
+    const s = document.createElement('script'); s.src = 'codice-arcade.js?v=2';
     s.onload = () => CRA.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }

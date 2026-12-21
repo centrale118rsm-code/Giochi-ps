@@ -477,39 +477,55 @@ if(document.fonts&&document.fonts.load){
 }
 
 const TIRE=lam(0x111216), GLASS=lam(0x172234,0x03060c);
+// l'ambulanza vera di San Marino Soccorso, la stessa del Simulatore (Mat 21/12: "anche nell'arcade la nostra ambulanza nuova")
 const amb=(function(){
   const g=new THREE.Group();
-  const W=lam(0xf2f1ec), R=lam(0xd7222c), D=lam(0x17191f), Y=lam(0xf3c623);
-  mesh(boxG(2.2,2.05,3.3),W,0,1.5,0.72,g);
-  mesh(boxG(2.1,1.3,1.55),W,0,1.1,-1.72,g);
-  mesh(boxG(2.08,0.55,0.42),W,0,0.78,-2.68,g);
-  const ws=mesh(boxG(1.86,0.62,0.06),GLASS,0,1.48,-2.44,g); ws.rotation.x=-0.35;
-  mesh(boxG(2.12,0.48,0.9),GLASS,0,1.5,-1.78,g);
-  mesh(boxG(2.24,0.3,3.32),R,0,1.12,0.72,g);
-  mesh(boxG(2.24,0.08,3.32),Y,0,0.92,0.72,g);
-  mesh(boxG(2.14,0.3,1.57),R,0,1.0,-1.72,g);
-  mesh(boxG(2.26,0.26,0.3),D,0,0.42,-2.8,g);
-  mesh(boxG(2.26,0.26,0.25),D,0,0.42,2.42,g);
-  mesh(boxG(0.04,1.55,0.02),D,0,1.45,2.38,g);
-  mesh(boxG(0.7,0.45,0.02),GLASS,-0.5,2.05,2.38,g); mesh(boxG(0.7,0.45,0.02),GLASS,0.5,2.05,2.38,g);
-  mesh(boxG(1.92,0.12,0.44),D,0,2.59,-0.7,g);
-  const mL=new THREE.MeshBasicMaterial({color:0x2a0507}), mR=new THREE.MeshBasicMaterial({color:0x05102a});
-  mesh(boxG(0.82,0.22,0.38),mL,-0.48,2.75,-0.7,g); mesh(boxG(0.82,0.22,0.38),mR,0.48,2.75,-0.7,g);
-  mesh(boxG(0.3,0.16,0.16),mL,-0.92,2.6,2.3,g); mesh(boxG(0.3,0.16,0.16),mR,0.92,2.6,2.3,g);
-  const head=new THREE.MeshBasicMaterial({color:0xfff2cc});
-  mesh(boxG(0.42,0.2,0.05),head,-0.7,0.86,-2.9,g); mesh(boxG(0.42,0.2,0.05),head,0.7,0.86,-2.9,g);
-  const tail=new THREE.MeshBasicMaterial({color:0xb01218});
-  mesh(boxG(0.22,0.46,0.05),tail,-0.95,0.95,2.38,g); mesh(boxG(0.22,0.46,0.05),tail,0.95,0.95,2.38,g);
-  const sideMat=new THREE.MeshLambertMaterial({map:sideTex,transparent:true});
-  const sR=mesh(new THREE.PlaneGeometry(2.7,0.84),sideMat,1.112,1.75,0.85,g); sR.rotation.y=PI/2;
-  const sL=mesh(new THREE.PlaneGeometry(2.7,0.84),sideMat,-1.112,1.75,0.85,g); sL.rotation.y=-PI/2;
-  mesh(new THREE.PlaneGeometry(1.15,0.9),new THREE.MeshLambertMaterial({map:rearTex,transparent:true}),0,1.32,2.385,g);
-  const wheels=[]; for(const x of [-1.0,1.0]) for(const z of [-1.62,1.45]) wheels.push(mesh(wheelG(0.42,0.32),TIRE,x,0.42,z,g));
-  const sh=mesh(new THREE.PlaneGeometry(3.4,6.6),shadowMat,0,0.04,-0.25,g); sh.rotation.x=-PI/2;
-  const spot=new THREE.SpotLight(0xfff0d0,60,80,0.42,0.6,1.2); spot.position.set(0,1.0,-2.9); spot.target.position.set(0,0,-30); g.add(spot); g.add(spot.target);
-  const siren=new THREE.PointLight(0xff2030,0,24,1.4); siren.position.set(0,3.6,-0.7); g.add(siren);
+  const ld=new THREE.TextureLoader();
+  const tx=f=>{ const t=ld.load('amb/'+f+'.webp'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=maxAniso; return t; };
+  const S=6/1024, PR=[[0,331],[24,284],[48,257],[96,231],[144,210],[168,191],[216,146],[264,99],[280,66],[296,40],[320,31],[1000,31],[1010,44]];
+  const sh=new THREE.Shape(); sh.moveTo(0.03,0.14); PR.forEach(([px,py])=>sh.lineTo(px*S,(470-py)*S)); sh.lineTo(1012*S,0.14); sh.closePath();
+  const W=1.96, bev=0.08;
+  const eg=new THREE.ExtrudeGeometry(sh,{depth:W-2*bev,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:1,steps:1});
+  eg.translate(0,0,-(W-2*bev)/2); eg.rotateY(-PI/2); eg.translate(0,0,-3);
+  // ogni faccia prende la foto che la guarda: fianchi, davanti, retro; tetto bianco, sotto scuro
+  const P=eg.attributes.position.array, buck={L:[],R:[],F:[],B:[],T:[],D:[]};
+  const va=new THREE.Vector3(), vb=new THREE.Vector3(), vc=new THREE.Vector3(), n=new THREE.Vector3();
+  for(let i=0;i<P.length;i+=9){
+    va.fromArray(P,i); vb.fromArray(P,i+3); vc.fromArray(P,i+6); n.subVectors(vc,vb).cross(vb.clone().sub(va)).normalize(); n.negate();
+    const k=n.x<-0.72?'L':n.x>0.72?'R':n.z<-0.3?'F':n.z>0.3?'B':n.y>=0?'T':'D';
+    for(let j=0;j<9;j++) buck[k].push(P[i+j]);
+  }
+  const UV={L:(x,y,z)=>[(z+3)/6,y/2.75], R:(x,y,z)=>[1-(z+3)/6,y/2.64], F:(x,y,z)=>[0.5-x/2.57,y/2.75], B:(x,y,z)=>[0.5+x/2.14,y/2.75], T:()=>[0,0], D:()=>[0,0]};
+  const MAT={L:new THREE.MeshLambertMaterial({map:tx('left')}), R:new THREE.MeshLambertMaterial({map:tx('right')}), F:new THREE.MeshLambertMaterial({map:tx('front')}), B:new THREE.MeshLambertMaterial({map:tx('rear')}), T:lam(0xf2f1ec), D:lam(0x1a1b20)};
+  for(const k in buck){
+    const ps=buck[k]; if(!ps.length) continue; const uv=[];
+    for(let i=0;i<ps.length;i+=3) uv.push(...UV[k](ps[i],ps[i+1],ps[i+2]));
+    const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.Float32BufferAttribute(ps,3)); bg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); bg.computeVertexNormals();
+    g.add(new THREE.Mesh(bg,MAT[k]));
+  }
+  // ruote vere sotto, specchietti, F31 sul tetto
+  const whs=[]; for(const x of [-0.93,0.93]) for(const z of [-3+1.1,-3+4.73]) whs.push(mesh(wheelG(0.37,0.3),TIRE,x,0.37,z,g));
+  for(const sd of [-1,1]){ mesh(boxG(0.1,0.32,0.22),lam(0x15171c),sd*1.16,1.55,-3+1.15,g); mesh(boxG(0.18,0.05,0.05),lam(0x15171c),sd*1.06,1.5,-3+1.15,g); }
+  const f31=ctex(cv(256,160,(x,w,h)=>{ x.clearRect(0,0,w,h); x.fillStyle='#14306e'; x.font='800 150px "Saira Condensed","Arial Narrow",sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('F31',w/2,h*0.56); }));
+  const roofY=(470-31)*S+bev;
+  const fp=mesh(new THREE.PlaneGeometry(1.5,0.94),new THREE.MeshLambertMaterial({map:f31,transparent:true,depthWrite:false}),0,roofY+0.012,0.9,g); fp.rotation.x=-PI/2;
+  // lampeggianti blu (davanti e dietro sul tetto)
+  const mL=new THREE.MeshBasicMaterial({color:0x05102a}), mR=new THREE.MeshBasicMaterial({color:0x05102a});
+  const fz=-3+348*S, rz=-3+936*S;
+  mesh(boxG(0.62,0.16,0.4),mL,-0.6,roofY+0.08,fz,g); mesh(boxG(0.62,0.16,0.4),mR,0.6,roofY+0.08,fz,g);
+  mesh(boxG(0.42,0.14,0.22),mL,-0.78,roofY+0.07,rz,g); mesh(boxG(0.42,0.14,0.22),mR,0.78,roofY+0.07,rz,g);
+  const tail=new THREE.MeshBasicMaterial({color:0xb01218,transparent:true,opacity:.0,blending:THREE.AdditiveBlending,depthWrite:false});
+  mesh(boxG(0.2,0.55,0.04),tail,-0.92,1.15,3.04,g); mesh(boxG(0.2,0.55,0.04),tail,0.92,1.15,3.04,g);
+  const revL=new THREE.MeshBasicMaterial({color:0xf4f2ea,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+  mesh(boxG(0.16,0.16,0.04),revL,-0.92,0.78,3.05,g); mesh(boxG(0.16,0.16,0.04),revL,0.92,0.78,3.05,g);
+  g.rotation.order='YXZ';
+  const sh2=mesh(new THREE.PlaneGeometry(3.0,7.0),shadowMat,0,0.04,0,g); sh2.rotation.x=-PI/2;
+  const spot=new THREE.SpotLight(0xfff0d0,60,80,0.42,0.6,1.2); spot.position.set(0,1.0,-3.1); spot.target.position.set(0,0,-30); g.add(spot); g.add(spot.target);
+  const siren=new THREE.PointLight(0x2f6dff,0,24,1.4); siren.position.set(0,3.6,-1.0); g.add(siren);
   scene.add(g);
-  return {g,mL,mR,wheels,tail,siren};
+  // arcade: tutto spostato sul punto del giocatore (P_Z), fanali posteriori sempre visibili, tutte le ruote girano
+  g.children.forEach(o=>{ o.position.z+=P_Z; }); tail.opacity=0.9;
+  return {g,mL,mR,wheels:whs,tail,siren};
 })();
 
 const CAR_COLORS=[0x3567d6,0xdedcd6,0x222429,0xb3302a,0x6b7a8f,0xd8a422,0x2d7a59,0x7f4cbf,0x9aa3ad,0x12345a];
@@ -664,6 +680,8 @@ function audioInit(){
     AU.so=ctx.createOscillator(); AU.so.type='triangle'; AU.so.frequency.value=440; AU.so.connect(AU.sg); AU.so.start();
     const len=ctx.sampleRate; const buf=ctx.createBuffer(1,len,ctx.sampleRate); const d=buf.getChannelData(0);
     for(let i=0;i<len;i++) d[i]=Math.random()*2-1; AU.noise=buf;
+    // audio vero di Mat quando si sbatte contro un veicolo ("ahi che male")
+    fetch('amb/incidente.mp3?v=1').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,ko)=>ctx.decodeAudioData(a,ok,ko))).then(b=>{AU.crashBuf=b;}).catch(()=>{});
   }catch(e){ AU.ctx=null; }
 }
 function noiseHit(dur,freq,gain,type){
@@ -801,6 +819,12 @@ function triggerSiren(){
   G.sirenT=SIREN_DUR; G.sirenCD=SIREN_CD; cars.forEach(c=>c.yielded=false);
   toast('SIRENA','blue');
 }
+function crashVoice(){
+  if(!AU.ctx||!AU.crashBuf) return; const t=AU.ctx.currentTime;
+  if(AU.crashSrc){ try{AU.crashSrc.stop();}catch(e){} }
+  const src=AU.ctx.createBufferSource(); src.buffer=AU.crashBuf; const g=AU.ctx.createGain(); g.gain.value=1.4;
+  src.connect(g); g.connect(AU.master); src.start(t+0.05); AU.crashSrc=src;
+}
 function hit(c){
   P.damage++; P.inv=1.6; G.shake=1.1; G.combo=1; G.comboT=0;
   const side=Math.sign(c.x-P.x)||1;
@@ -809,7 +833,7 @@ function hit(c){
   P.speed*=0.5; P.vx=-side*6;
   emit((c.x+P.x)/2,0.9,P_Z-1.5,28,1.3);
   noiseHit(.5,900,.55); blip(160,60,.3,'square',.2);
-  flashHit();
+  flashHit(); crashVoice();
   if(P.damage>=3){ endGame('wreck'); setTimeout(()=>radio('Falco 31, mandiamo il carro attrezzi…'),300); }
   else { toast(P.damage===2?'MEZZO DANNEGGIATO':'URTO!','red'); if(P.damage===2) radio('Ma come guidi?! Attento al mezzo!'); }
 }
@@ -823,7 +847,7 @@ function update(dtReal){
     const base=Math.min(32+G.dist/110,64);
     let target=base; if(input.brake) target*=0.5;
     P.turboOn=input.turbo&&P.turbo>0.02;
-    if(P.turboOn){ target+=24; P.turbo=Math.max(0,P.turbo-0.3*dt); }
+    if(P.turboOn){ target+=24; P.turbo=Math.max(0,P.turbo-0.1*dt); } // Mat 21/12: il turbo dura il triplo (prima 0.3)
     P.speed=approach(P.speed,target,(P.speed<target?(P.turboOn?26:12):28)*dt);
     const s=(input.right?1:0)-(input.left?1:0);
     P.vx+=(s*(8+P.speed*0.09)-P.vx)*Math.min(1,9*dt);
@@ -950,8 +974,8 @@ function update(dtReal){
   amb.wheels.forEach(w=>w.rotation.x-=P.speed*dt/0.42);
   amb.g.visible=P.inv>0&&playing?Math.floor(G.t*16)%2===0:true;
   const rate=G.sirenT>0?10:5; const ph=Math.floor(G.t*rate)%2===0;
-  amb.mL.color.setHex(ph?0xff2233:0x2a0507); amb.mR.color.setHex(ph?0x05102a:0x2f7dff);
-  amb.siren.color.setHex(ph?0xff2233:0x2f6dff); amb.siren.intensity=(G.state==='over'?0.6:(G.sirenT>0?3.2:1.6))*14;
+  amb.mL.color.setHex(ph?0x2f7dff:0x05102a); amb.mR.color.setHex(ph?0x05102a:0x2f7dff);
+  amb.siren.color.setHex(0x2f6dff); amb.siren.intensity=(G.state==='over'?0.6:(G.sirenT>0?3.2:1.6))*14;
   amb.tail.color.setHex(input.brake&&playing?0xff3b3b:0xb01218);
 
   const asp=camera.aspect; const k=clamp((1-asp)/0.55,0,1);
