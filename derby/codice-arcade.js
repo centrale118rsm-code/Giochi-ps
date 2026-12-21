@@ -69,11 +69,11 @@ const CSS = `
   #ca .cr-pg{display:none}
   #ca .cr-keys{display:block;text-align:center;color:var(--dim);font-size:13px;letter-spacing:.08em;font-weight:500}
 }
-#ca .cr-toasts{position:absolute;left:0;right:0;top:36%;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
-#ca .cr-toast{font-family:var(--display);font-size:clamp(22px,6.5vw,34px);letter-spacing:.03em;text-shadow:0 0 18px rgba(0,0,0,.9),0 2px 0 rgba(0,0,0,.5);animation:crTin 1.4s ease-out forwards;white-space:nowrap}
-#ca .cr-toast.small{font-family:var(--hud);font-weight:800;font-size:18px;letter-spacing:.1em}
+#ca .cr-toasts{position:absolute;left:0;right:0;top:25%;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#ca .cr-toast{font-family:var(--display);font-size:clamp(16px,4.6vw,22px);letter-spacing:.03em;text-shadow:0 0 18px rgba(0,0,0,.9),0 2px 0 rgba(0,0,0,.5);animation:crTin 1.4s ease-out forwards;white-space:nowrap}
+#ca .cr-toast.small{font-family:var(--hud);font-weight:800;font-size:14px;letter-spacing:.1em}
 #ca .cr-toast.red{color:var(--red)} #ca .cr-toast.blue{color:#8fc0ff} #ca .cr-toast.amber{color:var(--amber)}
-@keyframes crTin{0%{opacity:0;transform:translateY(12px) scale(.85)}14%{opacity:1;transform:none}72%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
+@keyframes crTin{0%{opacity:0;transform:translateY(-6px)}14%{opacity:1;transform:none}72%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
 #ca .cr-flash{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,rgba(255,30,40,.55));opacity:0;pointer-events:none;transition:opacity .5s}
 #ca .cr-flash.hit{opacity:1;transition:none}
 #ca .cr-ov{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;overflow-y:auto;
@@ -587,8 +587,10 @@ function laneFree(idx,z,gap,self){
     if(Math.abs(c.x-lx)<2.6||Math.abs(c.tx-lx)<0.1){ if(Math.abs(c.z-z)<gap+c.hl) return false; } }
   return true;
 }
+// Mat 21/12: la difficoltà cresce man mano che passa il tempo, un livello ogni 30 s (max 10)
+const lvl=()=>Math.min(10,1+Math.floor(G.t/30));
 function spawnCar(){
-  const r=Math.random(); const slow=G.state==='play'&&G.dist>600&&Math.random()<0.06;
+  const r=Math.random(); const slow=G.state==='play'&&G.dist>600&&Math.random()<0.06+0.012*(lvl()-1);
   const want=slow?'tractor':r<0.68?'car':r<0.86?'van':'truck';
   let c=cars.find(k=>!k.active&&k.type===want)||(slow?null:cars.find(k=>!k.active&&k.type!=='tractor'));
   if(!c) return;
@@ -599,7 +601,7 @@ function spawnCar(){
   const idx=order.find(i=>!busy.has(i)&&laneFree(i,z,20,null));
   if(idx===undefined) return;
   c.active=true; c.state='drive'; c.lane=idx; c.x=c.tx=LANES[idx]; c.y=0; c.z=z; c.yielded=false; c.blinkT=0;
-  const diff=1+Math.min(G.dist/7000,0.45);
+  const diff=1+Math.min(G.dist/7000,0.45)+0.03*(lvl()-1);
   c.cruise=c.type==='tractor'?rand(6,8.5):(c.type==='truck'?rand(12,17):rand(14,27))*diff; c.speed=c.cruise;
   const col=c.type==='tractor'?pick([0x2f8a3c,0xc8341f,0x2a5bb0]):pick(CAR_COLORS); c.body.forEach(m=>m.material=lam(col));
   if(c.trailer) c.trailer.material=lam(pick([0xe9e7e1,0xd0cec8,0x2c5aa8,0x7d1f22,0x2f6b4a]));
@@ -714,7 +716,7 @@ setMuted(AU.muted);
 
 const toastBox=$('caToasts');
 function toast(text,cls){
-  while(toastBox.children.length>=3) toastBox.firstChild.remove();
+  while(toastBox.children.length>=2) toastBox.firstChild.remove();
   const d=document.createElement('div'); d.className='cr-toast '+(cls||''); d.textContent=text; toastBox.appendChild(d);
   setTimeout(()=>d.remove(),1450);
 }
@@ -763,7 +765,7 @@ function updateHud(){
 function reset(){
   cars.forEach(retire); pickups.forEach(p=>{p.active=false;p.g.visible=false;}); gantry.active=false; gantry.g.visible=false;
   Object.assign(P,{x:0,vx:0,speed:24,turbo:.5,turboOn:false,damage:0,inv:0,top:0});
-  Object.assign(G,{t:0,dist:0,score:0,time:40,combo:1,comboT:0,nears:0,hospitals:0,pickups:0,leg:'pick',place:'',nextCP:900,cpStart:0,sirenT:0,sirenCD:0,slow:1,overT:0,pickupT:5,spawnCD:1.2,shake:0,reason:'',lastBeep:99,saved:false});
+  Object.assign(G,{t:0,dist:0,score:0,time:40,combo:1,comboT:0,nears:0,hospitals:0,pickups:0,leg:'pick',place:'',nextCP:900,cpStart:0,sirenT:0,sirenCD:0,slow:1,overT:0,pickupT:5,spawnCD:1.2,lv:0,shake:0,reason:'',lastBeep:99,saved:false});
   for(const k in input) input[k]=false;
   document.querySelectorAll('#ca .cr-pad.on').forEach(b=>b.classList.remove('on'));
 }
@@ -844,7 +846,8 @@ function update(dtReal){
   const dt=dtReal*G.slow; G.t+=dt;
   const playing=G.state==='play';
   if(playing){
-    const base=Math.min(32+G.dist/110,64);
+    const LV=lvl(); if(LV!==G.lv){ if(G.lv){ toast('LIVELLO '+LV,'amber'); blip(660,990,.2,'triangle',.12); } G.lv=LV; }
+    const base=Math.min(32+G.dist/110,64)+2*(LV-1);
     let target=base; if(input.brake) target*=0.5;
     P.turboOn=input.turbo&&P.turbo>0.02;
     if(P.turboOn){ target+=24; P.turbo=Math.max(0,P.turbo-0.1*dt); } // Mat 21/12: il turbo dura il triplo (prima 0.3)
@@ -867,8 +870,8 @@ function update(dtReal){
     if(P.damage>=2&&Math.random()<dt*4) emit(P.x+rand(-.6,.6),1.3,P_Z-2.4,2,0.4);
     G.spawnCD-=dt;
     const active=cars.reduce((n,c)=>n+(c.active?1:0),0);
-    const want=Math.min(5+Math.floor(G.dist/380),16);
-    if(G.spawnCD<=0&&active<want){ spawnCar(); G.spawnCD=Math.max(0.18,0.42-G.dist/25000); }
+    const want=Math.min(5+Math.floor(G.dist/380),16)+Math.min(LV-1,6);
+    if(G.spawnCD<=0&&active<want){ spawnCar(); G.spawnCD=Math.max(0.14,0.42-G.dist/25000-0.02*(LV-1)); }
     G.pickupT-=dt; if(G.pickupT<=0){ spawnPickup(); G.pickupT=rand(4.5,8); }
     if(!gantry.active&&G.nextCP-G.dist<330){ gantry.active=true; gantry.z=P_Z-(G.nextCP-G.dist); gantry.g.visible=true; }
     if(G.dist>=G.nextCP){
@@ -903,7 +906,7 @@ function update(dtReal){
       let ahead=null, bestGap=1e9;
       for(const o of cars){ if(o===c||!o.active||o.state!=='drive') continue; if(Math.abs(o.x-c.x)<1.9&&o.z<c.z){ const gap=c.z-o.z; if(gap<bestGap){bestGap=gap;ahead=o;} } }
       if(ahead&&bestGap<c.hl+ahead.hl+7) c.speed=Math.min(c.speed,ahead.speed); else c.speed=approach(c.speed,c.cruise,4*dt);
-      if(playing&&c.type!=='tractor'&&c.z<-60&&c.z>-230&&Math.abs(c.x-c.tx)<0.1&&Math.random()<0.12*dt){
+      if(playing&&c.type!=='tractor'&&c.z<-60&&c.z>-230&&Math.abs(c.x-c.tx)<0.1&&Math.random()<0.12*(1+0.2*(lvl()-1))*dt){
         const idx=c.lane+(Math.random()<.5?-1:1);
         if(idx>=0&&idx<4&&laneFree(idx,c.z,16,c)){ c.lane=idx; c.tx=LANES[idx]; c.blinkT=1.6; }
       }
