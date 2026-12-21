@@ -861,7 +861,7 @@ html,body,#home{background:#26262b}
             <li>Ogni giorno ricevi <b>3 gettoni d’ORO</b> nel tuo salvadanaio: si accumulano. Solo le partite con l’ORO portano punti alla squadra.</li>
             <li>I gettoni d’<b>ARGENTO</b> sono illimitati: servono per giocare e allenarsi, senza punti.</li>
             <li>Fanno punti solo <b>Acchiappa il collega</b>, <b>Turni in frantumi</b> e <b>Mortal PS online</b>. Codice Rosso e Mortal PS contro il computer sono solo per giocare.</li>
-            <li>La sfida dura 15 giorni dalla prima partita: vince la squadra con più punti e si porta a casa una <b>coppa</b> nella sala delle coppe.</li>
+            <li>Ogni sfida dura 15 giorni, poi ne parte subito un’altra con i punti a zero. Chi ha più punti vince e si porta a casa una <b>coppa</b> nella sala delle coppe.</li>
             <li id="ruleTurno" class="hide"></li>
             <li>Il calendario è il mese vero dei turni.</li>
           </ul>
@@ -1081,7 +1081,7 @@ let docUnsub = null;
 async function loadDoc() {
     try {
         await fb();
-        if(!docUnsub) docUnsub = REF.onSnapshot(s => { DOC = s.exists ? s.data() : {}; LS.set('derby118_doc_' + DOC_ID, jsonSafe(DOC)); renderAll(); },
+        if(!docUnsub) docUnsub = REF.onSnapshot(s => { DOC = s.exists ? s.data() : {}; LS.set('derby118_doc_' + DOC_ID, jsonSafe(DOC)); renderAll(); autoRoll(); setTimeout(cupNews, 1500); },
             e => { console.warn('Derby: ascolto non riuscito', e && (e.code || e.message)); docUnsub = null; });
         const s = await REF.get({ source: 'server' }); DOC = s.exists ? s.data() : {}; LS.set('derby118_doc_' + DOC_ID, jsonSafe(DOC));
     }
@@ -1107,6 +1107,37 @@ async function ensureStarted() {
         });
         const s = await REF.get(); DOC = s.data() || {}; renderAll();
     } catch(e) { console.warn('Derby: avvio sfida non riuscito', e && (e.code || e.message)); }
+}
+
+// 22/12 Mat: "ogni 15 gg il torneo termina". Alla fine la prima pagina aperta mette la sfida nello storico
+// (con la coppa: fin true) e ne fa partire subito un'altra di 15 giorni (si saltano i periodi senza nessuno).
+let rollBusy = false;
+async function autoRoll() {
+    if(rollBusy || !isOver()) return; rollBusy = true;
+    try {
+        await fb();
+        await REF.firestore.runTransaction(async tx => {
+            const s = await tx.get(REF), o = s.exists ? s.data() : {}, s0 = ms(o.start); if(!s0) return;
+            const len = DAYS * 864e5, end = s0 + len; if(Date.now() < end) return;
+            const mv = Object.values(o.p || {}).filter(x => x && x.n).sort((a, b) => (b.s || 0) - (a.s || 0))[0];
+            const st = (o.storico || []).slice(-49);
+            st.push({ start: s0, end, fin: true, tot: o.tot || {}, gp: o.gp || {}, premio: o.premio || '', mvp: mv ? { n: mv.n, t: mv.t, s: mv.s || 0 } : null });
+            let ns = end; while(ns + len <= Date.now()) ns += len;
+            tx.update(REF, { storico: st, tot: { A: 0, I: 0 }, gp: { A: 0, I: 0 }, p: {}, start: firebase.firestore.Timestamp.fromMillis(ns) });
+        });
+    } catch(e) { console.warn('Derby: cambio sfida non riuscito', e && (e.code || e.message)); }
+    finally { rollBusy = false; }
+}
+// a chi apre dopo la fine: chi ha vinto la sfida appena chiusa (una volta per telefono)
+function cupNews() {
+    const st = (DOC && DOC.storico) || [], x = [...st].reverse().find(e => e && e.fin && e.end);
+    if(!x || $('ov')) return;
+    const seen = LS.get('derby118_cupseen', 0); if(seen >= x.end) return;
+    LS.set('derby118_cupseen', x.end); if(!seen && Date.now() - x.end > 20 * 864e5) return;
+    const A = (x.tot && x.tot.A) || 0, I = (x.tot && x.tot.I) || 0, w = A === I ? '' : A > I ? 'A' : 'I';
+    showSheet(`<div class="res"><h3 class="go">SFIDA FINITA!</h3><div class="big" style="color:${w ? TEAM[w].color : '#475569'}">${w ? '🏆 ' + TEAM[w].up : 'PAREGGIO'}</div>
+        <p>${w ? 'La coppa va agli <b>' + TEAM[w].up + '</b>' : 'Nessuna coppa'}: ${fmt(Math.max(A, I))} a ${fmt(Math.min(A, I))}.${x.mvp ? ' Miglior giocatore: <b>' + esc(nice(x.mvp.n)) + '</b>.' : ''}</p>
+        <p>È partita una nuova sfida di ${DAYS} giorni: punti a zero.</p><button class="btn" onclick="closeSheet()">OK</button></div>`);
 }
 
 // ── regole dal Portale Admin (stesso documento: attivo, inTurno 'si' | 'no' | 'min', inTurnoMin) ──
@@ -1253,7 +1284,7 @@ function goBack() {
     if(document.referrer && history.length > 1) { history.back(); return; }
     const app = SNAP && SNAP.back; location.href = app || 'https://centrale118rsm-code.github.io/Turni-Autisti-2026-Rsm/';
 }
-setInterval(() => { if(!$('home').classList.contains('hide')) renderScore(); }, 30000);
+setInterval(() => { if(!$('home').classList.contains('hide')) renderScore(); autoRoll(); }, 30000);
 
 // ── finestre e avvisi ──
 let SHEET_CLOSE = null;
@@ -1307,7 +1338,7 @@ function adminPanel() {
         const b = $('admNew'); if(!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sicuro? Tocca ancora per azzerare'; b.style.background = '#dc2626'; b.style.color = '#fff'; return; }
         (async () => {
             try { await fb(); const s = await REF.get(), o = s.exists ? s.data() : {};
-                const st = (o.storico || []).slice(-9);
+                const st = (o.storico || []).slice(-49);
                 if(o.start) { const s0 = ms(o.start), mv = Object.values(o.p || {}).filter(x => x && x.n).sort((a, b) => (b.s || 0) - (a.s || 0))[0];
                     st.push({ start: s0, end: Date.now(), fin: Date.now() >= s0 + DAYS * 864e5, tot: o.tot || {}, gp: o.gp || {}, premio: o.premio || '', mvp: mv ? { n: mv.n, t: mv.t, s: mv.s || 0 } : null }); }   // fin = durata intera: vale la coppa
                 const keep = {}; ['attivo', 'inTurno', 'inTurnoMin', 'facceV', 'giochi', 'oroGiorno', 'oroMax', 'svDono', 'coinGiorno', 'svOn', 'svStart'].forEach(f => { if(o[f] !== undefined) keep[f] = o[f]; });   // regole del Portale Admin e foto restano
@@ -2005,6 +2036,6 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 </script>
 <!-- 20/12 Mat: giochi accesi/spenti, gettoni al giorno, salvadanaio, registro accessi e partite (Portale Admin › Giochi) -->
-<script src="conti.js?v=2"></script>
+<script src="conti.js?v=3"></script>
 </body>
 </html>
