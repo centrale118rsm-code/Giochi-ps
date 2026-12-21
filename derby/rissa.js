@@ -212,7 +212,7 @@ function showSel(step) {
     if(step === 'me') {
         const lk = myLock(); if(lk) SEL.me = lk; else if(!SEL.me) { const k = ME && faceKeyOf(ME.n); SEL.me = k || ''; }
         S.innerHTML = selHtml(lk ? 'IL TUO LOTTATORE' : 'SCEGLI IL LOTTATORE', lk ? 'sei tu: l’hai scelto entrando nell’app' : 'tocca una faccia', SEL.me,
-            `<div class="rx-mode"><button class="rx-go" ${SEL.me ? '' : 'disabled'} onclick="RISSA.mode('cpu')">CONTRO IL COMPUTER</button><button class="rx-go on2" ${SEL.me ? '' : 'disabled'} onclick="RISSA.mode('online')">SFIDA ONLINE</button><button class="rx-go sec" onclick="RISSA.rank()">🏆 CLASSIFICA DEI PIÙ FORTI</button></div>
+            `<div class="rx-mode"><button class="rx-go" ${SEL.me ? '' : 'disabled'} onclick="RISSA.mode('cpu')">CONTRO IL COMPUTER<small style="display:block;font-size:.5em;opacity:.8;margin-top:4px">ALLENAMENTO · NIENTE PUNTI</small></button><button class="rx-go on2" ${SEL.me ? '' : 'disabled'} onclick="RISSA.mode('online')">SFIDA ONLINE<small style="display:block;font-size:.5em;opacity:.8;margin-top:4px">PUNTI CON GETTONE ORO</small></button><button class="rx-go sec" onclick="RISSA.rank()">🏆 CLASSIFICA DEI PIÙ FORTI</button></div>
             <div class="rx-cmb"><b>COMBO</b><span>👊 👊 🦶 <i>CALCIO ROTANTE</i></span><span>🦶 🦶 <i>DOPPIO CALCIO</i></span><span>▶ + 🦶 <i>SCIVOLATA</i></span><span>▼ + 👊 <i>MONTANTE</i></span><span>👊 👊 👊 <i>TRIPLETTA</i></span><span>⚡ <i>SUPER (barra piena)</i></span></div>`);
     } else if(step === 'foe') {
         S.innerHTML = selHtml('SCEGLI L’AVVERSARIO', 'il computer lo fa combattere', SEL.foe,
@@ -1279,18 +1279,18 @@ function matchEnd() {
     later(() => finish(score, meWon), 2600);
 }
 function finish(score, meWon) {
-    const r = R, counted = r.counted && !isOver();
+    const r = R, counted = r.counted && !isOver() && (!window.DC || DC.counts(3, !!r.net));   // 21/12: punti solo online e con gettone d'ORO
     saveGame(3, score, counted);
     stopLoop(); netClose();
     showSheet(`<div class="res"><h3 class="go">${meWon ? 'YOU WIN' : 'GAME OVER'}</h3>
         <div class="big" style="color:${TEAM[ME.t].color}">${fmt(score)}</div>
-        <p>${counted ? (score > 0 ? `+${fmt(score)} punti agli <b>${TEAM[ME.t].up}</b>` : 'Nessun punto questa volta') : 'Sfida finita: i punti non contano'}</p>
+        <p>${counted ? (score > 0 ? `+${fmt(score)} punti agli <b>${TEAM[ME.t].up}</b>` : 'Nessun punto questa volta') : isOver() ? 'Sfida finita: i punti non contano' : !r.net ? 'Contro il computer è allenamento: i punti contano solo nella <b>SFIDA ONLINE</b> con un gettone d’<b>ORO</b>.' : 'Gettone d’<b>ARGENTO</b>: allenamento. Per i punti serve un gettone d’<b>ORO</b>.'}</p>
         <div class="st"><div><b>${r.me.wins}</b>round vinti</div><div><b>${r.foe.wins}</b>round persi</div><div><b>${r.round}</b>round</div></div>
         <p class="credit" style="font-family:var(--px);font-size:.6rem;margin-top:6px">CREDIT ${String(CRED).padStart(2, '0')}</p>
         <button class="btn sec" id="rxCoin">🪙 INSERISCI GETTONE</button>
         <button class="btn" id="rxAgain" style="margin-top:8px">${r.net ? 'TORNA IN SALA' : 'RIVINCITA'}</button><button class="btn sec" id="rxMenu">MENU</button></div>`, () => close());
     $r('rxCoin').onclick = () => insertCoin();
-    $r('rxAgain').onclick = () => { if(!gateOk()) return; if(!CRED) { toast('INSERISCI UN GETTONE'); return; } CRED--; credTxt(); closeSheet(); if(r.net) openSala(); else begin({ c0: r.f[0].ch, c1: r.f[1].ch, cpu: true, arena: pickArena() }); };
+    $r('rxAgain').onclick = () => { if(!gateOk()) return; if(!useCoin(3)) return; closeSheet(); if(r.net) openSala(); else begin({ c0: r.f[0].ch, c1: r.f[1].ch, cpu: true, arena: pickArena() }); };
     $r('rxMenu').onclick = () => { closeSheet(); close(); };
 }
 
@@ -1419,7 +1419,7 @@ function renderSala(msg) {
         <ul class="rx-sala">${ps.length ? ps.map(([k, p]) => { const c = charOf(p.f), free = p.s === 'L';
             return `<li><img src="${esc(c ? c.img : faceSrc(p.n))}" alt=""><span><b style="color:${TEAM[p.t] ? TEAM[p.t].color : '#fff'}">${esc(p.k || nice(p.n))}</b><small>${esc(nice(p.n))} · ${p.t === 'A' ? 'AUTISTI' : 'INFERMIERI'}</small></span>
                 ${free ? `<button class="rx-go on2" onclick="RISSA.challenge('${esc(k)}')">SFIDA</button>` : '<em>IN GARA</em>'}</li>`; }).join('') : '<li class="muted">NESSUNO IN SALA… ASPETTA O GIOCA CONTRO IL COMPUTER</li>'}</ul>
-        <div class="rx-mode"><button class="rx-go" onclick="RISSA.mode('cpu')">CONTRO IL COMPUTER</button></div>`;
+        <div class="rx-mode"><button class="rx-go" onclick="RISSA.mode('cpu')">CONTRO IL COMPUTER<small style="display:block;font-size:.5em;opacity:.8;margin-top:4px">ALLENAMENTO · NIENTE PUNTI</small></button></div>`;
 }
 const matchRef = id => REF.parent.doc((DOC_ID === 'sfida' ? '' : DOC_ID + '_') + id);
 async function challenge(k) {
