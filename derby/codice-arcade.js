@@ -785,7 +785,7 @@ function showOver(){
   // punti nella sfida autisti contro infermieri
   let msg='';
   if(!G.saved&&sc>0){ G.saved=true;
-    try { const ok=!isOver(); saveGame(6, Math.min(sc, MAX_SCORE[6]||60000), ok); const me=crew().me; msg=ok&&me?'+'+sc.toLocaleString('it-IT')+' punti per '+(me.t==='A'?'gli AUTISTI':'gli INFERMIERI'):''; } catch(e) {}
+    try { const ok=!isOver()&&(!window.DC||DC.counts(6)); saveGame(6, Math.min(sc, MAX_SCORE[6]||60000), ok); const me=crew().me; msg=ok&&me?'+'+sc.toLocaleString('it-IT')+' punti per '+(me.t==='A'?'gli AUTISTI':'gli INFERMIERI'):''; } catch(e) {}
   }
   $('caDerbyMsg').textContent=msg;
   $('caUi').hidden=true; $('caOver').hidden=false;

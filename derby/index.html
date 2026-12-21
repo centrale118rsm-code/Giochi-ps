@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f2f75">
 <title>Derby del 118</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Derby 118">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%86%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <!--
@@ -778,6 +784,7 @@ html,body,#home{background:#26262b}
 <div id="home">
   <div class="con">
     <div class="vs-top" id="vsTop">
+      <div class="vs-end" id="vtEnd"></div>
       <div class="vs-row"><span class="cA">AUTISTI <b id="vtA">0</b></span><span class="vs-mid" id="vtLead">VS</span><span class="cI"><b id="vtI">0</b> INFERMIERI</span></div>
       <div class="vs-bar" id="vtBar"><i class="vs-a" id="vtBA"></i><i class="vs-i" id="vtBI"></i><span class="vs-sp" id="vtSp">⚡</span></div>
     </div>
@@ -811,14 +818,16 @@ html,body,#home{background:#26262b}
           <div class="lead" id="leadTxt">SI PARTE ALLA PARI</div>
           <div id="winBox"></div>
           <ul class="menu" id="menu">
-            <li data-go="g1">ACCHIAPPA IL COLLEGA<small id="best1">RECORD: —</small></li>
-            <li data-go="g2">TURNI IN FRANTUMI<small id="best2">RECORD: —</small></li>
-            <li data-go="g3">MORTAL PS<small id="best3">RECORD: —</small></li>
-            <li data-go="g6">CODICE ROSSO<small id="best6">RECORD: —</small></li>
+            <li data-go="g1">ACCHIAPPA IL COLLEGA<small id="best1">RECORD: —</small><small class="pt">PUNTI CON GETTONE ORO</small></li>
+            <li data-go="g2">TURNI IN FRANTUMI<small id="best2">RECORD: —</small><small class="pt">PUNTI CON GETTONE ORO</small></li>
+            <li data-go="g3">MORTAL PS<small id="best3">RECORD: —</small><small class="pt">PUNTI SOLO ONLINE, CON ORO</small></li>
+            <li data-go="g6">CODICE ROSSO<small id="best6">RECORD: —</small><small class="pt nopt">SOLO PER GIOCARE · NIENTE PUNTI</small></li>
             <!-- 20/12 Mat: Lupo (g4) e Nascondino (g5) tolti dal menu; i file restano (lupo.js, nasc.js) -->
             <li data-go="scores">HIGH SCORES</li>
             <li data-go="info">SFIDA E PREMIO</li>
+            <li data-go="cups">SALA DELLE COPPE<small id="cupsN">—</small></li>
             <li data-go="who">GIOCATORE<small id="meName">—</small></li>
+            <li data-go="inst">ICONA SUL TELEFONO<small>APRI IL DERBY SENZA PASSARE DAI TURNI</small></li>
           </ul>
           <div class="hint">▲▼ SCEGLI · Ⓐ ENTRA<br><br><span class="credit">CREDIT 00</span></div>
         </section>
@@ -826,13 +835,20 @@ html,body,#home{background:#26262b}
         <!-- classifica -->
         <section class="scr hide" id="scrScores">
           <h2 class="blink-slow">★ HIGH SCORES ★</h2>
-          <div class="tabs" id="tabsK"><button class="on" data-k="rec" onclick="setRankK(this)">RECORD</button><button data-k="s" onclick="setRankK(this)">TOTALE</button><button data-k="lg" onclick="setRankK(this)">ULTIME</button></div>
+          <div class="tabs" id="tabsK"><button class="on" data-k="1" onclick="setRankK(this)">ACCHIAPPA</button><button data-k="2" onclick="setRankK(this)">FRANTUMI</button><button data-k="3" onclick="setRankK(this)">MORTAL</button><button data-k="6" onclick="setRankK(this)">CODICE</button></div>
           <div class="tabs" id="tabsF"><button class="on" data-f="" onclick="setRankF(this)">TUTTI</button><button data-f="A" onclick="setRankF(this)">AUTISTI</button><button data-f="I" onclick="setRankF(this)">INFERM.</button></div>
           <ol class="rank" id="rank"><li class="muted">ANCORA NESSUNA PARTITA</li></ol>
           <div class="hint">◀▶ CLASSIFICA · Ⓐ SQUADRA · ▲▼ SCORRI · Ⓑ INDIETRO</div>
         </section>
 
         <!-- sfida, premio, giocatore -->
+        <!-- sala delle coppe (21/12 Mat): una coppa a chi vince ogni sfida -->
+        <section class="scr hide" id="scrCups">
+          <h2 class="blink-slow">SALA DELLE COPPE</h2>
+          <div id="cupsBox"></div>
+          <div class="hint">▲▼ SCORRI · Ⓑ INDIETRO</div>
+        </section>
+
         <section class="scr hide" id="scrInfo">
           <h2>SFIDA</h2>
           <div class="gp"><span class="cA" id="gpA">0 partite</span><span class="cI" id="gpI">0 partite</span></div>
@@ -842,8 +858,10 @@ html,body,#home{background:#26262b}
           <h2>GIOCATORE</h2>
           <div class="me"><img class="av" id="meAv" alt=""><div><b id="meName2">—</b><small id="meTeam"></small></div></div>
           <ul class="how">
-            <li>Ogni partita aggiunge i tuoi punti alla tua squadra.</li>
-            <li>La sfida dura 15 giorni dalla prima partita: vince la squadra con più punti.</li>
+            <li>Ogni giorno ricevi <b>3 gettoni d’ORO</b> nel tuo salvadanaio: si accumulano. Solo le partite con l’ORO portano punti alla squadra.</li>
+            <li>I gettoni d’<b>ARGENTO</b> sono illimitati: servono per giocare e allenarsi, senza punti.</li>
+            <li>Fanno punti solo <b>Acchiappa il collega</b>, <b>Turni in frantumi</b> e <b>Mortal PS online</b>. Codice Rosso e Mortal PS contro il computer sono solo per giocare.</li>
+            <li>La sfida dura 15 giorni dalla prima partita: vince la squadra con più punti e si porta a casa una <b>coppa</b> nella sala delle coppe.</li>
             <li id="ruleTurno" class="hide"></li>
             <li>Il calendario è il mese vero dei turni.</li>
           </ul>
@@ -1134,10 +1152,16 @@ function gateOk() {
 
 async function saveGame(game, score, counted) {
     const loc = LS.get('derby118_best', {}); if(score > (loc[game] || 0)) { loc[game] = score; LS.set('derby118_best', loc); }
-    if(!counted || !ME || score <= 0 || score > MAX_SCORE[game]) return;
+    if(!ME || score <= 0 || score > MAX_SCORE[game]) return;
     const key = pKey(ME.t, ME.n), prev = (DOC && DOC.p && DOC.p[key]) || {};
+    if(!counted) {   // 21/12: con l'ARGENTO (o nei giochi senza punti) conta solo il record personale, niente punti alla squadra
+        if(isOver() || score <= (prev['b' + game] || 0)) return;
+        DOC = DOC || {}; DOC.p = DOC.p || {}; DOC.p[key] = Object.assign({}, prev, { n: ME.n, t: ME.t, ['b' + game]: score, ['d' + game]: Date.now() }); renderAll();
+        try { await fb(); await REF.set({ p: { [key]: { n: ME.n, t: ME.t, ['b' + game]: score, ['d' + game]: Date.now() } } }, { merge: true }); } catch(e) { console.warn('Derby: record non salvato', e && (e.code || e.message)); }
+        return;
+    }
     const pd = { n: ME.n, t: ME.t, at: Date.now(), lg: { g: game, s: score, at: Date.now() } };
-    if(score > (prev['b' + game] || 0)) pd['b' + game] = score;
+    if(score > (prev['b' + game] || 0)) { pd['b' + game] = score; pd['d' + game] = Date.now(); }
     // la copia locale si aggiorna subito, il server dopo
     DOC = DOC || {}; DOC.tot = DOC.tot || {}; DOC.gp = DOC.gp || {}; DOC.p = DOC.p || {};
     DOC.tot[ME.t] = (DOC.tot[ME.t] || 0) + score; DOC.gp[ME.t] = (DOC.gp[ME.t] || 0) + 1;
@@ -1155,7 +1179,7 @@ async function saveGame(game, score, counted) {
 // ═══════════════════════════════════════════════════════════════════════════
 // PAGINA INIZIALE
 // ═══════════════════════════════════════════════════════════════════════════
-let rankF = '', rankK = 'rec';
+let rankF = '', rankK = '1';   // 21/12 Mat: classifica per gioco, solo il punteggio più alto di ognuno (niente somme)
 const GAME_NM = { 1: 'ACCHIAPPA IL COLLEGA', 2: 'TURNI IN FRANTUMI', 3: 'MORTAL PS', 4: 'LUPO IN CENTRALE', 5: 'NASCONDINO 3D', 6: 'CODICE ROSSO' };
 function setRankK(b) { rankK = b.dataset.k; document.querySelectorAll('#tabsK button').forEach(x => x.classList.toggle('on', x === b)); renderRank(); }
 function setRankF(b) { rankF = b.dataset.f; document.querySelectorAll('#tabsF button').forEach(x => x.classList.toggle('on', x === b)); renderRank(); }
@@ -1214,23 +1238,15 @@ function rankRow(p, pos, val, sub, mine) {
     return `<li${mine ? ' class="mine"' : ''}><span class="pos">${pos}</span><img class="av" src="${faceSrc(p.n)}" alt=""><span class="nm"><b>${esc(nice(p.n))}</b><small><i class="tag ${p.t}">${p.t === 'A' ? 'AUT' : 'INF'}</i>${sub}</small></span><span class="pt">${fmt(val)}</span></li>`;
 }
 function renderRank() {
-    const myK = ME ? pKey(ME.t, ME.n) : '', all = Object.entries((DOC && DOC.p) || {}).map(([k, p]) => Object.assign({ k }, p)).filter(p => p && p.n && (!rankF || p.t === rankF));
-    if(rankK === 'rec') {   // il punteggio più alto fatto in UNA partita, gioco per gioco
-        const html = [1, 3, 2, 6].map(g => { const ps = all.filter(p => (p['b' + g] || 0) > 0).sort((a, b) => b['b' + g] - a['b' + g]).slice(0, 5);
-            return `<li class="grp">${GAME_NM[g]}</li>` + (ps.length ? ps.map((p, i) => rankRow(p, ['1°', '2°', '3°'][i] || (i + 1) + '°', p['b' + g], 'miglior partita', p.k === myK)).join('') : '<li class="muted">NESSUNA PARTITA</li>'); }).join('');
-        $('rank').innerHTML = html; return;
-    }
-    if(rankK === 'lg') {   // le ultime partite giocate, una per persona, con il punteggio di quella partita
-        const ps = all.filter(p => p.lg && p.lg.s > 0).sort((a, b) => (b.lg.at || 0) - (a.lg.at || 0)).slice(0, 20);
-        $('rank').innerHTML = ps.length ? ps.map(p => rankRow(p, new Date(p.lg.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }), p.lg.s, (GAME_NM[p.lg.g] || '') + ' · ' + new Date(p.lg.at).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }), p.k === myK)).join('') : '<li class="muted">ANCORA NESSUNA PARTITA</li>';
-        return;
-    }
-    const ps = Object.entries((DOC && DOC.p) || {}).map(([k, p]) => Object.assign({ k }, p)).filter(p => p && p.n && (!rankF || p.t === rankF) && (p[rankK] || 0) > 0).sort((a, b) => (b[rankK] || 0) - (a[rankK] || 0));
-    if(!ps.length) { $('rank').innerHTML = '<li class="muted">ANCORA NESSUNA PARTITA</li>'; return; }
-    const top = ps.slice(0, 15), myI = ps.findIndex(p => p.k === myK);
-    if(myI >= 15) top.push(ps[myI]);
-    $('rank').innerHTML = top.map(p => { const i = ps.indexOf(p);
-        return rankRow(p, (i + 1) + '°', p[rankK], `${p.g || 0} ${p.g === 1 ? 'partita' : 'partite'}`, p.k === myK); }).join('');
+    const g = +rankK || 1, myK = ME ? pKey(ME.t, ME.n) : '';
+    const ps = Object.entries((DOC && DOC.p) || {}).map(([k, p]) => Object.assign({ k }, p))
+        .filter(p => p && p.n && (!rankF || p.t === rankF) && (p['b' + g] || 0) > 0).sort((a, b) => b['b' + g] - a['b' + g]);
+    const head = `<li class="grp">${GAME_NM[g]}<small>${g === 6 ? 'SOLO PER GIOCARE' : g === 3 ? 'PUNTI ALLA SQUADRA SOLO ONLINE CON ORO' : 'PUNTI ALLA SQUADRA CON GETTONE ORO'} · IL RECORD DI OGNUNO</small></li>`;
+    if(!ps.length) { $('rank').innerHTML = head + '<li class="muted">ANCORA NESSUN RECORD</li>'; return; }
+    const top = ps.slice(0, 20), myI = ps.findIndex(p => p.k === myK);
+    if(myI >= 20) top.push(ps[myI]);
+    $('rank').innerHTML = head + top.map(p => { const i = ps.indexOf(p);
+        return rankRow(p, (i + 1) + '°', p['b' + g], p['d' + g] ? 'il ' + new Date(p['d' + g]).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : 'record', p.k === myK).replace('<li', '<li data-r="' + (i < 3 ? i + 1 : '') + '"'); }).join('');
 }
 function goBack() {
     fsOff();
@@ -1292,8 +1308,9 @@ function adminPanel() {
         (async () => {
             try { await fb(); const s = await REF.get(), o = s.exists ? s.data() : {};
                 const st = (o.storico || []).slice(-9);
-                if(o.start) st.push({ start: ms(o.start), tot: o.tot || {}, gp: o.gp || {}, premio: o.premio || '' });
-                const keep = {}; ['attivo', 'inTurno', 'inTurnoMin', 'facceV'].forEach(f => { if(o[f] !== undefined) keep[f] = o[f]; });   // regole del Portale Admin e foto restano
+                if(o.start) { const s0 = ms(o.start), mv = Object.values(o.p || {}).filter(x => x && x.n).sort((a, b) => (b.s || 0) - (a.s || 0))[0];
+                    st.push({ start: s0, end: Date.now(), fin: Date.now() >= s0 + DAYS * 864e5, tot: o.tot || {}, gp: o.gp || {}, premio: o.premio || '', mvp: mv ? { n: mv.n, t: mv.t, s: mv.s || 0 } : null }); }   // fin = durata intera: vale la coppa
+                const keep = {}; ['attivo', 'inTurno', 'inTurnoMin', 'facceV', 'giochi', 'oroGiorno', 'oroMax', 'svDono', 'coinGiorno', 'svOn', 'svStart'].forEach(f => { if(o[f] !== undefined) keep[f] = o[f]; });   // regole del Portale Admin e foto restano
                 await REF.set(Object.assign(keep, { storico: st, premio: o.premio || '', tot: { A: 0, I: 0 }, gp: { A: 0, I: 0 }, p: {}, start: null }));
                 closeSheet(); toast('Nuova sfida pronta'); loadDoc();
             } catch(e) { toast('Non riuscito: controlla la rete'); }
@@ -1420,12 +1437,12 @@ let G = null;
 function startGame(n) {
     fsOn();
     if(!ME) { openWho(() => startGame(n)); return; }
-    const counted = !isOver();
+    const counted = !isOver() && (!window.DC || DC.counts(n));   // 21/12: i punti contano solo con un gettone d'ORO
     if(counted) ensureStarted();
     $('home').classList.add('hide'); $('game').classList.remove('hide');
     G = { n, score: 0, combo: 0, best: 0, hits: 0, bad: 0, t0: 0, dur: n === 1 ? 45000 : 60000, over: false, counted, timers: [], raf: 0, extra: 0 };
     if(turnoRule() === 'min') { const sh = myShiftNow(); if(sh) { G.sh = sh; G.lim = Math.max(0, turnoMin() * 60000 - turnoUsed(sh.k)); } }
-    $('hudName').textContent = n === 1 ? 'Acchiappa il collega' : 'Turni in frantumi';
+    $('hudName').textContent = (n === 1 ? 'Acchiappa il collega' : 'Turni in frantumi') + (isOver() ? '' : counted ? ' · ORO' : ' · argento');
     setScore(0); setCombo(0); setTime(G.dur);
     $('board').innerHTML = ''; $('board').className = 'board';
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume && AC.resume(); } catch(e) {}
@@ -1541,14 +1558,14 @@ function endGame() {
         ${rec ? '<span class="rec blink">★ NEW HIGH SCORE ★</span>' : ''}
         ${g.cut ? `<p style="color:#f87171"><b>TEMPO IN TURNO FINITO</b>: ${turnoMin()} minuti usati, si riprende a fine turno.</p>` : ''}
         <div class="big" style="color:${TEAM[ME.t].color}">${fmt(g.score)}</div>
-        <p>${counted ? (g.score > 0 ? `+${fmt(g.score)} punti agli <b>${TEAM[ME.t].up}</b>` : 'Nessun punto questa volta') : 'Sfida finita: partita di allenamento, i punti non contano'}</p>
+        <p>${counted ? (g.score > 0 ? `+${fmt(g.score)} punti agli <b>${TEAM[ME.t].up}</b>` : 'Nessun punto questa volta') : isOver() ? 'Sfida finita: partita di allenamento, i punti non contano' : 'Gettone d’<b>ARGENTO</b>: allenamento, i punti non contano. Per i punti serve un gettone d’<b>ORO</b>.'}</p>
         <div class="st">${g.n === 1 ? `<div><b>${g.hits}</b>colleghi presi</div><div><b>${g.bad}</b>facce rosse</div>` : `<div><b>${g.hits}</b>turni esplosi</div><div><b>${g.bigGroup || 0}</b>gruppo più grande</div>`}<div><b>${g.best}</b>serie migliore</div></div>
         <p class="credit" style="font-family:var(--px);font-size:.6rem;margin-top:6px">CREDIT 00</p>
         <button class="btn sec" id="coinAgain">🪙 INSERISCI GETTONE</button>
         <button class="btn" id="again" style="margin-top:8px">CONTINUE?</button><button class="btn sec" id="toHome">HIGH SCORES</button></div>`, () => toHomeFromGame());
     credTxt();
     $('coinAgain').onclick = () => { insertCoin(); };
-    $('again').onclick = () => { if(!gateOk()) return; if(!CRED) { toast('INSERISCI UN GETTONE'); return; } CRED--; credTxt(); closeSheet(); startGame(g.n); };
+    $('again').onclick = () => { if(!gateOk()) return; if(!useCoin(g.n)) return; closeSheet(); startGame(g.n); };
     $('toHome').onclick = () => { closeSheet(); toHomeFromGame(); conShow('scores'); };
 }
 function toHomeFromGame() { G = null; if(SND && !MUS.timer) musicPlay('menu'); $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll(); window.scrollTo(0, 0); conShow('menu'); }
@@ -1771,7 +1788,7 @@ function g2Fire(p, X, Y) {
 }
 function g2Area(c0, r0, rad) { const out = []; for(let c = c0 - rad; c <= c0 + rad; c++) for(let r = r0 - rad; r <= r0 + rad; r++) if(c >= 0 && r >= 0 && c < g2.nC && r < g2.nR) out.push({ c, r }); return out; }
 function g2Explode(cells, kind, x, y) {
-    g2.busy = true;
+    // 21/12 Mat: appena tocchi saltano in aria, anche mentre gli altri stanno ancora esplodendo (niente attesa)
     const n = cells.length, br = $('board').getBoundingClientRect();
     setCombo(G.combo + 1);
     const base = kind === 'grp' ? n * 10 + (n - 2) * (n - 2) * 6 : n * 12;
@@ -1800,13 +1817,13 @@ function g2Explode(cells, kind, x, y) {
     noise(kind === 'grp' ? .15 + Math.min(n, 12) * .03 : .55, kind === 'grp' ? .18 + Math.min(n, 10) * .02 : .45);
     beep(300 + Math.min(n, 15) * 40, .1, 'triangle', .08);
     vib(kind === 'grp' ? Math.min(60, 10 + n * 4) : [40, 30, 80]);
-    G.timers.push(setTimeout(() => g2Collapse(n, kind), 190));
+    g2Collapse(n, kind);
 }
 function g2Collapse(n, kind) {
     if(!g2) return;
     for(let c = 0; c < g2.nC; c++) {
         const col = g2.grid[c], alive = col.filter(k => !k.dead);
-        col.filter(k => k.dead).forEach(k => k.el && k.el.remove());
+        col.filter(k => k.dead).forEach(k => { const el = k.el; if(el) setTimeout(() => el.remove(), 420); });   // l'esplosione finisce da sola
         const missing = g2.nR - alive.length;
         const fresh = [];
         for(let i = 0; i < missing; i++) {
@@ -1820,11 +1837,10 @@ function g2Collapse(n, kind) {
         g2.grid[c] = nc;
         fresh.forEach((k, i) => g2MakeEl(c, i, i - missing));
     }
-    G.timers.push(setTimeout(() => {
-        if(!g2) return;
-        g2.busy = false;
+    clearTimeout(g2.chk); g2.chk = setTimeout(() => {
+        if(!g2 || !G || G.over) return;
         if(!g2HasMoves()) { boardMsg('Rimescolo i turni…'); g2Shuffle(); g2DrawAll(); }
-    }, 300));
+    }, 300);
 }
 function g2HasMoves() {
     for(let c = 0; c < g2.nC; c++) for(let r = 0; r < g2.nR; r++) {
@@ -1873,7 +1889,7 @@ $('coinSlot').addEventListener('click', () => insertCoin());   // per nome: cont
 })();
 credTxt();
 function conShow(id) {
-    ['boot', 'menu', 'scores', 'info'].forEach(n => $('scr' + n[0].toUpperCase() + n.slice(1)).classList.toggle('hide', n !== id));
+    ['boot', 'menu', 'scores', 'info', 'cups'].forEach(n => $('scr' + n[0].toUpperCase() + n.slice(1)).classList.toggle('hide', n !== id));
     const el = $('scr' + id[0].toUpperCase() + id.slice(1)); el.classList.remove('on-in'); void el.offsetWidth; el.classList.add('on-in'); el.scrollTop = 0;
     CON.scr = id; if(id === 'menu') conSel(CON.sel);
 }
@@ -1881,20 +1897,22 @@ function conSel(i) { const li = [...document.querySelectorAll('#menu li')]; CON.
 function conBlip(f) { beep(f || 880, .05, 'square', .05); }
 function conGo(what) {
     conBlip(1320);
-    if(what === 'g1' || what === 'g2') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin()) return; startGame(what === 'g1' ? 1 : 2); }
-    else if(what === 'g3') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin()) return; rissaOpen(); }
+    if(what === 'g1' || what === 'g2') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin(what === 'g1' ? 1 : 2)) return; startGame(what === 'g1' ? 1 : 2); }
+    else if(what === 'g3') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin(3)) return; rissaOpen(); }
     else if(what === 'g4') { if(!ME) { openWho(); return; } if(!gateOk()) return; lupoOpen(); }
-    else if(what === 'g6') { if(!ME) { openWho(); return; } if(!CR_MODE) { crPick(); return; } const m = CR_MODE; CR_MODE = ''; if(!gateOk() || !useCoin()) return; if(m === 'a') craOpen(); else crOpen(); }
+    else if(what === 'g6') { if(!ME) { openWho(); return; } if(!CR_MODE) { crPick(); return; } const m = CR_MODE; CR_MODE = ''; if(!gateOk() || !useCoin(6)) return; if(m === 'a') craOpen(); else crOpen(); }
     else if(what === 'g5') { if(!ME) { openWho(); return; } if(!gateOk()) return; nascOpen(); }
     else if(what === 'scores') conShow('scores'); else if(what === 'info') conShow('info');
     else if(what === 'who') openWho();
+    else if(what === 'cups') { renderCups(); conShow('cups'); }
+    else if(what === 'inst' && window.DC) DC.install();
 }
 // SCHERMO INTERO (Mat 19/12): niente barra del browser sopra, né nel menu né nei giochi
 function fsOn() { try { const el = document.documentElement; if(!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch(e) {} }
 function fsOff() { try { if(document.fullscreenElement) document.exitFullscreen(); } catch(e) {} }
 function conStart() {
     fsOn();
-    if(!CRED) { useCoin(); return; }
+    if(!CRED && !(window.DC && DC.gold)) { useCoin(); return; }
     if(SND) musicPlay('menu');
     conShow('menu'); jingle('start', 'menu');
     if(!ME) setTimeout(() => openWho(), 500);
@@ -1903,7 +1921,7 @@ function conTabs(id, dir) { const b = [...document.querySelectorAll('#' + id + '
 // il picchiaduro sta in un file a parte (rissa.js): si scarica solo quando serve
 function rissaOpen() {
     if(window.RISSA) { RISSA.open(); return; }
-    const s = document.createElement('script'); s.src = 'rissa.js?v=19';
+    const s = document.createElement('script'); s.src = 'rissa.js?v=20';
     s.onload = () => RISSA.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
@@ -1934,13 +1952,13 @@ function crPick() {
 // Codice Rosso ARCADE: la versione classica (superstrada dritta), file a parte codice-arcade.js
 function craOpen() {
     if(window.CRA) { CRA.open(); return; }
-    const s = document.createElement('script'); s.src = 'codice-arcade.js?v=1';
+    const s = document.createElement('script'); s.src = 'codice-arcade.js?v=2';
     s.onload = () => CRA.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
 function crOpen() {
     if(window.CR) { CR.open(); return; }
-    const s = document.createElement('script'); s.src = 'codice.js?v=8';
+    const s = document.createElement('script'); s.src = 'codice.js?v=9';
     s.onload = () => CR.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
@@ -1987,6 +2005,6 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 </script>
 <!-- 20/12 Mat: giochi accesi/spenti, gettoni al giorno, salvadanaio, registro accessi e partite (Portale Admin › Giochi) -->
-<script src="conti.js?v=1"></script>
+<script src="conti.js?v=2"></script>
 </body>
 </html>
