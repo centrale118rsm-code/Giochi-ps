@@ -793,7 +793,7 @@ const TIRE=lam(0x111216), GLASS=lam(0x172234,0x03060c);
 const amb=(function(){
   const g=new THREE.Group();
   const ld=new THREE.TextureLoader();
-  const tx=f=>{ const t=ld.load('amb/'+f+'.webp'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=maxAniso; return t; };
+  const tx=f=>{ const t=ld.load('amb/'+f+'.webp?v=2'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=maxAniso; return t; };
   const S=6/1024, PR=[[0,331],[24,284],[48,257],[96,231],[144,210],[168,191],[216,146],[264,99],[280,66],[296,40],[320,31],[1000,31],[1010,44]];
   const sh=new THREE.Shape(); sh.moveTo(0.03,0.14); PR.forEach(([px,py])=>sh.lineTo(px*S,(470-py)*S)); sh.lineTo(1012*S,0.14); sh.closePath();
   const W=1.96, bev=0.08;

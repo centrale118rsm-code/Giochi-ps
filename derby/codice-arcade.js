@@ -379,6 +379,11 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800), new THREE.MeshLa
 ground.rotation.x=-PI/2; ground.position.set(0,-0.03,-500); scene.add(ground);
 const mtn=new THREE.Mesh(new THREE.PlaneGeometry(1600,500), new THREE.MeshBasicMaterial({map:mtnTex, transparent:true, fog:false, depthWrite:false}));
 mtn.position.set(0,200,-600); scene.add(mtn);
+// FOTO VERA DEL MONTE TITANO come sfondo (Mat 24/12); finché non arriva resta quello disegnato
+let titTex=null;
+new THREE.TextureLoader().load('titano.webp?v=2',t=>{ t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=maxAniso; titTex=t;
+  mtn.geometry.dispose(); mtn.geometry=new THREE.PlaneGeometry(1000,1000*390/1384); mtn.position.set(0,-75+1000*390/1384/2,-600);
+  mtn.material.map=t; mtn.material.needsUpdate=true; if(typeof applyDayNight==='function'){ DN.d=undefined; applyDayNight(); } });
 const DN={};
 const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex, fog:false, depthWrite:false}));
 moon.position.set(150,300,-640); moon.scale.set(90,90,1); scene.add(moon);
@@ -484,7 +489,7 @@ const TIRE=lam(0x111216), GLASS=lam(0x172234,0x03060c);
 const amb=(function(){
   const g=new THREE.Group();
   const ld=new THREE.TextureLoader();
-  const tx=f=>{ const t=ld.load('amb/'+f+'.webp'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=maxAniso; return t; };
+  const tx=f=>{ const t=ld.load('amb/'+f+'.webp?v=2'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=maxAniso; return t; };
   const S=6/1024, PR=[[0,331],[24,284],[48,257],[96,231],[144,210],[168,191],[216,146],[264,99],[280,66],[296,40],[320,31],[1000,31],[1010,44]];
   const sh=new THREE.Shape(); sh.moveTo(0.03,0.14); PR.forEach(([px,py])=>sh.lineTo(px*S,(470-py)*S)); sh.lineTo(1012*S,0.14); sh.closePath();
   const W=1.96, bev=0.08;
@@ -870,7 +875,9 @@ function applyDayNight(){
   hemi.color.copy(mixC(0x7080bb,0xd6e6ff,d)); hemi.groundColor.copy(mixC(0x1c1c16,0x5a5444,d)); hemi.intensity=(0.7+0.5*d)*PI;
   moonLight.color.copy(mixC(0xa8b6ff,0xfff0d8,d).lerp(new THREE.Color(0xffb070),dusk*0.6)); moonLight.intensity=(0.5+1.3*d)*PI;
   ground.material.color.copy(mixC(0x4a4a4a,0xffffff,d));
-  if(d>0.5){ if(!mtnDayTex) mtnDayTex=ctex(drawMtn(true)); mtn.material.map=mtnDayTex; } else mtn.material.map=mtnTex; mtn.material.needsUpdate=true;
+  if(titTex){ mtn.material.map=titTex; mtn.material.color.copy(mixC(0x3a4568,0xffffff,d).lerp(new THREE.Color(0xd9906a),dusk*0.35)); }
+  else if(d>0.5){ if(!mtnDayTex) mtnDayTex=ctex(drawMtn(true)); mtn.material.map=mtnDayTex; } else mtn.material.map=mtnTex;
+  mtn.material.needsUpdate=true;
   moon.visible=d<0.6; moon.material.transparent=true; moon.material.opacity=1-d/0.6; DN.stars.opacity=0.75*(1-d)*(1-d);
   sunSpr.visible=deg>-3; sunSpr.position.set(-260,80+Math.max(deg,0)*14,-640); sunSpr.material.color.copy(mixC(0xffa060,0xfff4d6,clamp(deg/15,0,1)));
   DN.win.color.copy(mixC(0xffcf7a,0x5d6470,d)); DN.heads.color.copy(mixC(0xffe2b0,0x8a8d94,d));
