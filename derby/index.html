@@ -1983,13 +1983,13 @@ function crPick() {
 // Codice Rosso ARCADE: la versione classica (superstrada dritta), file a parte codice-arcade.js
 function craOpen() {
     if(window.CRA) { CRA.open(); return; }
-    const s = document.createElement('script'); s.src = 'codice-arcade.js?v=7';
+    const s = document.createElement('script'); s.src = 'codice-arcade.js?v=8';
     s.onload = () => CRA.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
 function crOpen() {
     if(window.CR) { CR.open(); return; }
-    const s = document.createElement('script'); s.src = 'codice.js?v=10';
+    const s = document.createElement('script'); s.src = 'codice.js?v=11';
     s.onload = () => CR.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
