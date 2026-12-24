@@ -297,13 +297,14 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
 const scene=new THREE.Scene();
 const FOG=0x262c47;
 scene.fog=new THREE.Fog(FOG, 55, 320);
-scene.background=ctex(cv(4,256,(x,w,h)=>{
+const skyCv=cv(4,256,(x,w,h)=>{
   const g=x.createLinearGradient(0,0,0,h);
   g.addColorStop(0,'#04050b'); g.addColorStop(.22,'#0a0d1a'); g.addColorStop(.36,'#1a1f36'); g.addColorStop(.43,'#262c47'); g.addColorStop(1,'#262c47');
   x.fillStyle=g; x.fillRect(0,0,w,h);
-}));
+});
+const skyTex=ctex(skyCv); scene.background=skyTex;
 const camera=new THREE.PerspectiveCamera(65, 1, 0.1, 1300);
-scene.add(new THREE.HemisphereLight(0x7080bb, 0x1c1c16, 0.7*PI));
+const hemi=new THREE.HemisphereLight(0x7080bb, 0x1c1c16, 0.7*PI); scene.add(hemi);
 const moonLight=new THREE.DirectionalLight(0xa8b6ff, 0.5*PI); moonLight.position.set(-30,60,20); scene.add(moonLight);
 const maxAniso=renderer.capabilities.getMaxAnisotropy();
 
@@ -322,8 +323,8 @@ roadTex.wrapT=THREE.RepeatWrapping; roadTex.anisotropy=maxAniso;
 const ROAD_LEN=440, ROAD_TILE=24; roadTex.repeat.set(1, ROAD_LEN/ROAD_TILE);
 
 const grassTex=ctex(cv(256,256,(x,w,h)=>{
-  x.fillStyle='#16241b'; x.fillRect(0,0,w,h);
-  for(let i=0;i<2600;i++){ const g=20+Math.random()*30|0; x.fillStyle=`rgba(${g*0.6|0},${g+10},${g*0.7|0},.5)`; x.beginPath(); x.arc(Math.random()*w,Math.random()*h,Math.random()*3+.5,0,7); x.fill(); }
+  x.fillStyle='#4a6e3a'; x.fillRect(0,0,w,h);
+  for(let i=0;i<2600;i++){ const g=60+Math.random()*90|0; x.fillStyle=`rgba(${g*0.6|0},${g+25},${g*0.5|0},.5)`; x.beginPath(); x.arc(Math.random()*w,Math.random()*h,Math.random()*3+.5,0,7); x.fill(); }
 }));
 grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping; grassTex.repeat.set(90,90); grassTex.anisotropy=maxAniso;
 
@@ -339,18 +340,18 @@ const moonTex=ctex(cv(256,256,(x,w)=>{
 }));
 
 // Monte Titano con le tre torri illuminate
-const mtnTex=ctex(cv(2048,640,(x,w,h)=>{
+const drawMtn=day=>cv(2048,640,(x,w,h)=>{
   const s=w/1600, X=u=>(u+800)*s, Y=v=>(450-v)*s;
-  x.fillStyle='#181d31'; x.beginPath(); x.moveTo(0,h);
+  x.fillStyle=day?'#8aa0b4':'#181d31'; x.beginPath(); x.moveTo(0,h);
   for(let u=-800;u<=800;u+=16){ const v=34+16*Math.sin(u*0.011)+10*Math.sin(u*0.031+1.3)+5*Math.sin(u*0.08); x.lineTo(X(u),Y(v)); }
   x.lineTo(w,h); x.closePath(); x.fill();
   const u0=-60;
   const pts=[[-330,30],[-260,52],[-200,82],[-150,112],[-105,140],[-70,158],[-50,172],[-28,163],[-4,168],[16,178],[40,166],[64,160],[84,165],[96,156],[101,120],[107,86],[118,62],[148,44],[220,30]];
   const path=new Path2D(); path.moveTo(X(u0-330),h);
   pts.forEach(p=>path.lineTo(X(u0+p[0]),Y(p[1]))); path.lineTo(X(u0+220),h); path.closePath();
-  x.fillStyle='#0b0d19'; x.fill(path);
-  x.save(); x.beginPath(); pts.forEach((p,i)=>i?x.lineTo(X(u0+p[0]),Y(p[1])):x.moveTo(X(u0+p[0]),Y(p[1]))); x.strokeStyle='rgba(140,160,220,.45)'; x.lineWidth=2.2; x.stroke(); x.restore();
-  for(let i=0;i<260;i++){
+  x.fillStyle=day?'#61788c':'#0b0d19'; x.fill(path);
+  x.save(); x.beginPath(); pts.forEach((p,i)=>i?x.lineTo(X(u0+p[0]),Y(p[1])):x.moveTo(X(u0+p[0]),Y(p[1]))); x.strokeStyle=day?'rgba(210,222,235,.55)':'rgba(140,160,220,.45)'; x.lineWidth=2.2; x.stroke(); x.restore();
+  for(let i=0;i<(day?0:260);i++){
     const u=u0+rand(-260,96), v=rand(40,160);
     if(x.isPointInPath(path,X(u),Y(v)) && x.isPointInPath(path,X(u),Y(v+10))){
       x.fillStyle=Math.random()<.8?'rgba(255,205,130,.85)':'rgba(220,230,255,.7)';
@@ -360,16 +361,17 @@ const mtnTex=ctex(cv(2048,640,(x,w,h)=>{
   function tower(u,v,tw,th){
     const px=X(u0+u), py=Y(v), W=tw*s, H=th*s;
     const glow=x.createRadialGradient(px,py-H/2,0,px,py-H/2,H*1.8);
-    glow.addColorStop(0,'rgba(255,200,120,.35)'); glow.addColorStop(1,'rgba(255,200,120,0)');
+    glow.addColorStop(0,day?'rgba(255,255,255,0)':'rgba(255,200,120,.35)'); glow.addColorStop(1,'rgba(255,200,120,0)');
     x.fillStyle=glow; x.fillRect(px-H*2,py-H*2.6,H*4,H*4);
-    x.fillStyle='#e7bf78'; x.fillRect(px-W/2,py-H,W,H);
+    x.fillStyle=day?'#cfc6b4':'#e7bf78'; x.fillRect(px-W/2,py-H,W,H);
     const cw=W/5; for(let k=0;k<3;k++) x.fillRect(px-W/2+k*cw*2,py-H-cw,cw,cw);
-    x.fillStyle='#c79b55'; x.fillRect(px-W/2,py-H*0.35,W,H*0.35);
-    x.fillStyle='#e7bf78'; x.fillRect(px-0.8,py-H*1.7,1.6,H*0.7);
+    x.fillStyle=day?'#a99f8c':'#c79b55'; x.fillRect(px-W/2,py-H*0.35,W,H*0.35);
+    x.fillStyle=day?'#cfc6b4':'#e7bf78'; x.fillRect(px-0.8,py-H*1.7,1.6,H*0.7);
     x.beginPath(); x.moveTo(px,py-H*1.7); x.lineTo(px+W*0.85,py-H*1.55); x.lineTo(px,py-H*1.42); x.fill();
   }
   tower(-50,171,8,22); tower(16,177,9,20); tower(84,164,6,13);
-}));
+});
+const mtnTex=ctex(drawMtn(false)); let mtnDayTex=null;
 
 const road=new THREE.Mesh(new THREE.PlaneGeometry(18,ROAD_LEN), new THREE.MeshPhongMaterial({map:roadTex, shininess:14, specular:0x1a1a1a}));
 road.rotation.x=-PI/2; road.position.set(0,0,30-ROAD_LEN/2); scene.add(road);
@@ -377,6 +379,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800), new THREE.MeshLa
 ground.rotation.x=-PI/2; ground.position.set(0,-0.03,-500); scene.add(ground);
 const mtn=new THREE.Mesh(new THREE.PlaneGeometry(1600,500), new THREE.MeshBasicMaterial({map:mtnTex, transparent:true, fog:false, depthWrite:false}));
 mtn.position.set(0,200,-600); scene.add(mtn);
+const DN={};
 const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex, fog:false, depthWrite:false}));
 moon.position.set(150,300,-640); moon.scale.set(90,90,1); scene.add(moon);
 {
@@ -384,7 +387,7 @@ moon.position.set(150,300,-640); moon.scale.set(90,90,1); scene.add(moon);
   for(let i=0;i<n;i++){ const th=rand(-1.9,1.9), el=rand(0.12,1.25), r=1000;
     pos[i*3]=r*Math.cos(el)*Math.sin(th); pos[i*3+1]=r*Math.sin(el); pos[i*3+2]=-r*Math.cos(el)*Math.cos(th); }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  scene.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xd4dbff,size:1.6,sizeAttenuation:false,fog:false,transparent:true,opacity:.75,depthWrite:false})));
+  scene.add(new THREE.Points(g,DN.stars=new THREE.PointsMaterial({color:0xd4dbff,size:1.6,sizeAttenuation:false,fog:false,transparent:true,opacity:.75,depthWrite:false})));
 }
 // guard rail e spartitraffico centrale della superstrada
 const railMat=lam(0x9aa0aa);
@@ -413,12 +416,12 @@ const treesGroup=new THREE.Group(); scene.add(treesGroup);
   const roof=new THREE.ConeGeometry(3.9,1.8,4); roof.rotateY(PI/4); roof.translate(0,4.3,0);
   const win=new THREE.BoxGeometry(.2,.9,2.6);
   treesGroup.add(instanced(cone,lam(0x1d3828),pines), instanced(trunk,lam(0x3a2a1e),pines), instanced(bush,lam(0x22402c),bushes),
-    instanced(hb,lam(0x8d8577),houses), instanced(roof,lam(0x7a3a2a),houses), instanced(win,new THREE.MeshBasicMaterial({color:0xffcf7a}),wins));
+    instanced(hb,lam(0x8d8577),houses), instanced(roof,lam(0x7a3a2a),houses), instanced(win,DN.win=new THREE.MeshBasicMaterial({color:0xffcf7a}),wins));
 }
 const lampsGroup=new THREE.Group(); scene.add(lampsGroup);
 {
   const poles=[], arms=[], heads=[], pools=[];
-  const glowMat=new THREE.SpriteMaterial({map:glowTex,color:0xffc781,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false});
+  const glowMat=DN.glow=new THREE.SpriteMaterial({map:glowTex,color:0xffc781,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false});
   for(let k=-2;k<=20;k++){
     const z=-k*20, sx=(k%2===0)?-1:1;
     poles.push({x:sx*10.2,y:4,z}); arms.push({x:sx*9.1,y:7.92,z}); heads.push({x:sx*8.1,y:7.8,z}); pools.push({x:sx*6.8,y:0.03,z});
@@ -426,9 +429,9 @@ const lampsGroup=new THREE.Group(); scene.add(lampsGroup);
   }
   lampsGroup.add(instanced(new THREE.CylinderGeometry(.11,.15,8,6),lam(0x5d626c),poles));
   lampsGroup.add(instanced(boxG(2.4,.12,.12),lam(0x5d626c),arms));
-  lampsGroup.add(instanced(boxG(.9,.14,.42),new THREE.MeshBasicMaterial({color:0xffe2b0}),heads));
+  lampsGroup.add(instanced(boxG(.9,.14,.42),DN.heads=new THREE.MeshBasicMaterial({color:0xffe2b0}),heads));
   const pg=new THREE.PlaneGeometry(12,12); pg.rotateX(-PI/2);
-  lampsGroup.add(instanced(pg,new THREE.MeshBasicMaterial({map:poolTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.5}),pools));
+  lampsGroup.add(instanced(pg,DN.pools=new THREE.MeshBasicMaterial({map:poolTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.5}),pools));
 }
 const streakMat=new THREE.MeshBasicMaterial({color:0xcfe0ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
 const streaks=[];
@@ -520,7 +523,7 @@ const amb=(function(){
   mesh(boxG(0.16,0.16,0.04),revL,-0.92,0.78,3.05,g); mesh(boxG(0.16,0.16,0.04),revL,0.92,0.78,3.05,g);
   g.rotation.order='YXZ';
   const sh2=mesh(new THREE.PlaneGeometry(3.0,7.0),shadowMat,0,0.04,0,g); sh2.rotation.x=-PI/2;
-  const spot=new THREE.SpotLight(0xfff0d0,60,80,0.42,0.6,1.2); spot.position.set(0,1.0,-3.1); spot.target.position.set(0,0,-30); g.add(spot); g.add(spot.target);
+  const spot=new THREE.SpotLight(0xfff0d0,60,80,0.42,0.6,1.2); spot.position.set(0,1.0,-3.1); spot.target.position.set(0,0,-30); g.add(spot); g.add(spot.target); DN.spot=spot;
   const siren=new THREE.PointLight(0x2f6dff,0,24,1.4); siren.position.set(0,3.6,-1.0); g.add(siren);
   scene.add(g);
   // arcade: tutto spostato sul punto del giocatore (P_Z), fanali posteriori sempre visibili, tutte le ruote girano
@@ -841,7 +844,41 @@ function hit(c){
 }
 
 const camPos=new THREE.Vector3(6,3,10), camLook=new THREE.Vector3(0,1.3,-4), tmpV=new THREE.Vector3(), tmpL=new THREE.Vector3();
+// GIORNO E NOTTE AUTOMATICI (Mat 24/12): il cielo segue l'ora vera di San Marino (prova: ?ora=14)
+const sunSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfff2c8,fog:false,depthWrite:false,blending:THREE.AdditiveBlending,transparent:true}));
+sunSpr.scale.set(150,150,1); sunSpr.visible=false; scene.add(sunSpr);
+function sunPos(date){
+  const rad=PI/180, y0=Date.UTC(date.getUTCFullYear(),0,0), N=(date.getTime()-y0)/864e5;
+  const decl=-23.44*Math.cos(2*PI/365*(N+10))*rad, lat=43.94*rad;
+  const H=((date.getUTCHours()+date.getUTCMinutes()/60+12.46/15)-12)*15*rad;
+  return Math.asin(Math.sin(lat)*Math.sin(decl)+Math.cos(lat)*Math.cos(decl)*Math.cos(H));
+}
+const mixC=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),clamp(t,0,1));
+const qsOra=(()=>{ try{ const v=new URLSearchParams(location.search).get('ora'); return v!==null&&v!==''?+v:null; }catch(e){ return null; } })();
+function applyDayNight(){
+  let now=new Date(); const fake=window.CRA_ORA!=null?window.CRA_ORA:qsOra;
+  if(fake!=null&&!isNaN(fake)){ now=new Date(); now.setHours(Math.floor(fake),Math.round((fake%1)*60),0,0); }
+  const deg=sunPos(now)*180/PI, d=clamp((deg+6)/14,0,1), dusk=clamp(1-Math.abs(deg-1)/7,0,1)*(deg>-6?1:0);
+  if(DN.d!==undefined&&Math.abs(DN.d-d)<0.01&&Math.abs(DN.dusk-dusk)<0.01) return;
+  DN.d=d; DN.dusk=dusk;
+  const fog=mixC(FOG,0xb9cfe3,d).lerp(new THREE.Color(0xd9a07c),dusk*0.5);
+  scene.fog.color.copy(fog); scene.fog.near=55+60*d; scene.fog.far=320+260*d;
+  const top=mixC(0x04050b,0x3d7fd6,d).lerp(new THREE.Color(0x2a3d78),dusk*0.4), mid=mixC(0x1a1f36,0x8fbbe8,d).lerp(new THREE.Color(0xe08a5a),dusk*0.6);
+  const x=skyCv.getContext('2d'), g=x.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,'#'+top.getHexString()); g.addColorStop(.36,'#'+mid.getHexString()); g.addColorStop(.43,'#'+fog.getHexString()); g.addColorStop(1,'#'+fog.getHexString());
+  x.fillStyle=g; x.fillRect(0,0,4,256); skyTex.needsUpdate=true;
+  hemi.color.copy(mixC(0x7080bb,0xd6e6ff,d)); hemi.groundColor.copy(mixC(0x1c1c16,0x5a5444,d)); hemi.intensity=(0.7+0.5*d)*PI;
+  moonLight.color.copy(mixC(0xa8b6ff,0xfff0d8,d).lerp(new THREE.Color(0xffb070),dusk*0.6)); moonLight.intensity=(0.5+1.3*d)*PI;
+  ground.material.color.copy(mixC(0x4a4a4a,0xffffff,d));
+  if(d>0.5){ if(!mtnDayTex) mtnDayTex=ctex(drawMtn(true)); mtn.material.map=mtnDayTex; } else mtn.material.map=mtnTex; mtn.material.needsUpdate=true;
+  moon.visible=d<0.6; moon.material.transparent=true; moon.material.opacity=1-d/0.6; DN.stars.opacity=0.75*(1-d)*(1-d);
+  sunSpr.visible=deg>-3; sunSpr.position.set(-260,80+Math.max(deg,0)*14,-640); sunSpr.material.color.copy(mixC(0xffa060,0xfff4d6,clamp(deg/15,0,1)));
+  DN.win.color.copy(mixC(0xffcf7a,0x5d6470,d)); DN.heads.color.copy(mixC(0xffe2b0,0x8a8d94,d));
+  DN.glow.opacity=1-d; DN.pools.opacity=0.5*(1-d); DN.spot.intensity=60*(1-d*0.9);
+}
+applyDayNight();
 function update(dtReal){
+  if((G.dnT=(G.dnT||0)-dtReal)<=0){ G.dnT=20; applyDayNight(); }
   if(G.state==='over'){ G.overT+=dtReal; G.slow=approach(G.slow,0.22,dtReal*2.2); if(G.overT>1.5&&$('caOver').hidden) showOver(); }
   const dt=dtReal*G.slow; G.t+=dt;
   const playing=G.state==='play';
@@ -1042,10 +1079,10 @@ $('caMute1').addEventListener('click',()=>setMuted(!AU.muted));
 $('caMute2').addEventListener('click',()=>setMuted(!AU.muted));
 
 return {
-  enter(){ running=true; resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
+  enter(){ running=true; DN.d=undefined; applyDayNight(); resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ running=false; cancelAnimationFrame(rafId); if(G.state==='play'||G.state==='paused'){ G.state='menu'; } reset(); G.state='menu'; try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('caRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{G,P,input,startGame,newCall,frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); }}
+  _t:{G,P,input,applyDayNight,DN,startGame,newCall,frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); }}
 };
 }
 
