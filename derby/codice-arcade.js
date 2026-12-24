@@ -404,16 +404,17 @@ function instanced(geo,mat,list){
   im.frustumCulled=false; return im;
 }
 const postsGroup=new THREE.Group(); scene.add(postsGroup);
-{ const list=[]; for(let k=0;k<76;k++){ const z=36-k*6; list.push({x:-9.45,y:0.4,z},{x:9.45,y:0.4,z}); }
+{ const list=[]; for(let k=0;k<130;k++){ const z=36-k*6; list.push({x:-9.45,y:0.4,z},{x:9.45,y:0.4,z}); }
   postsGroup.add(instanced(boxG(0.16,0.8,0.16),lam(0x7c818b),list)); }
 // colline con case accese ai lati (San Marino di notte): alberi + casette
 const treesGroup=new THREE.Group(); scene.add(treesGroup);
 {
   const pat=[]; for(let i=0;i<44;i++){ const side=i%2?1:-1; pat.push({x:side*rand(12.5,70), z:-rand(0,120), s:rand(.75,1.8), r:rand(0,6), k:Math.random()<.68?0:1}); }
   const pines=[], bushes=[], housesA=[], housesB=[];
-  for(let p=-1;p<=3;p++) pat.forEach(t=>{ const o={x:t.x,z:t.z-p*120,s:t.s,r:t.r}; (t.k?bushes:pines).push(o); });
-  for(let p=-1;p<=3;p++) for(let i=0;i<8;i++){ const side=i%2?1:-1, x=side*rand(24,60), z=-(i*15+rand(0,8))-p*120, r=rand(-.18,.18), s=rand(.9,1.15);
-    (i%3===1?housesB:housesA).push({x,y:0,z,r,s,c:i+p*8}); }
+  // Mat 24/12: le copie sono identiche (così quando si ripetono non cambia niente) e arrivano fino all'orizzonte
+  for(let p=-1;p<=6;p++) pat.forEach(t=>{ const o={x:t.x,z:t.z-p*120,s:t.s,r:t.r}; (t.k?bushes:pines).push(o); });
+  const hp=[]; for(let i=0;i<8;i++){ const side=i%2?1:-1; hp.push({x:side*rand(24,60), z:-(i*15+rand(0,8)), r:rand(-.18,.18), s:rand(.9,1.15), i}); }
+  for(let p=-1;p<=6;p++) hp.forEach(h=>(h.i%3===1?housesB:housesA).push({x:h.x,y:0,z:h.z-p*120,r:h.r,s:h.s,c:h.i}));
   const cone=new THREE.ConeGeometry(1.5,5,7); cone.translate(0,3.6,0);
   const trunk=new THREE.CylinderGeometry(.18,.26,1.2,6); trunk.translate(0,.6,0);
   const bush=new THREE.IcosahedronGeometry(1.7,0); bush.translate(0,1.3,0);
@@ -466,7 +467,7 @@ const lampsGroup=new THREE.Group(); scene.add(lampsGroup);
 {
   const poles=[], arms=[], heads=[], pools=[];
   const glowMat=DN.glow=new THREE.SpriteMaterial({map:glowTex,color:0xffc781,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false});
-  for(let k=-2;k<=20;k++){
+  for(let k=-2;k<=34;k++){
     const z=-k*20, sx=(k%2===0)?-1:1;
     poles.push({x:sx*10.2,y:4,z}); arms.push({x:sx*9.1,y:7.92,z}); heads.push({x:sx*8.1,y:7.8,z}); pools.push({x:sx*6.8,y:0.03,z});
     const sp=new THREE.Sprite(glowMat); sp.position.set(sx*8.1,7.55,z); sp.scale.set(5,5,1); lampsGroup.add(sp);
