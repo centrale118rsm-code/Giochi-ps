@@ -1989,7 +1989,7 @@ function craOpen() {
 }
 function crOpen() {
     if(window.CR) { CR.open(); return; }
-    const s = document.createElement('script'); s.src = 'codice.js?v=9';
+    const s = document.createElement('script'); s.src = 'codice.js?v=10';
     s.onload = () => CR.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
