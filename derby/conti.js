@@ -114,11 +114,12 @@ insertCoin = function () {
     $('coinSilver').onclick = () => { closeSheet(); coinLog(false); _ic(); };
     $('coinGold').onclick = () => { closeSheet(); takeGold(); };
 };
-function takeGold() {
+function takeGold(now) {   // now = parte subito, senza l'animazione del gettone
     const sv = DC.sv; if(!sv || !(sv.oro > 0)) return;
     sv.oro--; const nd = sv.day !== dayId(); if(nd) { sv.used = 0; sv.day = dayId(); } sv.used = (sv.used || 0) + 1;
     (async () => { try { await fb(); await svRef().set({ oro: FV().increment(-1), used: nd ? 1 : FV().increment(1), day: dayId(), at: Date.now() }, { merge: true }); } catch(e) { console.warn('Derby: oro non scalato', e && (e.code || e.message)); } })();
     coinLog(true);
+    if(now) { DC.gold++; goldSave(); credTxt(); beep(1319, .08, 'square', .07); return; }
     const c = $('coin'); if(c) { c.classList.add('gold'); c.classList.remove('drop'); void c.offsetWidth; c.classList.add('drop'); }
     try { acOk(); } catch(e) {}
     setTimeout(() => { DC.gold++; goldSave(); credTxt(); if(c) c.classList.remove('gold'); beep(1319, .08, 'square', .07); setTimeout(() => beep(1760, .3, 'square', .07), 90); vib([20, 40, 20]); }, 420);
@@ -136,13 +137,22 @@ useCoin = function (game) {
     if(scoring && DC.run && DC.run.g === g && !DC.run.used) return true;   // l'oro di prima non è ancora stato usato (es. Mortal PS contro il computer)
     DC.run = null;
     if(scoring && DC.gold > 0) { DC.gold--; goldSave(); DC.run = { g, used: false }; credTxt(); return true; }
-    if(!CRED && DC.gold > 0) { coinNo('Gli ori servono solo per i giochi a punti. Per questo gioco tocca la fessura e scegli un gettone d’<b>ARGENTO</b>.', 'SERVE ARGENTO'); return false; }
+    if(!CRED && ME) { coinLog(false); CRED++; credTxt(); beep(988, .06, 'square', .06); if(scoring) toast('GETTONE D’ARGENTO: SI GIOCA SENZA PUNTI'); }   // 24/12: l'argento è illimitato, quindi entra da solo
     return _uc.apply(this, arguments);
 };
 const _cg = conGo;
 conGo = function (what) {
     const m = /^g(\d)$/.exec(what || '');
     if(m && !DC.gameOn(+m[1])) { conBlip(150); showSheet(`<div class="res"><h3 class="go">GIOCO SPENTO</h3><p>${esc(GAME_NM[+m[1]] || 'Questo gioco')} ora è spento dall’area admin.</p><button class="btn" onclick="closeSheet()">OK</button></div>`); return; }
+    // 24/12: nei giochi a punti, se non c'è già un gettone, si sceglie qui e si parte subito (prima bisognava trovare la fessura)
+    if(m && !DC.ask && ME && !CRED && !DC.gold && !DC.run && SCORING.includes(+m[1]) && DC.oroOn() && DC.sv && DC.sv.oro > 0 && !isOver() && gateOk()) {
+        showSheet(`<div class="res"><h3 class="go">CHE GETTONE USI?</h3>
+            <button class="btn coin-o" id="goGold">🟡 ORO · VALE PUNTI<small>${m[1] === '3' ? 'Solo nella sfida online. ' : ''}Nel salvadanaio ne hai ${DC.sv.oro}</small></button>
+            <button class="btn sec coin-a" id="goSilver" style="margin-top:8px">⚪ ARGENTO · ALLENAMENTO<small>Illimitati, senza punti per la squadra</small></button></div>`);
+        const go = () => { DC.ask = true; try { conGo(what); } finally { DC.ask = false; } };
+        $('goGold').onclick = () => { closeSheet(); if(DC.gold) return go(); takeGold(true); go(); }; $('goSilver').onclick = () => { closeSheet(); go(); };
+        return;
+    }
     const c0 = CRED, g0 = DC.gold, r = _cg.apply(this, arguments);
     if(m && (CRED < c0 || DC.gold < g0 || (DC.run && DC.run.g === +m[1]))) gameStart(+m[1]);
     return r;
@@ -160,7 +170,7 @@ conShow = function (id) { if(id === 'menu' || id === 'boot') { try { leaveGame()
 const _ct = credTxt;
 credTxt = function () {
     const r = _ct.apply(this, arguments), g = DC.gold;
-    if(g) document.querySelectorAll('.credit').forEach(e => e.textContent += ' +' + g + ' ORO');
+    if(g) document.querySelectorAll('.credit').forEach(e => e.textContent += ' + ' + g + ' ORO');
     $('coinSlot').classList.toggle('need', !CRED && !g);
     const bm = $('bootMsg'); if(bm && derbyOn() && (CRED || g)) bm.textContent = 'PREMI START';
     const el = $('piggy'); if(el) {
