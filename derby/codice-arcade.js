@@ -320,7 +320,7 @@ const roadTex=ctex(cv(512,512,(x,w,h)=>{
   for(const lx of [5,9,13]){ x.fillRect((lx-0.08)*m,0,0.16*m,h*0.25); x.fillRect((lx-0.08)*m,h*0.5,0.16*m,h*0.25); }
 }));
 roadTex.wrapT=THREE.RepeatWrapping; roadTex.anisotropy=maxAniso;
-const ROAD_LEN=440, ROAD_TILE=24; roadTex.repeat.set(1, ROAD_LEN/ROAD_TILE);
+const ROAD_LEN=1300, ROAD_TILE=24; roadTex.repeat.set(1, ROAD_LEN/ROAD_TILE); // Mat 24/12: strada fino all'orizzonte (di giorno si vedeva l'erba in fondo)
 
 const grassTex=ctex(cv(256,256,(x,w,h)=>{
   x.fillStyle='#4a6e3a'; x.fillRect(0,0,w,h);
