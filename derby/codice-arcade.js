@@ -69,11 +69,11 @@ const CSS = `
   #ca .cr-pg{display:none}
   #ca .cr-keys{display:block;text-align:center;color:var(--dim);font-size:13px;letter-spacing:.08em;font-weight:500}
 }
-#ca .cr-toasts{position:absolute;left:0;right:0;top:36%;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
-#ca .cr-toast{font-family:var(--display);font-size:clamp(22px,6.5vw,34px);letter-spacing:.03em;text-shadow:0 0 18px rgba(0,0,0,.9),0 2px 0 rgba(0,0,0,.5);animation:crTin 1.4s ease-out forwards;white-space:nowrap}
-#ca .cr-toast.small{font-family:var(--hud);font-weight:800;font-size:18px;letter-spacing:.1em}
+#ca .cr-toasts{position:absolute;left:0;right:0;top:25%;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+#ca .cr-toast{font-family:var(--display);font-size:clamp(16px,4.6vw,22px);letter-spacing:.03em;text-shadow:0 0 18px rgba(0,0,0,.9),0 2px 0 rgba(0,0,0,.5);animation:crTin 1.4s ease-out forwards;white-space:nowrap}
+#ca .cr-toast.small{font-family:var(--hud);font-weight:800;font-size:14px;letter-spacing:.1em}
 #ca .cr-toast.red{color:var(--red)} #ca .cr-toast.blue{color:#8fc0ff} #ca .cr-toast.amber{color:var(--amber)}
-@keyframes crTin{0%{opacity:0;transform:translateY(12px) scale(.85)}14%{opacity:1;transform:none}72%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
+@keyframes crTin{0%{opacity:0;transform:translateY(-6px)}14%{opacity:1;transform:none}72%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
 #ca .cr-flash{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,rgba(255,30,40,.55));opacity:0;pointer-events:none;transition:opacity .5s}
 #ca .cr-flash.hit{opacity:1;transition:none}
 #ca .cr-ov{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;overflow-y:auto;
@@ -477,39 +477,55 @@ if(document.fonts&&document.fonts.load){
 }
 
 const TIRE=lam(0x111216), GLASS=lam(0x172234,0x03060c);
+// l'ambulanza vera di San Marino Soccorso, la stessa del Simulatore (Mat 21/12: "anche nell'arcade la nostra ambulanza nuova")
 const amb=(function(){
   const g=new THREE.Group();
-  const W=lam(0xf2f1ec), R=lam(0xd7222c), D=lam(0x17191f), Y=lam(0xf3c623);
-  mesh(boxG(2.2,2.05,3.3),W,0,1.5,0.72,g);
-  mesh(boxG(2.1,1.3,1.55),W,0,1.1,-1.72,g);
-  mesh(boxG(2.08,0.55,0.42),W,0,0.78,-2.68,g);
-  const ws=mesh(boxG(1.86,0.62,0.06),GLASS,0,1.48,-2.44,g); ws.rotation.x=-0.35;
-  mesh(boxG(2.12,0.48,0.9),GLASS,0,1.5,-1.78,g);
-  mesh(boxG(2.24,0.3,3.32),R,0,1.12,0.72,g);
-  mesh(boxG(2.24,0.08,3.32),Y,0,0.92,0.72,g);
-  mesh(boxG(2.14,0.3,1.57),R,0,1.0,-1.72,g);
-  mesh(boxG(2.26,0.26,0.3),D,0,0.42,-2.8,g);
-  mesh(boxG(2.26,0.26,0.25),D,0,0.42,2.42,g);
-  mesh(boxG(0.04,1.55,0.02),D,0,1.45,2.38,g);
-  mesh(boxG(0.7,0.45,0.02),GLASS,-0.5,2.05,2.38,g); mesh(boxG(0.7,0.45,0.02),GLASS,0.5,2.05,2.38,g);
-  mesh(boxG(1.92,0.12,0.44),D,0,2.59,-0.7,g);
-  const mL=new THREE.MeshBasicMaterial({color:0x2a0507}), mR=new THREE.MeshBasicMaterial({color:0x05102a});
-  mesh(boxG(0.82,0.22,0.38),mL,-0.48,2.75,-0.7,g); mesh(boxG(0.82,0.22,0.38),mR,0.48,2.75,-0.7,g);
-  mesh(boxG(0.3,0.16,0.16),mL,-0.92,2.6,2.3,g); mesh(boxG(0.3,0.16,0.16),mR,0.92,2.6,2.3,g);
-  const head=new THREE.MeshBasicMaterial({color:0xfff2cc});
-  mesh(boxG(0.42,0.2,0.05),head,-0.7,0.86,-2.9,g); mesh(boxG(0.42,0.2,0.05),head,0.7,0.86,-2.9,g);
-  const tail=new THREE.MeshBasicMaterial({color:0xb01218});
-  mesh(boxG(0.22,0.46,0.05),tail,-0.95,0.95,2.38,g); mesh(boxG(0.22,0.46,0.05),tail,0.95,0.95,2.38,g);
-  const sideMat=new THREE.MeshLambertMaterial({map:sideTex,transparent:true});
-  const sR=mesh(new THREE.PlaneGeometry(2.7,0.84),sideMat,1.112,1.75,0.85,g); sR.rotation.y=PI/2;
-  const sL=mesh(new THREE.PlaneGeometry(2.7,0.84),sideMat,-1.112,1.75,0.85,g); sL.rotation.y=-PI/2;
-  mesh(new THREE.PlaneGeometry(1.15,0.9),new THREE.MeshLambertMaterial({map:rearTex,transparent:true}),0,1.32,2.385,g);
-  const wheels=[]; for(const x of [-1.0,1.0]) for(const z of [-1.62,1.45]) wheels.push(mesh(wheelG(0.42,0.32),TIRE,x,0.42,z,g));
-  const sh=mesh(new THREE.PlaneGeometry(3.4,6.6),shadowMat,0,0.04,-0.25,g); sh.rotation.x=-PI/2;
-  const spot=new THREE.SpotLight(0xfff0d0,60,80,0.42,0.6,1.2); spot.position.set(0,1.0,-2.9); spot.target.position.set(0,0,-30); g.add(spot); g.add(spot.target);
-  const siren=new THREE.PointLight(0xff2030,0,24,1.4); siren.position.set(0,3.6,-0.7); g.add(siren);
+  const ld=new THREE.TextureLoader();
+  const tx=f=>{ const t=ld.load('amb/'+f+'.webp'); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=maxAniso; return t; };
+  const S=6/1024, PR=[[0,331],[24,284],[48,257],[96,231],[144,210],[168,191],[216,146],[264,99],[280,66],[296,40],[320,31],[1000,31],[1010,44]];
+  const sh=new THREE.Shape(); sh.moveTo(0.03,0.14); PR.forEach(([px,py])=>sh.lineTo(px*S,(470-py)*S)); sh.lineTo(1012*S,0.14); sh.closePath();
+  const W=1.96, bev=0.08;
+  const eg=new THREE.ExtrudeGeometry(sh,{depth:W-2*bev,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:1,steps:1});
+  eg.translate(0,0,-(W-2*bev)/2); eg.rotateY(-PI/2); eg.translate(0,0,-3);
+  // ogni faccia prende la foto che la guarda: fianchi, davanti, retro; tetto bianco, sotto scuro
+  const P=eg.attributes.position.array, buck={L:[],R:[],F:[],B:[],T:[],D:[]};
+  const va=new THREE.Vector3(), vb=new THREE.Vector3(), vc=new THREE.Vector3(), n=new THREE.Vector3();
+  for(let i=0;i<P.length;i+=9){
+    va.fromArray(P,i); vb.fromArray(P,i+3); vc.fromArray(P,i+6); n.subVectors(vc,vb).cross(vb.clone().sub(va)).normalize(); n.negate();
+    const k=n.x<-0.72?'L':n.x>0.72?'R':n.z<-0.3?'F':n.z>0.3?'B':n.y>=0?'T':'D';
+    for(let j=0;j<9;j++) buck[k].push(P[i+j]);
+  }
+  const UV={L:(x,y,z)=>[(z+3)/6,y/2.75], R:(x,y,z)=>[1-(z+3)/6,y/2.64], F:(x,y,z)=>[0.5-x/2.57,y/2.75], B:(x,y,z)=>[0.5+x/2.14,y/2.75], T:()=>[0,0], D:()=>[0,0]};
+  const MAT={L:new THREE.MeshLambertMaterial({map:tx('left')}), R:new THREE.MeshLambertMaterial({map:tx('right')}), F:new THREE.MeshLambertMaterial({map:tx('front')}), B:new THREE.MeshLambertMaterial({map:tx('rear')}), T:lam(0xf2f1ec), D:lam(0x1a1b20)};
+  for(const k in buck){
+    const ps=buck[k]; if(!ps.length) continue; const uv=[];
+    for(let i=0;i<ps.length;i+=3) uv.push(...UV[k](ps[i],ps[i+1],ps[i+2]));
+    const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.Float32BufferAttribute(ps,3)); bg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); bg.computeVertexNormals();
+    g.add(new THREE.Mesh(bg,MAT[k]));
+  }
+  // ruote vere sotto, specchietti, F31 sul tetto
+  const whs=[]; for(const x of [-0.93,0.93]) for(const z of [-3+1.1,-3+4.73]) whs.push(mesh(wheelG(0.37,0.3),TIRE,x,0.37,z,g));
+  for(const sd of [-1,1]){ mesh(boxG(0.1,0.32,0.22),lam(0x15171c),sd*1.16,1.55,-3+1.15,g); mesh(boxG(0.18,0.05,0.05),lam(0x15171c),sd*1.06,1.5,-3+1.15,g); }
+  const f31=ctex(cv(256,160,(x,w,h)=>{ x.clearRect(0,0,w,h); x.fillStyle='#14306e'; x.font='800 150px "Saira Condensed","Arial Narrow",sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('F31',w/2,h*0.56); }));
+  const roofY=(470-31)*S+bev;
+  const fp=mesh(new THREE.PlaneGeometry(1.5,0.94),new THREE.MeshLambertMaterial({map:f31,transparent:true,depthWrite:false}),0,roofY+0.012,0.9,g); fp.rotation.x=-PI/2;
+  // lampeggianti blu (davanti e dietro sul tetto)
+  const mL=new THREE.MeshBasicMaterial({color:0x05102a}), mR=new THREE.MeshBasicMaterial({color:0x05102a});
+  const fz=-3+348*S, rz=-3+936*S;
+  mesh(boxG(0.62,0.16,0.4),mL,-0.6,roofY+0.08,fz,g); mesh(boxG(0.62,0.16,0.4),mR,0.6,roofY+0.08,fz,g);
+  mesh(boxG(0.42,0.14,0.22),mL,-0.78,roofY+0.07,rz,g); mesh(boxG(0.42,0.14,0.22),mR,0.78,roofY+0.07,rz,g);
+  const tail=new THREE.MeshBasicMaterial({color:0xb01218,transparent:true,opacity:.0,blending:THREE.AdditiveBlending,depthWrite:false});
+  mesh(boxG(0.2,0.55,0.04),tail,-0.92,1.15,3.04,g); mesh(boxG(0.2,0.55,0.04),tail,0.92,1.15,3.04,g);
+  const revL=new THREE.MeshBasicMaterial({color:0xf4f2ea,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});
+  mesh(boxG(0.16,0.16,0.04),revL,-0.92,0.78,3.05,g); mesh(boxG(0.16,0.16,0.04),revL,0.92,0.78,3.05,g);
+  g.rotation.order='YXZ';
+  const sh2=mesh(new THREE.PlaneGeometry(3.0,7.0),shadowMat,0,0.04,0,g); sh2.rotation.x=-PI/2;
+  const spot=new THREE.SpotLight(0xfff0d0,60,80,0.42,0.6,1.2); spot.position.set(0,1.0,-3.1); spot.target.position.set(0,0,-30); g.add(spot); g.add(spot.target);
+  const siren=new THREE.PointLight(0x2f6dff,0,24,1.4); siren.position.set(0,3.6,-1.0); g.add(siren);
   scene.add(g);
-  return {g,mL,mR,wheels,tail,siren};
+  // arcade: tutto spostato sul punto del giocatore (P_Z), fanali posteriori sempre visibili, tutte le ruote girano
+  g.children.forEach(o=>{ o.position.z+=P_Z; }); tail.opacity=0.9;
+  return {g,mL,mR,wheels:whs,tail,siren};
 })();
 
 const CAR_COLORS=[0x3567d6,0xdedcd6,0x222429,0xb3302a,0x6b7a8f,0xd8a422,0x2d7a59,0x7f4cbf,0x9aa3ad,0x12345a];
@@ -571,8 +587,10 @@ function laneFree(idx,z,gap,self){
     if(Math.abs(c.x-lx)<2.6||Math.abs(c.tx-lx)<0.1){ if(Math.abs(c.z-z)<gap+c.hl) return false; } }
   return true;
 }
+// Mat 21/12: la difficoltà cresce man mano che passa il tempo, un livello ogni 30 s (max 10)
+const lvl=()=>Math.min(10,1+Math.floor(G.t/30));
 function spawnCar(){
-  const r=Math.random(); const slow=G.state==='play'&&G.dist>600&&Math.random()<0.06;
+  const r=Math.random(); const slow=G.state==='play'&&G.dist>600&&Math.random()<0.06+0.012*(lvl()-1);
   const want=slow?'tractor':r<0.68?'car':r<0.86?'van':'truck';
   let c=cars.find(k=>!k.active&&k.type===want)||(slow?null:cars.find(k=>!k.active&&k.type!=='tractor'));
   if(!c) return;
@@ -583,7 +601,7 @@ function spawnCar(){
   const idx=order.find(i=>!busy.has(i)&&laneFree(i,z,20,null));
   if(idx===undefined) return;
   c.active=true; c.state='drive'; c.lane=idx; c.x=c.tx=LANES[idx]; c.y=0; c.z=z; c.yielded=false; c.blinkT=0;
-  const diff=1+Math.min(G.dist/7000,0.45);
+  const diff=1+Math.min(G.dist/7000,0.45)+0.03*(lvl()-1);
   c.cruise=c.type==='tractor'?rand(6,8.5):(c.type==='truck'?rand(12,17):rand(14,27))*diff; c.speed=c.cruise;
   const col=c.type==='tractor'?pick([0x2f8a3c,0xc8341f,0x2a5bb0]):pick(CAR_COLORS); c.body.forEach(m=>m.material=lam(col));
   if(c.trailer) c.trailer.material=lam(pick([0xe9e7e1,0xd0cec8,0x2c5aa8,0x7d1f22,0x2f6b4a]));
@@ -664,6 +682,8 @@ function audioInit(){
     AU.so=ctx.createOscillator(); AU.so.type='triangle'; AU.so.frequency.value=440; AU.so.connect(AU.sg); AU.so.start();
     const len=ctx.sampleRate; const buf=ctx.createBuffer(1,len,ctx.sampleRate); const d=buf.getChannelData(0);
     for(let i=0;i<len;i++) d[i]=Math.random()*2-1; AU.noise=buf;
+    // audio vero di Mat quando si sbatte contro un veicolo ("ahi che male")
+    fetch('amb/incidente.mp3?v=1').then(r=>r.arrayBuffer()).then(a=>new Promise((ok,ko)=>ctx.decodeAudioData(a,ok,ko))).then(b=>{AU.crashBuf=b;}).catch(()=>{});
   }catch(e){ AU.ctx=null; }
 }
 function noiseHit(dur,freq,gain,type){
@@ -696,7 +716,7 @@ setMuted(AU.muted);
 
 const toastBox=$('caToasts');
 function toast(text,cls){
-  while(toastBox.children.length>=3) toastBox.firstChild.remove();
+  while(toastBox.children.length>=2) toastBox.firstChild.remove();
   const d=document.createElement('div'); d.className='cr-toast '+(cls||''); d.textContent=text; toastBox.appendChild(d);
   setTimeout(()=>d.remove(),1450);
 }
@@ -745,7 +765,7 @@ function updateHud(){
 function reset(){
   cars.forEach(retire); pickups.forEach(p=>{p.active=false;p.g.visible=false;}); gantry.active=false; gantry.g.visible=false;
   Object.assign(P,{x:0,vx:0,speed:24,turbo:.5,turboOn:false,damage:0,inv:0,top:0});
-  Object.assign(G,{t:0,dist:0,score:0,time:40,combo:1,comboT:0,nears:0,hospitals:0,pickups:0,leg:'pick',place:'',nextCP:900,cpStart:0,sirenT:0,sirenCD:0,slow:1,overT:0,pickupT:5,spawnCD:1.2,shake:0,reason:'',lastBeep:99,saved:false});
+  Object.assign(G,{t:0,dist:0,score:0,time:40,combo:1,comboT:0,nears:0,hospitals:0,pickups:0,leg:'pick',place:'',nextCP:900,cpStart:0,sirenT:0,sirenCD:0,slow:1,overT:0,pickupT:5,spawnCD:1.2,lv:0,shake:0,reason:'',lastBeep:99,saved:false});
   for(const k in input) input[k]=false;
   document.querySelectorAll('#ca .cr-pad.on').forEach(b=>b.classList.remove('on'));
 }
@@ -801,6 +821,12 @@ function triggerSiren(){
   G.sirenT=SIREN_DUR; G.sirenCD=SIREN_CD; cars.forEach(c=>c.yielded=false);
   toast('SIRENA','blue');
 }
+function crashVoice(){
+  if(!AU.ctx||!AU.crashBuf) return; const t=AU.ctx.currentTime;
+  if(AU.crashSrc){ try{AU.crashSrc.stop();}catch(e){} }
+  const src=AU.ctx.createBufferSource(); src.buffer=AU.crashBuf; const g=AU.ctx.createGain(); g.gain.value=1.4;
+  src.connect(g); g.connect(AU.master); src.start(t+0.05); AU.crashSrc=src;
+}
 function hit(c){
   P.damage++; P.inv=1.6; G.shake=1.1; G.combo=1; G.comboT=0;
   const side=Math.sign(c.x-P.x)||1;
@@ -809,7 +835,7 @@ function hit(c){
   P.speed*=0.5; P.vx=-side*6;
   emit((c.x+P.x)/2,0.9,P_Z-1.5,28,1.3);
   noiseHit(.5,900,.55); blip(160,60,.3,'square',.2);
-  flashHit();
+  flashHit(); crashVoice();
   if(P.damage>=3){ endGame('wreck'); setTimeout(()=>radio('Falco 31, mandiamo il carro attrezzi…'),300); }
   else { toast(P.damage===2?'MEZZO DANNEGGIATO':'URTO!','red'); if(P.damage===2) radio('Ma come guidi?! Attento al mezzo!'); }
 }
@@ -820,10 +846,11 @@ function update(dtReal){
   const dt=dtReal*G.slow; G.t+=dt;
   const playing=G.state==='play';
   if(playing){
-    const base=Math.min(32+G.dist/110,64);
+    const LV=lvl(); if(LV!==G.lv){ if(G.lv){ toast('LIVELLO '+LV,'amber'); blip(660,990,.2,'triangle',.12); } G.lv=LV; }
+    const base=Math.min(32+G.dist/110,64)+2*(LV-1);
     let target=base; if(input.brake) target*=0.5;
     P.turboOn=input.turbo&&P.turbo>0.02;
-    if(P.turboOn){ target+=24; P.turbo=Math.max(0,P.turbo-0.3*dt); }
+    if(P.turboOn){ target+=24; P.turbo=Math.max(0,P.turbo-0.1*dt); } // Mat 21/12: il turbo dura il triplo (prima 0.3)
     P.speed=approach(P.speed,target,(P.speed<target?(P.turboOn?26:12):28)*dt);
     const s=(input.right?1:0)-(input.left?1:0);
     P.vx+=(s*(8+P.speed*0.09)-P.vx)*Math.min(1,9*dt);
@@ -843,8 +870,8 @@ function update(dtReal){
     if(P.damage>=2&&Math.random()<dt*4) emit(P.x+rand(-.6,.6),1.3,P_Z-2.4,2,0.4);
     G.spawnCD-=dt;
     const active=cars.reduce((n,c)=>n+(c.active?1:0),0);
-    const want=Math.min(5+Math.floor(G.dist/380),16);
-    if(G.spawnCD<=0&&active<want){ spawnCar(); G.spawnCD=Math.max(0.18,0.42-G.dist/25000); }
+    const want=Math.min(5+Math.floor(G.dist/380),16)+Math.min(LV-1,6);
+    if(G.spawnCD<=0&&active<want){ spawnCar(); G.spawnCD=Math.max(0.14,0.42-G.dist/25000-0.02*(LV-1)); }
     G.pickupT-=dt; if(G.pickupT<=0){ spawnPickup(); G.pickupT=rand(4.5,8); }
     if(!gantry.active&&G.nextCP-G.dist<330){ gantry.active=true; gantry.z=P_Z-(G.nextCP-G.dist); gantry.g.visible=true; }
     if(G.dist>=G.nextCP){
@@ -879,7 +906,7 @@ function update(dtReal){
       let ahead=null, bestGap=1e9;
       for(const o of cars){ if(o===c||!o.active||o.state!=='drive') continue; if(Math.abs(o.x-c.x)<1.9&&o.z<c.z){ const gap=c.z-o.z; if(gap<bestGap){bestGap=gap;ahead=o;} } }
       if(ahead&&bestGap<c.hl+ahead.hl+7) c.speed=Math.min(c.speed,ahead.speed); else c.speed=approach(c.speed,c.cruise,4*dt);
-      if(playing&&c.type!=='tractor'&&c.z<-60&&c.z>-230&&Math.abs(c.x-c.tx)<0.1&&Math.random()<0.12*dt){
+      if(playing&&c.type!=='tractor'&&c.z<-60&&c.z>-230&&Math.abs(c.x-c.tx)<0.1&&Math.random()<0.12*(1+0.2*(lvl()-1))*dt){
         const idx=c.lane+(Math.random()<.5?-1:1);
         if(idx>=0&&idx<4&&laneFree(idx,c.z,16,c)){ c.lane=idx; c.tx=LANES[idx]; c.blinkT=1.6; }
       }
@@ -950,8 +977,8 @@ function update(dtReal){
   amb.wheels.forEach(w=>w.rotation.x-=P.speed*dt/0.42);
   amb.g.visible=P.inv>0&&playing?Math.floor(G.t*16)%2===0:true;
   const rate=G.sirenT>0?10:5; const ph=Math.floor(G.t*rate)%2===0;
-  amb.mL.color.setHex(ph?0xff2233:0x2a0507); amb.mR.color.setHex(ph?0x05102a:0x2f7dff);
-  amb.siren.color.setHex(ph?0xff2233:0x2f6dff); amb.siren.intensity=(G.state==='over'?0.6:(G.sirenT>0?3.2:1.6))*14;
+  amb.mL.color.setHex(ph?0x2f7dff:0x05102a); amb.mR.color.setHex(ph?0x05102a:0x2f7dff);
+  amb.siren.color.setHex(0x2f6dff); amb.siren.intensity=(G.state==='over'?0.6:(G.sirenT>0?3.2:1.6))*14;
   amb.tail.color.setHex(input.brake&&playing?0xff3b3b:0xb01218);
 
   const asp=camera.aspect; const k=clamp((1-asp)/0.55,0,1);
