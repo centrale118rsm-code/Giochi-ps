@@ -674,6 +674,8 @@ const roadClear=(()=>{ const C=40, G=new Map(), key=(i,j)=>i*100003+j;
       const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2)); const d=Math.hypot(ax+dx*t-x,ay+dy*t-y)-EW(k)/2; if(d<best) best=d; }
     return best; }; })();
 
+// piante degli edifici tenuti, per gli urti (Mat 27/12: contro le case si sbatte)
+const BPOLY=[], BGRID=new Map(), BC=30, bkey=(x,y)=>Math.floor(x/BC)*100003+Math.floor(y/BC);
 // ── edifici veri (pianta OSM, altezza vera se c'è): finestre accese di notte ──
 // Mat 27/12 "le case come nella realtà": stessa pianta e posto veri, ma intonaco a colori, piani da 3,1 m,
 // finestre con persiane una ogni 3,2 m, tetto a padiglione in coppi per le case, tetto piano per i palazzi grandi
@@ -719,6 +721,8 @@ const roadClear=(()=>{ const C=40, G=new Map(), key=(i,j)=>i*100003+j;
     if(Math.hypot(mx-PS_POS.cx,my-PS_POS.cy)<16) continue;
     { let bad=roadClear(mx,my)<1?99:0; for(let i=0;i<n&&!bad;i++) if(roadClear(xs[i],ys[i])<-1.5) bad++; if(bad){ BSKIP++; continue; } }   // niente case sull'asfalto
     // altezza: quella vera, altrimenti dai piani tipici per la grandezza della pianta (A < 40 m²: garage/baracca)
+    { const bp={xs:Float32Array.from(xs),ys:Float32Array.from(ys),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}, id=BPOLY.length; BPOLY.push(bp);
+      for(let a=Math.floor((bp.x0-2)/BC);a<=Math.floor((bp.x1+2)/BC);a++) for(let c=Math.floor((bp.y0-2)/BC);c<=Math.floor((bp.y1+2)/BC);c++){ const kk=a*100003+c; let l=BGRID.get(kk); if(!l) BGRID.set(kk,l=[]); l.push(id); } }
     const fl=b[0]>0?Math.max(1,Math.round(b[0]/10/FH)):A<40?1:A<160?2+(r1<.4?1:0):A<500?3+(r1<.5?1:0):4+Math.floor(r1*2);
     const h=b[0]>0?b[0]/10:fl*FH+0.4;
     const col=A<40?WALLC[7]:WALLC[Math.floor(r2*7)], dk=0.9+r3*0.12;
@@ -1773,7 +1777,7 @@ function raceTick(dt){
   // speronata: sbatti contro chi ha il paziente e glielo rubi
   if(d&&d.holder&&d.holder!==me&&!d.win&&G.state==='play'&&!G.hold){
     const o=NET.others[d.holder];
-    if(o&&o.g.visible&&Math.hypot(o.x-P.x,o.y-P.y)<5.2&&Math.abs(P.speed)>2&&now-RACE.stealT>2500&&now-(d.hAt||0)>4000){
+    if(o&&o.g.visible&&Math.hypot(o.x-P.x,o.y-P.y)<6.4&&(Math.abs(P.speed)>2||G.t-(P.ambT||-9)<0.5)&&now-RACE.stealT>2500&&now-(d.hAt||0)>4000){
       RACE.stealT=now; const hv=d.holder, hn=d.hN||0;
       G.shake=1; noiseHit(.5,900,.55); blip(160,60,.3,'square',.2); flashHit(); crashVoice(); P.speed*=0.6;
       raceClaim(x=>x.id===RACE.id&&x.holder===hv&&(x.hN||0)===hn&&!x.win,{holder:me,hAt:Date.now(),hN:hn+1});
@@ -1894,7 +1898,7 @@ function botStep(dt){
     if(d.holder===me&&now-(d.hAt||0)>2500&&dist<(o.free?R*1.6:R)){
       o.free=true; const a=Math.atan2(P.y-o.y,P.x-o.x); o.vh+=angWrap(a-o.vh)*Math.min(1,dt*3.5);
       o.v+=clamp(sp*1.08-o.v,-8*dt,4*dt); o.x+=Math.cos(o.vh)*o.v*dt; o.y+=Math.sin(o.vh)*o.v*dt;
-      if(dist<5.2&&now-(d.hAt||0)>4000&&now-o.stealT>2500&&G.state==='play'&&!G.hold){
+      if(dist<6.4&&now-(d.hAt||0)>4000&&now-o.stealT>2500&&G.state==='play'&&!G.hold){
         o.stealT=now; const hn=d.hN||0;
         G.shake=1; noiseHit(.5,900,.55); blip(160,60,.3,'square',.2); flashHit(); crashVoice(); P.speed*=0.5;
         raceClaim(x=>x.holder===me&&(x.hN||0)===hn&&!x.win,{holder:o.id,hAt:now,hN:hn+1});
@@ -2136,6 +2140,47 @@ function pose(){
 }
 const angWrap=a=>{ while(a>PI) a-=2*PI; while(a<-PI) a+=2*PI; return a; };
 
+// ── urti (Mat 27/12): contro le case e contro le altre ambulanze si sbatte davvero ──
+// il mezzo è due cerchi (muso e coda, raggio 1,3 m); si spinge fuori e si perde velocità
+const CR_R=1.3, CR_F=1.6;
+function pushOutB(cx,cy){   // spinta per uscire dalle case vicine a (cx,cy)
+  const l=BGRID.get(bkey(cx,cy)); if(!l) return null; let ox=0, oy=0, hit=false;
+  for(const id of l){ const b=BPOLY[id]; if(cx<b.x0-CR_R||cx>b.x1+CR_R||cy<b.y0-CR_R||cy>b.y1+CR_R) continue;
+    const xs=b.xs, ys=b.ys, n=xs.length; let inside=false, best=1e9, bx=0, by=0;
+    for(let i=0,j=n-1;i<n;j=i++){ const xi=xs[i],yi=ys[i],xj=xs[j],yj=ys[j];
+      if(((yi>cy)!==(yj>cy))&&(cx<(xj-xi)*(cy-yi)/(yj-yi)+xi)) inside=!inside;
+      const dx=xj-xi, dy=yj-yi, l2=dx*dx+dy*dy||1e-9, t=clamp(((cx-xi)*dx+(cy-yi)*dy)/l2,0,1), px=xi+dx*t, py=yi+dy*t, d=Math.hypot(cx-px,cy-py);
+      if(d<best){ best=d; bx=px; by=py; } }
+    const pen=inside?best+CR_R:CR_R-best; if(pen<=0) continue;
+    let nx=cx-bx, ny=cy-by; const nl=Math.hypot(nx,ny)||1e-6; nx/=nl; ny/=nl; if(inside){ nx=-nx; ny=-ny; }
+    ox+=nx*pen; oy+=ny*pen; hit=true; }
+  return hit?[ox,oy]:null;
+}
+function bump(nx,ny,what){   // effetto dell'urto: velocità contro la parete
+  const vn=P.speed*(P.hx*nx+P.hy*ny); if(vn>=-0.3) return;
+  const imp=-vn; P.speed=imp>4?-P.speed*0.2:P.speed*0.35;
+  if(imp>3&&G.t-(P.bumpT||-9)>0.6){ P.bumpT=G.t; G.shake=Math.max(G.shake,Math.min(1.3,imp/10)); noiseHit(.35+imp/60,500+imp*20,Math.min(.6,.15+imp/40)); blip(120,50,.25,'square',.15);
+    emit(P.x+P.hx*CR_F,1.0,-(P.y+P.hy*CR_F),Math.min(30,4+imp*2),1);
+    if(imp>7){ flashHit(); crashVoice(); }
+    if(imp>11&&P.inv<=0){ P.damage++; P.inv=1.6; G.combo=1; G.comboT=0;
+      if(P.damage>=3&&RACE.run) P.damage=2; else if(P.damage>=3){ endGame('wreck'); setTimeout(()=>radio('Falco 31, contro un muro?! Mandiamo il carro attrezzi…'),300); return; }
+      toast(what,'red'); } } }
+function collideWorld(){
+  // case
+  let tx=0, ty=0, hb=false;
+  for(const f of [CR_F,-CR_F]){ const o=pushOutB(P.x+P.hx*f,P.y+P.hy*f); if(o){ tx+=o[0]; ty+=o[1]; hb=true; } }
+  if(hb){ P.x+=tx; P.y+=ty; const l=Math.hypot(tx,ty)||1; bump(tx/l,ty/l,'CONTRO UN EDIFICIO!'); }
+  // altre ambulanze (avversari del computer e colleghi online)
+  for(const id in NET.others){ const o=NET.others[id]; if(!o.g.visible) continue;
+    const oh=o.bot?o.vh:o.h, ohx=Math.cos(oh), ohy=Math.sin(oh); let best=1e9, dx=0, dy=0;
+    for(const f of [CR_F,-CR_F]) for(const g of [CR_F,-CR_F]){ const ax=P.x+P.hx*f, ay=P.y+P.hy*f, bx=o.x+ohx*g, by=o.y+ohy*g, d=Math.hypot(ax-bx,ay-by); if(d<best){ best=d; dx=ax-bx; dy=ay-by; } }
+    const pen=2*CR_R-best; if(pen<=0) continue;
+    const l=Math.hypot(dx,dy)||1e-6, nx=dx/l, ny=dy/l;
+    if(o.bot){ P.x+=nx*pen*0.5; P.y+=ny*pen*0.5; o.x-=nx*pen*0.5; o.y-=ny*pen*0.5; o.v*=0.4; } else { P.x+=nx*pen; P.y+=ny*pen; }
+    if(P.speed*(P.hx*nx+P.hy*ny)<-1) P.ambT=G.t;
+    bump(nx,ny,'CONTRO UN\'AMBULANZA!'); }
+}
+
 // ── guida da simulatore: gas, freno/retromarcia, volante ──
 // TUNE: livelli 0-3 del garage (motore, scarico, gomme, sospensioni)
 const WB=3.66, STEER_MAX=0.62, V_REV=7;
@@ -2270,6 +2315,7 @@ function update(dtReal){
     const yr=P.speed*Math.tan(P.steer)/WB; P.h+=yr*dt; P.alat=P.speed*yr;
     P.hx=Math.cos(P.h); P.hy=Math.sin(P.h);
     P.x+=P.hx*P.speed*dt; P.y+=P.hy*P.speed*dt; if(playing) G.dist+=Math.abs(P.speed*dt);
+    if(playing) collideWorld();
     trackRoad();
   }
   if(playing&&G.tgt&&!G.hold){
@@ -2445,7 +2491,7 @@ return {
   enter(){ running=true; garLoad(); resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ raceLeave(); raceStopListen(); netStop(); running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{VIE,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
+  _t:{VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }
