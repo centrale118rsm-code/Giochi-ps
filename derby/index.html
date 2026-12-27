@@ -839,6 +839,9 @@ html,body,#home{background:#26262b}
 .gp{font:17px/1.1 var(--lt)}.scr .clock,.scr .prize{font:18px/1.15 var(--lt)}.scr .how{font:600 13px/1.4 "Plus Jakarta Sans",system-ui,sans-serif}.scr .foot button{font:17px/1 var(--lt);color:var(--gb3)}
 .cups-none,.cupt small,.cupt b,.cups-tot{font-family:var(--lt)!important;font-size:17px!important;line-height:1.15!important}
 #scrScores .rank li.grp,#scrScores .rank li.grp *{line-height:1.15!important}
+.endveil{position:fixed;inset:0;z-index:800;display:grid;place-items:center;background:rgba(11,20,8,.62);touch-action:none;user-select:none}
+.endveil b{font:34px/1.2 var(--lt);color:#e3ebc0;background:#16240f;padding:16px 24px;border:3px solid #e3ebc0}
+.ov.calm .sheet{pointer-events:none}.ov.calm .btn{opacity:.45}
 /* barra in partita: stessi verdi del menu */
 .hud{background:#16240f;box-shadow:0 3px 0 #0b1408}
 .hud .hs small{color:#b5c587}
@@ -1003,7 +1006,7 @@ html,body,#home{background:#26262b}
 const DAYS = 15;                                    // durata della sfida dalla prima partita
 const PW_HASH = '92124694a8ea17070e28743d787225a4e588435c4b53a905d8422a58b2a8c685';   // sha256('pw118|' + password per entrare nel Derby)
 const ADMIN_HASH = 'b1154345d5504d24fac07a2a1fe67fa8040def9ea46d2a86dc34c8195d513681';   // sha256('pw118|' + password dell'area admin), come nelle app
-const MAX_SCORE = { 1: 6000, 2: 12000, 3: 1200, 4: 300, 5: 900, 6: 60000 };            // oltre: partita non valida (punteggio impossibile)
+const MAX_SCORE = { 1: 20000, 2: 200000, 3: 1200, 4: 300, 5: 900, 6: 60000 };            // oltre: partita non valida (punteggio impossibile)
 const TEAM = { A: { name: 'Autisti', up: 'AUTISTI', color: '#dc2626' }, I: { name: 'Infermieri', up: 'INFERMIERI', color: '#1d4ed8' } };
 const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const WD = ['DOM','LUN','MAR','MER','GIO','VEN','SAB'];
@@ -1277,7 +1280,8 @@ function gateOk() {
 
 async function saveGame(game, score, counted) {
     const loc = LS.get('derby118_best', {}); if(score > (loc[game] || 0)) { loc[game] = score; LS.set('derby118_best', loc); }
-    if(!ME || score <= 0 || score > MAX_SCORE[game]) return;
+    if(!ME || score <= 0) return;
+    if(score > MAX_SCORE[game]) { toast('Punteggio fuori limite: non salvato'); return; }   // 27/12: mai scartare in silenzio
     const key = pKey(ME.t, ME.n), prev = (DOC && DOC.p && DOC.p[key]) || {};
     if(!counted) {   // 21/12: con l'ARGENTO (o nei giochi senza punti) conta solo il record personale, niente punti alla squadra
         if(isOver() || score <= (prev['b' + game] || 0)) return;
@@ -1367,7 +1371,7 @@ function renderRank() {
     const ps = Object.entries((DOC && DOC.p) || {}).map(([k, p]) => Object.assign({ k }, p))
         .filter(p => p && p.n && (!rankF || p.t === rankF) && (p['b' + g] || 0) > 0).sort((a, b) => b['b' + g] - a['b' + g]);
     const head = `<li class="grp">${GAME_NM[g]}<small>${g === 6 ? 'SOLO PER GIOCARE' : g === 3 ? 'PUNTI ALLA SQUADRA SOLO ONLINE CON ORO' : 'PUNTI ALLA SQUADRA CON GETTONE ORO'} · IL RECORD DI OGNUNO</small></li>`;
-    if(!ps.length) { $('rank').innerHTML = head + '<li class="muted">ANCORA NESSUN RECORD</li>'; return; }
+    if(!ps.length) { $('rank').innerHTML = head + `<li class="muted">${g === 3 ? 'ANCORA NESSUNA SFIDA ONLINE' : 'ANCORA NESSUN RECORD'}</li>`; return; }
     const top = ps.slice(0, 20), myI = ps.findIndex(p => p.k === myK);
     if(myI >= 20) top.push(ps[myI]);
     $('rank').innerHTML = head + top.map(p => { const i = ps.indexOf(p);
@@ -1410,6 +1414,12 @@ function sheetKey(k) {
     else if(k === 'b') { const f = SHEET_CLOSE; closeSheet(); if(f) f(); }
 }
 function closeSheet() { $('ovRoot').innerHTML = ''; SHEET_CLOSE = null; }
+function calmSheet() {   // finestra di fine partita: si chiude solo dai suoi tasti, e i tasti rispondono quando le dita si sono fermate
+    const ov = $('ov'); if(!ov) return; const t0 = Date.now(); let last = t0;
+    ov.onclick = null; ov.classList.add('calm');
+    const tap = () => { last = Date.now(); }; ov.addEventListener('pointerdown', tap);
+    const iv = setInterval(() => { const n = Date.now(); if(!ov.isConnected || (n - t0 > 700 && n - last > 600) || n - t0 > 6000) { clearInterval(iv); ov.classList.remove('calm'); } }, 80);
+}
 function toast(t) { const d = document.createElement('div'); d.className = 'msg'; d.style.position = 'fixed'; d.style.zIndex = 900; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1300); }
 
 // ── coordinatore: premio e nuova sfida ──
@@ -1642,8 +1652,8 @@ function tick(now) {
     const left = G.dur + G.extra - (now - G.t0);
     setTime(left);
     if(G.n === 1) g1Tick(now); else g2Tick(now);
-    if(left <= 0) { endGame(); return; }
-    if(G.sh && now - G.t0 >= G.lim) { G.cut = true; endGame(); return; }   // finiti i minuti concessi in turno
+    if(left <= 0) { endGame(true); return; }
+    if(G.sh && now - G.t0 >= G.lim) { G.cut = true; endGame(true); return; }   // finiti i minuti concessi in turno
     G.raf = requestAnimationFrame(tick);
 }
 function setScore(v) { if(G) G.score = Math.max(0, Math.round(v)); $('hudScore').textContent = fmt(G ? G.score : 0); vsMini(); }
@@ -1671,7 +1681,7 @@ function quitGame() {
     if(G && !G.over && G.t0 && G.score > 0) { endGame(); return; }   // si salva comunque quanto fatto
     stopTimers(); G = null; musicPlay('menu'); $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll(); conShow('menu');
 }
-function endGame() {
+function endGame(timeUp) {
     if(!G || G.over) return;
     G.over = true; stopTimers();
     const g = G, prevBest = Math.max((DOC && DOC.p && ME && (DOC.p[pKey(ME.t, ME.n)] || {})['b' + g.n]) || 0, LS.get('derby118_best', {})[g.n] || 0);
@@ -1679,6 +1689,8 @@ function endGame() {
     saveGame(g.n, g.score, counted);
     const rec = g.score > prevBest && g.score > 0;
     jingle(rec ? 'record' : 'over', 'menu');
+    const show = () => {
+    if(G !== g) return;
     showSheet(`<div class="res"><h3 class="go">FINE PARTITA</h3>
         ${rec ? '<span class="rec blink">★ NUOVO RECORD ★</span>' : ''}
         ${g.cut ? `<p style="color:#f87171"><b>TEMPO IN TURNO FINITO</b>: ${turnoMin()} minuti usati, si riprende a fine turno.</p>` : ''}
@@ -1687,11 +1699,17 @@ function endGame() {
         <div class="st">${g.n === 1 ? `<div><b>${g.hits}</b>colleghi presi</div><div><b>${g.bad}</b>facce rosse</div>` : `<div><b>${g.hits}</b>turni esplosi</div><div><b>${g.bigGroup || 0}</b>gruppo più grande</div>`}<div><b>${g.best}</b>serie migliore</div></div>
         <p class="credit" style="font-family:var(--px);font-size:.6rem;margin-top:6px">GETTONI 0</p>
         <button class="btn sec" id="coinAgain">🪙 INSERISCI GETTONE</button>
-        <button class="btn" id="again" style="margin-top:8px">GIOCA ANCORA</button><button class="btn sec" id="toHome">CLASSIFICHE</button></div>`, () => toHomeFromGame());
+        <button class="btn" id="again" style="margin-top:8px">GIOCA ANCORA</button><button class="btn sec" id="toHome">CLASSIFICHE</button><button class="btn sec" id="toMenu">MENU</button></div>`, () => toHomeFromGame());
+    calmSheet();
     credTxt();
     $('coinAgain').onclick = () => { insertCoin(); };
     $('again').onclick = () => { if(!gateOk()) return; if(!useCoin(g.n)) return; closeSheet(); startGame(g.n); };
     $('toHome').onclick = () => { closeSheet(); toHomeFromGame(); conShow('scores'); };
+    $('toMenu').onclick = () => { closeSheet(); toHomeFromGame(); };
+    };
+    // 27/12 Mat: a tempo scaduto molti stanno ancora toccando: prima un velo che ferma i tocchi, poi il punteggio
+    if(timeUp) { const v = document.createElement('div'); v.className = 'endveil'; v.innerHTML = '<b>TEMPO SCADUTO!</b>'; document.body.appendChild(v); setTimeout(() => { v.remove(); show(); }, 1100); }
+    else show();
 }
 function toHomeFromGame() { G = null; if(SND && !MUS.timer) musicPlay('menu'); $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll(); window.scrollTo(0, 0); conShow('menu'); }
 document.addEventListener('visibilitychange', () => { if(document.hidden && G && !G.over && G.t0) endGame(); });
@@ -2045,7 +2063,7 @@ function conTabs(id, dir) { const b = [...document.querySelectorAll('#' + id + '
 // il picchiaduro sta in un file a parte (rissa.js): si scarica solo quando serve
 function rissaOpen() {
     if(window.RISSA) { RISSA.open(); return; }
-    const s = document.createElement('script'); s.src = 'rissa.js?v=22';
+    const s = document.createElement('script'); s.src = 'rissa.js?v=23';
     s.onload = () => RISSA.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }

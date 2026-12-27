@@ -1019,6 +1019,7 @@ function finish(score, meWon) {
         <p class="credit" style="font-family:var(--px);font-size:.6rem;margin-top:6px">GETTONI ${String(CRED).padStart(2, '0')}</p>
         <button class="btn sec" id="rxCoin">🪙 INSERISCI GETTONE</button>
         <button class="btn" id="rxAgain" style="margin-top:8px">${r.net ? 'TORNA IN SALA' : 'RIVINCITA'}</button><button class="btn sec" id="rxMenu">MENU</button></div>`, () => close());
+    if(window.calmSheet) calmSheet();   // chi sta ancora premendo pugni e calci non salta il punteggio
     $r('rxCoin').onclick = () => insertCoin();
     $r('rxAgain').onclick = () => { if(!gateOk()) return; if(!useCoin(3)) return; closeSheet(); if(r.net) openSala(); else begin({ c0: r.f[0].ch, c1: r.f[1].ch, cpu: true, gym: r.gym, arena: pickArena() }); };
     $r('rxMenu').onclick = () => { closeSheet(); close(); };
