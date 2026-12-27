@@ -461,6 +461,31 @@ const SIREN_CD=9, SIREN_DUR=3.2;
 const R=ROADS;
 const NN=R.N.length>>1, NX=new Float32Array(NN), NY=new Float32Array(NN);
 for(let i=0;i<NN;i++){ NX[i]=R.N[2*i]/10; NY[i]=R.N[2*i+1]/10; }
+// Mat 27/12 "rotonde fatte tutte bene": ogni rotonda chiusa diventa un cerchio vero (centro e raggio medi dei dati),
+// i suoi incroci si spostano sul cerchio e ogni pezzo è un arco in senso antiorario
+if(!R._rb){ R._rb=true; R._rings=[];
+  const ks=[]; R.E.forEach((e,k)=>{ if(e[3]&2) ks.push(k); });
+  const par=new Map(), f=x=>{ while(par.get(x)!==x){ par.set(x,par.get(par.get(x))); x=par.get(x); } return x; };
+  ks.forEach(k=>{ const e=R.E[k]; for(const n of [e[0],e[1]]) if(!par.has(n)) par.set(n,n); par.set(f(e[0]),f(e[1])); });
+  const grp=new Map(); ks.forEach(k=>{ const r=f(R.E[k][0]); if(!grp.has(r)) grp.set(r,[]); grp.get(r).push(k); });
+  const ptsOf=e=>{ const q=[[NX[e[0]],NY[e[0]]]], m=e[5]||[]; for(let i=0;i<m.length;i+=2) q.push([m[i]/10,m[i+1]/10]); q.push([NX[e[1]],NY[e[1]]]); return q; };
+  grp.forEach(g=>{
+    let sx=0, sy=0, n=0; g.forEach(k=>ptsOf(R.E[k]).forEach(p=>{ sx+=p[0]; sy+=p[1]; n++; })); const cx=sx/n, cy=sy/n;
+    let rs=0, r2=0; g.forEach(k=>ptsOf(R.E[k]).forEach(p=>{ const d=Math.hypot(p[0]-cx,p[1]-cy); rs+=d; r2+=d*d; })); const r=rs/n, sd=Math.sqrt(Math.max(0,r2/n-r*r));
+    if(r<5||r>70||sd/r>0.3) return;
+    // anello chiuso? ogni nodo deve avere un pezzo che entra e uno che esce
+    const deg=new Map(); g.forEach(k=>{ const e=R.E[k]; deg.set(e[0],(deg.get(e[0])||0)+1); deg.set(e[1],(deg.get(e[1])||0)+1); });
+    for(const v of deg.values()) if(v%2) return;
+    g.forEach(k=>{ const e=R.E[k], q=ptsOf(e); let A=0; for(let i=0;i<q.length;i++){ const j=(i+1)%q.length; A+=q[i][0]*q[j][1]-q[j][0]*q[i][1]; } if(A<-4){ const t=e[0]; e[0]=e[1]; e[1]=t; } });
+    R._rings.push({cx,cy,r,k:g[0]});
+    const nodes=new Set(); g.forEach(k=>{ nodes.add(R.E[k][0]); nodes.add(R.E[k][1]); });
+    nodes.forEach(v=>{ const a=Math.atan2(NY[v]-cy,NX[v]-cx); NX[v]=cx+Math.cos(a)*r; NY[v]=cy+Math.sin(a)*r; });
+    g.forEach(k=>{ const e=R.E[k], ta=Math.atan2(NY[e[0]]-cy,NX[e[0]]-cx), tb=Math.atan2(NY[e[1]]-cy,NX[e[1]]-cx);
+      let sw=tb-ta; while(sw<=0.02) sw+=2*PI; if(e[0]===e[1]) sw=2*PI;
+      const m=Math.max(2,Math.ceil(sw*r/2.5)), mid=[]; for(let i=1;i<m;i++){ const t=ta+sw*i/m; mid.push(Math.round((cx+Math.cos(t)*r)*10),Math.round((cy+Math.sin(t)*r)*10)); }
+      e[5]=mid; });
+  });
+}
 const EN=R.E.length, EA=new Int32Array(EN), EB=new Int32Array(EN), ECLS=new Uint8Array(EN), EFL=new Uint8Array(EN), ENM=new Int32Array(EN);
 const EPT=new Array(EN), ECU=new Array(EN), ELEN=new Float32Array(EN), EBB=new Float32Array(EN*4);
 const OUT=[], INC=[]; for(let i=0;i<NN;i++){ OUT.push([]); INC.push([]); }
@@ -473,7 +498,7 @@ R.E.forEach((e,k)=>{
   EA[k]=a; EB[k]=b; ECLS[k]=e[2]; EFL[k]=e[3]; ENM[k]=e[4];
   // curve arrotondate: smussa gli spigoli della via (Chaikin, 2 passate), gli incroci restano dove sono
   let q=[NX[a],NY[a]]; for(let i=0;i<mid.length;i++) q.push(mid[i]/10); q.push(NX[b],NY[b]);
-  for(let it=0;it<2&&q.length>4;it++){ const o=[q[0],q[1]]; const m=q.length>>1;
+  for(let it=0;it<3&&q.length>4;it++){ const o=[q[0],q[1]]; const m=q.length>>1;
     for(let i=0;i<m-1;i++){ const x0=q[2*i],y0=q[2*i+1],x1=q[2*i+2],y1=q[2*i+3]; if(Math.hypot(x1-x0,y1-y0)<0.6) continue;
       if(i>0) o.push(.75*x0+.25*x1,.75*y0+.25*y1); if(i<m-2) o.push(.25*x0+.75*x1,.25*y0+.75*y1); }
     o.push(q[q.length-2],q[q.length-1]); q=o; }
@@ -488,7 +513,7 @@ R.E.forEach((e,k)=>{
 const WID=[19,13,12,10.5,9,7];              // larghezza della carreggiata per classe (Mat 27/12: strade più grandi, prima 15/9,5/8,5/7,5/6,5/5)
 const SPD=[30,25,21,18,14,10];               // velocità di crociera dell'ambulanza (m/s)
 const ONEW=k=>(EFL[k]&3)===1;                // senso unico (carreggiata separata), non rotonda
-const EW=k=>WID[ECLS[k]]*(ONEW(k)?0.62:1);    // larghezza disegnata e guidabile
+const EW=k=>WID[ECLS[k]]*(ONEW(k)?0.62:(EFL[k]&2)?0.72:1);    // larghezza disegnata e guidabile
 const deFrom=de=>de&1?EB[de>>1]:EA[de>>1], deTo=de=>de&1?EA[de>>1]:EB[de>>1], deLen=de=>ELEN[de>>1];
 const twoWay=k=>!(EFL[k]&1);
 function at(de,s,o){   // punto e direzione a s metri dall'inizio del tratto orientato
@@ -627,16 +652,44 @@ const texKind=c=>c===0?0:c<=3?1:2;
     geo.setIndex(idx[g]); geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,roadMats[g]); m.frustumCulled=false; scene.add(m);
   }
-  // piazzole d'asfalto negli incroci (coprono le righe che si incrociano)
-  const dp=[], di=[];
+  // incroci (Mat 27/12 "smussa gli angoli"): un pezzo d'asfalto che unisce i bordi delle strade con curve raccordate,
+  // non più un disco; copre anche le righe dentro l'incrocio come nella realtà
+  const dp=[], du=[], di=[], o={};
   for(let v=0;v<NN;v++){
-    const deg=OUT[v].length+INC[v].length; if(deg<3) continue;
-    let w=0; for(const de of OUT[v]) w=Math.max(w,EW(de>>1)); for(const de of INC[v]) w=Math.max(w,EW(de>>1));
-    const r=w*0.52, b=dp.length/3; dp.push(NX[v],0.07,-NY[v]);
-    for(let i=0;i<=14;i++){ const a=i/14*2*PI; dp.push(NX[v]+Math.cos(a)*r,0.07,-NY[v]+Math.sin(a)*r); if(i) di.push(b,b+i+1,b+i); }
+    const arms=[], seen=new Set();
+    for(const de of OUT[v]) if(!seen.has(de>>1)){ seen.add(de>>1); arms.push(de); }
+    for(const de of INC[v]) if(!seen.has(de>>1)){ seen.add(de>>1); arms.push(de^1); }
+    if(arms.length<2||arms.some(de=>EFL[de>>1]&2)) continue;   // le rotonde hanno la loro corona d'asfalto
+    if(arms.length===2){ at(arms[0],Math.min(3,deLen(arms[0])/2),o); const a0=Math.atan2(o.hy,o.hx); at(arms[1],Math.min(3,deLen(arms[1])/2),o); const a1=Math.atan2(o.hy,o.hx);
+      let dA=Math.abs(a0-a1); if(dA>PI) dA=2*PI-dA; if(dA>PI*0.86) continue; }   // quasi dritto: non serve
+    let hwM=0; for(const de of arms) hwM=Math.max(hwM,EW(de>>1)/2);
+    const A=arms.map(de=>{ const hw=EW(de>>1)/2, r=Math.min(hwM*1.15+1.2,deLen(de)*0.45); at(de,r,o);
+      return {hw, x:o.x, y:o.y, hx:o.hx, hy:o.hy, ang:Math.atan2(o.y-NY[v],o.x-NX[v])}; });
+    A.sort((a,b)=>a.ang-b.ang);
+    const poly=[];
+    for(let i=0;i<A.length;i++){ const a=A[i], b=A[(i+1)%A.length];
+      const Lx=a.x-a.hy*a.hw, Ly=a.y+a.hx*a.hw, Rx=a.x+a.hy*a.hw, Ry=a.y-a.hx*a.hw;   // bordo sinistro e destro guardando fuori dall'incrocio
+      poly.push(Rx,Ry,Lx,Ly);
+      const bRx=b.x+b.hy*b.hw, bRy=b.y-b.hx*b.hw;
+      // angolo tra il bordo sinistro di questa strada e il bordo destro della prossima: punto d'incontro dei due bordi
+      const dx1=-a.hx, dy1=-a.hy, dx2=-b.hx, dy2=-b.hy, den=dx1*dy2-dy1*dx2;
+      let ok=false, Cx=0, Cy=0;
+      if(Math.abs(den)>0.05){ const t=((bRx-Lx)*dy2-(bRy-Ly)*dx2)/den, u=((bRx-Lx)*dy1-(bRy-Ly)*dx1)/den; if(t>0&&u>0&&t<hwM*4&&u<hwM*4){ ok=true; Cx=Lx+dx1*t; Cy=Ly+dy1*t; } }
+      if(ok) for(let s2=1;s2<6;s2++){ const t=s2/6, w0=(1-t)*(1-t), w1=2*t*(1-t), w2=t*t; poly.push(w0*Lx+w1*Cx+w2*bRx, w0*Ly+w1*Cy+w2*bRy); }
+    }
+    const base=dp.length/3, m=poly.length>>1; dp.push(NX[v],0.075,-NY[v]); du.push(NX[v]/6,NY[v]/6);
+    for(let i=0;i<m;i++){ dp.push(poly[2*i],0.075,-poly[2*i+1]); du.push(poly[2*i]/6,poly[2*i+1]/6); }
+    for(let i=0;i<m;i++) di.push(base,base+1+((i+1)%m),base+1+i);
   }
-  const dg=new THREE.BufferGeometry(); dg.setAttribute('position',new THREE.Float32BufferAttribute(dp,3)); dg.setIndex(di); dg.computeVertexNormals();
-  const dm=new THREE.Mesh(dg,lam(0x2c2e35)); dm.frustumCulled=false; scene.add(dm);
+  // corona d'asfalto di ogni rotonda: copre gli imbocchi
+  for(const rg of (R._rings||[])){ const hw=WID[ECLS[rg.k]]*0.72/2, r0=Math.max(0.5,rg.r-hw), r1=rg.r+hw+0.6, n=48, base=dp.length/3;
+    for(let i=0;i<n;i++){ const a=i/n*2*PI, c=Math.cos(a), sn=Math.sin(a);
+      for(const rr of [r0,r1]){ const x=rg.cx+c*rr, y=rg.cy+sn*rr; dp.push(x,0.075,-y); du.push(x/6,y/6); } }
+    for(let i=0;i<n;i++){ const a=base+2*i, b=base+2*((i+1)%n); di.push(a,a+1,b, b,a+1,b+1); } }
+  const dg=new THREE.BufferGeometry(); dg.setAttribute('position',new THREE.Float32BufferAttribute(dp,3)); dg.setAttribute('uv',new THREE.Float32BufferAttribute(du,2)); dg.setIndex(di); dg.computeVertexNormals();
+  const jt=ctex(cv(256,256,(x,w,h)=>asphalt(x,w,h))); jt.wrapS=jt.wrapT=THREE.RepeatWrapping; jt.anisotropy=maxAniso;
+  roadRedraw.push(()=>{ asphalt(jt.image.getContext('2d'),256,256); jt.needsUpdate=true; });
+  const dm=new THREE.Mesh(dg,new THREE.MeshLambertMaterial({map:jt,side:THREE.DoubleSide})); dm.frustumCulled=false; scene.add(dm);
 }
 
 const dummy=new THREE.Object3D();
@@ -655,7 +708,7 @@ function instanced(geo,mat,list){
   grp.forEach(ks=>{
     let sx=0, sy=0, n=0; ks.forEach(k=>{ const p=EPT[k]; for(let i=0;i<p.length;i+=2){ sx+=p[i]; sy+=p[i+1]; n++; } });
     const cx=sx/n, cy=sy/n; let rr=0; ks.forEach(k=>{ const p=EPT[k]; for(let i=0;i<p.length;i+=2) rr+=Math.hypot(p[i]-cx,p[i+1]-cy); }); rr/=n;
-    const r=rr-WID[ECLS[ks[0]]]/2-0.2; if(r<1.2) return;
+    const r=rr-EW(ks[0])/2-0.2; if(r<1.2) return;
     isl.push({x:cx,z:-cy,s:r}); curb.push({x:cx,z:-cy,s:r+0.35});
   });
   const ig=new THREE.CylinderGeometry(1,1,0.35,28); ig.translate(0,0.18,0);
@@ -2491,7 +2544,7 @@ return {
   enter(){ running=true; garLoad(); resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ raceLeave(); raceStopListen(); netStop(); running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
+  _t:{EA,EB,OUT,INC,VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }
