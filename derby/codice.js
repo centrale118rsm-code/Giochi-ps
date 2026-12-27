@@ -129,6 +129,12 @@ const CSS = `
 #cr .cr-liv{display:flex;gap:8px;flex-wrap:wrap}
 #cr .cr-liv button{pointer-events:auto;font:inherit;font-weight:800;font-size:14px;padding:8px 12px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:var(--ink)}
 #cr .cr-liv button.on{border-color:#ffd54a;box-shadow:0 0 10px rgba(255,213,74,.6)} #cr .cr-liv button:disabled{opacity:.35}
+#cr .cr-racetag{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:3;padding:7px 14px;border-radius:999px;background:rgba(10,12,20,.82);border:1px solid rgba(255,47,60,.55);font-weight:800;font-size:13px;letter-spacing:.1em;color:#ffd0d4;pointer-events:none;white-space:nowrap}
+#cr .cr-racetag.me{border-color:#ffd54a;color:#ffd54a;background:rgba(60,40,0,.85)}
+#cr .cr-racebtn{border-color:rgba(255,47,60,.6);color:#ffb3b9}
+#cr .cr-racelist{display:flex;flex-direction:column;gap:6px;min-height:40px}
+#cr .cr-racelist div{display:flex;justify-content:space-between;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-weight:800;letter-spacing:.06em}
+#cr .cr-racelist small{color:var(--dim);font-weight:700}
 #cr .cr-online{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 120px);font-size:11px;font-weight:800;letter-spacing:.12em;color:#9fc2ff;text-shadow:0 1px 6px #000;pointer-events:none;max-width:45%;line-height:1.35}
 #cr .cr-pag div{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:700;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:6px}
 #cr .cr-pag small{display:block;font-size:12px;color:var(--dim);font-weight:600}
@@ -235,6 +241,7 @@ const HTML = `
     <div class="cr-row">
       <button class="cr-go" id="crStartBtn">PARTI</button>
       <button class="cr-ghost" id="crGarBtn">GARAGE</button>
+      <button class="cr-ghost cr-racebtn" id="crRaceBtn">⚔ SFIDA ONLINE</button>
       <button class="cr-ghost" id="crMute1" aria-pressed="false">AUDIO SÌ</button>
       <button class="cr-ghost" id="crExit1">ESCI</button>
     </div>
@@ -312,6 +319,29 @@ const HTML = `
   </div>
 </div>
 <div class="cr-online" id="crOnline" hidden></div>
+<div class="cr-racetag" id="crRaceTag" hidden></div>
+
+<div class="cr-ov" id="crRace" hidden>
+  <div class="cr-panel">
+    <span class="cr-eyebrow">SFIDA ONLINE · CODICE ROSSO</span>
+    <h2>Chi arriva prima?</h2>
+    <p class="cr-cnurse">Tutti partite dal Pronto Soccorso verso la stessa chiamata. Il primo che si ferma accanto al paziente lo carica; vince chi lo porta al Pronto Soccorso. Gli altri possono <b>rubargli il paziente speronandolo</b>.</p>
+    <div class="cr-racelist" id="crRaceList"></div>
+    <span class="cr-best" id="crRaceMsg"></span>
+    <div class="cr-row">
+      <button class="cr-go" id="crRaceGo">ENTRA</button>
+      <button class="cr-ghost" id="crRaceClose">INDIETRO</button>
+    </div>
+  </div>
+</div>
+<div class="cr-ov" id="crRaceEnd" hidden>
+  <div class="cr-panel">
+    <span class="cr-eyebrow">SFIDA FINITA</span>
+    <h2 id="crRaceWin">—</h2>
+    <p class="cr-cnurse" id="crRaceWinTxt"></p>
+    <div class="cr-row"><button class="cr-go" id="crRaceAgain">ALTRA SFIDA</button><button class="cr-ghost" id="crRaceOut">MENU</button></div>
+  </div>
+</div>
 
 <div class="cr-ov" id="crErr" hidden>
   <div class="cr-panel"><h2>Motore spento</h2><p style="font-size:18px;line-height:1.4"></p><div class="cr-row"><button class="cr-ghost" id="crExit3">ESCI</button></div></div>
@@ -423,7 +453,7 @@ R.E.forEach((e,k)=>{
   OUT[a].push(2*k); INC[b].push(2*k);
   if(!(e[3]&1)){ OUT[b].push(2*k+1); INC[a].push(2*k+1); }
 });
-const WID=[15,9.5,8.5,7.5,6.5,5];            // larghezza della carreggiata per classe
+const WID=[19,13,12,10.5,9,7];              // larghezza della carreggiata per classe (Mat 27/12: strade più grandi, prima 15/9,5/8,5/7,5/6,5/5)
 const SPD=[30,25,21,18,14,10];               // velocità di crociera dell'ambulanza (m/s)
 const ONEW=k=>(EFL[k]&3)===1;                // senso unico (carreggiata separata), non rotonda
 const EW=k=>WID[ECLS[k]]*(ONEW(k)?0.62:1);    // larghezza disegnata e guidabile
@@ -1262,17 +1292,18 @@ function pickStreet(){
   }
   return last;
 }
-function newCall(){
-  const r=pickStreet(), st=r.st;
+function raceStreet(si){ const st=STREETS[si]; const seeds=[]; st.edges.forEach(k=>{ seeds.push([EA[k],0],[EB[k],0]); }); const D=dijkstra(seeds); return {st,D,d:D[deTo(P.de)]}; }
+function newCall(rc){
+  const r=rc?raceStreet(rc.si):pickStreet(), st=r.st;
   let lk=st.edges[0]; st.edges.forEach(k=>{ if(ELEN[k]>ELEN[lk]) lk=k; });
   at(2*lk,ELEN[lk]/2,T3);
   G.addr={v:st.v,l:st.l||st.c,c:st.c};
   G.phase='pick'; setTarget({edges:new Set(st.edges),D:r.D,x:T3.x,y:T3.y,kind:'pick'});
   const b=Math.ceil(r.d/AVG)+8; G.time+=b;
-  let sc=pick(SCENES); if(G.lastSc&&sc.id===G.lastSc&&SCENES.length>1) sc=SCENES[(SCENES.indexOf(sc)+1)%SCENES.length]; G.lastSc=sc.id; G.sc=sc;
+  let sc=pick(SCENES); if(G.lastSc&&sc.id===G.lastSc&&SCENES.length>1) sc=SCENES[(SCENES.indexOf(sc)+1)%SCENES.length]; if(rc) sc=SCENES.find(x=>x.id===rc.sc)||sc; G.lastSc=sc.id; G.sc=sc;
   { const hw=EW(lk)/2+1.7; buildScene(sc,T3.x+T3.hy*hw,T3.y-T3.hx*hw,T3.hx,T3.hy); G.tgt.x=T3.x+T3.hy*(hw-2.5); G.tgt.y=T3.y-T3.hx*(hw-2.5); beacon.g.position.set(G.tgt.x,0,-G.tgt.y); }
   G.ms={t0:G.t,budget:b,hits:P.damage,off:0,wrong:G.wrong,contro:0};
-  radio(sc.call+' (+'+b+' s)');
+  if(rc){ G.time=999; radio('SFIDA: '+sc.call); } else radio(sc.call+' (+'+b+' s)');
 }
 // fermo accanto al paziente: si carica (2 s), lui dice la sua battuta
 function startLoad(){
@@ -1287,11 +1318,20 @@ function stepLoad(dt){
     if(G.holdT>1.7) pg.visible=false; }
   if(G.holdT>=2.2){ $('crLoad').hidden=true; G.hold=false; arrive(); setTimeout(()=>$('crSay').hidden=true,2600); }
 }
-function arrive(){
+function arrive(fromRace){
+  if(RACE.run&&!fromRace){
+    const me=myKeyCR(), d=RACE.d||{};
+    if(G.phase==='pick'){ G.phase='claim';   // in attesa: non ricarica di nuovo
+      raceClaim(x=>x.id===RACE.id&&!x.holder&&!x.win,{holder:me,hAt:Date.now(),hN:1}).then(ok=>{ if(ok) return; const h=RACE.d&&RACE.d.holder;
+        if(h&&h!==me){ toast('TROPPO TARDI: L\'HA GIÀ PRESO '+raceName(h),'red'); if(G.phase==='claim'){ G.phase='chase'; setTarget(null); clearScene(); } } else if(G.phase==='claim') G.phase='pick'; }); return; }
+    if(G.phase==='hosp'){ if(d.holder===me) raceClaim(x=>x.id===RACE.id&&x.holder===me&&!x.win,{win:me,winN:meInfo().k||meInfo().n,st:'end',hb:Date.now()}); return; }
+    return;
+  }
   if(G.phase==='pick'){
     G.pickups++; G.score+=250; toast('PAZIENTE A BORDO','red'); toast('+250','amber'); blip(523,659,.15,'triangle',.18);
     setTimeout(()=>{ if(G.phase!=='pick') clearScene(); },3000);
     G.phase='hosp'; setTarget({edges:HOSP.edges,D:HOSP.D,x:psNurse.x,y:psNurse.y,kind:'hosp'});
+    if(RACE.run) return;
     const b=Math.ceil((deLen(P.de)-P.s+HOSP.D[deTo(P.de)])/AVG)+14; G.time+=b; if(G.ms) G.ms.budget2=b;
     setTimeout(()=>{ if(G.state==='play') radio(pick(['Caricato: al Pronto Soccorso!','Ora all\'Ospedale di Stato.','Carico fatto: torna a Cailungo!'])+' (+'+b+' s)'); },700);
   } else if(G.phase==='hosp'){
@@ -1460,8 +1500,8 @@ function netStop(){ try{ if(NET.unsub) NET.unsub(); }catch(e){} NET.unsub=null; 
 function netStep(dt){
   if(!NET.on) return;
   const now=performance.now();
-  if(NET.ref&&G.state==='play'&&now-NET.lastW>2500){
-    const moved=!NET.lastSent||Math.hypot(P.x-NET.lastSent.x,P.y-NET.lastSent.y)>2||now-NET.lastW>15000;
+  if(NET.ref&&G.state==='play'&&now-NET.lastW>(RACE.run?400:2500)){
+    const moved=RACE.run||!NET.lastSent||Math.hypot(P.x-NET.lastSent.x,P.y-NET.lastSent.y)>2||now-NET.lastW>15000;
     if(moved){ NET.lastW=now; NET.lastSent={x:P.x,y:P.y};
       let k='', n=''; try{ n=ME?ME.n:''; k=nickOf(n); }catch(e){}
       NET.ref.doc(myKeyCR()).set({n,k,t:(typeof ME!=='undefined'&&ME&&ME.t)||'',x:+P.x.toFixed(1),y:+P.y.toFixed(1),h:+P.h.toFixed(3),v:+P.speed.toFixed(1),yr:+((P.speed*Math.tan(P.steer||0)/WB)||0).toFixed(3),s:G.sirenOn?1:0,lv:GAR?GAR.lv:null,liv:GAR?GAR.liv:'std',at:Date.now()}).catch(()=>{}); }
@@ -1472,13 +1512,135 @@ function netStep(dt){
     if(!d.at||age>12){ o.g.visible=false; continue; }
     n++; names.push(String(d.k||d.n||'').toUpperCase());
     // stima: dove dovrebbe essere adesso, poi ci arriva morbido
-    const t=Math.min(age,4), hh=d.h+d.yr*t, ex=d.x+(Math.abs(d.yr)>1e-3?(Math.sin(hh)-Math.sin(d.h))*d.v/d.yr:Math.cos(d.h)*d.v*t), ey=d.y+(Math.abs(d.yr)>1e-3?(Math.cos(d.h)-Math.cos(hh))*d.v/d.yr:Math.sin(d.h)*d.v*t);
-    const k=Math.min(1,dt*2.5); o.x+=(ex-o.x)*k; o.y+=(ey-o.y)*k; o.h+=angWrap(hh-o.h)*k;
+    const t=Math.min(age,RACE.run?1.5:4), hh=d.h+d.yr*t, ex=d.x+(Math.abs(d.yr)>1e-3?(Math.sin(hh)-Math.sin(d.h))*d.v/d.yr:Math.cos(d.h)*d.v*t), ey=d.y+(Math.abs(d.yr)>1e-3?(Math.cos(d.h)-Math.cos(hh))*d.v/d.yr:Math.sin(d.h)*d.v*t);
+    const k=Math.min(1,dt*(RACE.run?6:2.5)); o.x+=(ex-o.x)*k; o.y+=(ey-o.y)*k; o.h+=angWrap(hh-o.h)*k;
     o.g.visible=true; o.g.position.set(o.x,0,-o.y); o.g.rotation.set(0,Math.atan2(-Math.cos(o.h),Math.sin(o.h)),0);
   }
   const txt=n?'ONLINE CON TE: '+names.slice(0,5).join(', ')+(n>5?' e altri '+(n-5):''):'';
   if(txt!==NET.txt){ NET.txt=txt; $('crOnline').textContent=txt; $('crOnline').hidden=!txt; }
 }
+
+// ══ SFIDA ONLINE (Mat 27/12): stessa chiamata per tutti, il primo carica il paziente, vince chi lo porta al PS;
+// gli altri gli rubano il paziente speronandolo. Doc derby118/cr_race (con ?doc → zz_<doc>_cr_race):
+// {id, st:'lobby'|'run'|'end', host, hb, p:{chi:{n,k,t,at}}, call:{si,sc}, holder, hAt, hN, win, winN}
+const RACE={ref:null,unsub:null,d:null,run:false,id:null,stealT:0,lastHolder:null,hbT:0};
+const raceDocId=()=>{ try{ return DOC_ID==='sfida'?'cr_race':DOC_ID+'_cr_race'; }catch(e){ return 'cr_race'; } };
+const RACE_STALE=180000;
+function raceAlive(d){ return d&&(d.st==='lobby'||d.st==='run')&&Date.now()-(d.hb||0)<RACE_STALE; }
+function racePlayers(d){ const p=(d&&d.p)||{}; return Object.keys(p).filter(k=>p[k]&&Date.now()-(p[k].at||0)<RACE_STALE); }
+function raceName(key){ const d=RACE.d, q=d&&d.p&&d.p[key]; return String((q&&(q.k||q.n))||key).replace(/^[AI]_/,'').replace(/_/g,' ').toUpperCase(); }
+async function raceRef(){ if(RACE.ref) return RACE.ref; const app=await fb(); RACE.db=app.firestore(); RACE.ref=RACE.db.collection('derby118').doc(raceDocId()); return RACE.ref; }
+async function raceWrite(obj){ try{ await (await raceRef()).set(obj,{merge:true}); }catch(e){ console.warn('sfida',e); } }
+// scrittura "chi prima arriva": con Firebase vero è una transazione, così due giocatori non vincono insieme
+async function raceClaim(ok,obj){
+  const ref=await raceRef();
+  try{ if(RACE.db&&RACE.db.runTransaction) return await RACE.db.runTransaction(async tr=>{ const sn=await tr.get(ref), d=sn.exists?sn.data():{}; if(!ok(d)) return false; tr.set(ref,obj,{merge:true}); return true; }); }catch(e){ console.warn('sfida',e); return false; }
+  if(!ok(RACE.d||{})) return false; await ref.set(obj,{merge:true}); return true;
+}
+async function raceListen(){
+  if(RACE.unsub) return; const ref=await raceRef();
+  RACE.unsub=ref.onSnapshot(sn=>{ const d=sn&&sn.exists===false?null:(sn.data?sn.data():null); raceOn(d); },()=>{});
+  try{ const sn=await ref.get(); if(sn.exists) raceOn(sn.data()); else raceOn(null); }catch(e){}
+}
+function raceStopListen(){ try{ if(RACE.unsub) RACE.unsub(); }catch(e){} RACE.unsub=null; }
+function raceOpen(){ $('crMenu').hidden=true; $('crRace').hidden=false; raceListen(); raceRender(); }
+function raceClose(){ $('crRace').hidden=true; $('crMenu').hidden=false; if(!RACE.run) raceStopListen(); }
+function raceRender(){
+  const d=RACE.d, me=myKeyCR(), alive=raceAlive(d), pl=alive?racePlayers(d):[], inIt=pl.includes(me);
+  $('crRaceList').innerHTML=pl.length?pl.map(k=>'<div><span>'+esc(raceName(k))+(k===d.host?' ★':'')+'</span><small>'+(k===me?'TU':'PRONTO')+'</small></div>').join(''):'<div><small>Nessuno in attesa: crea tu la sfida.</small></div>';
+  const b=$('crRaceGo'); let msg='';
+  if(!alive){ b.textContent='CREA LA SFIDA'; b.disabled=false; msg='Gli altri la vedono qui e possono entrare.'; }
+  else if(d.st==='run'){ b.textContent=inIt?'IN CORSO…':'IN CORSO: ASPETTA'; b.disabled=true; msg='C\'è una sfida in corso: aspetta che finisca.'; }
+  else if(!inIt){ b.textContent='ENTRA'; b.disabled=false; msg='Sfida aperta da '+raceName(d.host)+'.'; }
+  else if(d.host===me){ b.textContent=pl.length>=2?'VIA!':'ASPETTO ALTRI…'; b.disabled=pl.length<2; msg=pl.length<2?'Serve almeno un altro giocatore.':'Quando siete pronti premi VIA!'; }
+  else { b.textContent='ASPETTO IL VIA'; b.disabled=true; msg=raceName(d.host)+' darà il via.'; }
+  $('crRaceMsg').textContent=msg;
+}
+function meInfo(){ let n='', k=''; try{ n=ME?ME.n:''; k=nickOf(n); }catch(e){} return {n,k,t:(typeof ME!=='undefined'&&ME&&ME.t)||'',at:Date.now()}; }
+async function raceGo(){
+  const d=RACE.d, me=myKeyCR(); audioInit();
+  if(!raceAlive(d)){ RACE.id='r'+Date.now().toString(36); await (await raceRef()).set({id:RACE.id,st:'lobby',host:me,hb:Date.now(),p:{[me]:meInfo()},call:null,holder:null,hAt:0,hN:0,win:null,winN:'',t0:0}); return; }
+  if(d.st!=='lobby') return;
+  const pl=racePlayers(d);
+  if(!pl.includes(me)){ await raceWrite({p:{[me]:meInfo()}}); return; }
+  if(d.host===me&&pl.length>=2){
+    const r=pickStreet(); const si=STREETS.indexOf(r.st), sc=pick(SCENES).id;
+    await raceWrite({st:'run',hb:Date.now(),call:{si,sc},holder:null,hAt:0,hN:0,win:null,winN:'',t0:Date.now()+3500});
+  }
+}
+function raceOn(d){
+  RACE.d=d; const me=myKeyCR();
+  if(!$('crRace').hidden) raceRender();
+  if(!d) return;
+  const inIt=d.p&&d.p[me];
+  if(d.st==='run'&&inIt&&!RACE.run&&RACE.started!==d.id+':'+d.t0) raceStart(d);
+  if(!RACE.run) return;
+  if(d.id!==RACE.id) return;
+  // chi ha il paziente
+  if(d.holder!==RACE.lastHolder){ const prev=RACE.lastHolder; RACE.lastHolder=d.holder; raceHolderChanged(prev,d.holder); }
+  if(d.win&&!RACE.ended){ RACE.ended=true; raceEnd(d); }
+}
+function raceStart(d){
+  RACE.started=d.id+':'+d.t0; RACE.id=d.id; RACE.run=true; RACE.ended=false; RACE.lastHolder=null; RACE.stealT=0;
+  $('crRace').hidden=true; $('crRaceEnd').hidden=true;
+  startGame(false,{si:d.call.si,sc:d.call.sc});
+  G.hold='race'; G.raceT0=d.t0;
+  toast('SFIDA! PRONTI…','red');
+}
+function raceTick(dt){
+  if(!RACE.run) return;
+  const d=RACE.d, me=myKeyCR(), now=Date.now();
+  if(G.hold==='race'){ const left=(G.raceT0-now)/1000; const n=Math.ceil(left);
+    if(n!==RACE.cnt&&n>0&&n<=3){ RACE.cnt=n; toast(String(n),'amber'); blip(660,660,.12,'square',.1); }
+    if(left<=0){ G.hold=false; RACE.cnt=0; toast('VIA!','red'); blip(990,1320,.3,'square',.14); } }
+  // battito: il mio "ci sono" ogni 20 s, l'host tiene viva la sfida
+  if(now-RACE.hbT>20000){ RACE.hbT=now; const o={p:{[me]:meInfo()}}; if(d&&d.host===me) o.hb=now; raceWrite(o); }
+  // speronata: sbatti contro chi ha il paziente e glielo rubi
+  if(d&&d.holder&&d.holder!==me&&!d.win&&G.state==='play'&&!G.hold){
+    const o=NET.others[d.holder];
+    if(o&&o.g.visible&&Math.hypot(o.x-P.x,o.y-P.y)<5.2&&Math.abs(P.speed)>2&&now-RACE.stealT>2500&&now-(d.hAt||0)>4000){
+      RACE.stealT=now; const hv=d.holder, hn=d.hN||0;
+      G.shake=1; noiseHit(.5,900,.55); blip(160,60,.3,'square',.2); flashHit(); crashVoice(); P.speed*=0.6;
+      raceClaim(x=>x.id===RACE.id&&x.holder===hv&&(x.hN||0)===hn&&!x.win,{holder:me,hAt:Date.now(),hN:hn+1});
+    }
+  }
+  const tag=$('crRaceTag'); if(G.hold==='end'){ tag.hidden=true; return; } let txt='', mine=false;
+  if(G.hold==='race') txt='SFIDA · PRONTI…';
+  else if(d&&d.holder===me){ txt='🚑 HAI TU IL PAZIENTE · AL PRONTO SOCCORSO!'; mine=true; }
+  else if(d&&d.holder) txt='🚑 CE L\'HA '+raceName(d.holder)+' · SPERONALO!';
+  else txt='SFIDA · PRIMO AL PAZIENTE';
+  if(txt!==RACE.tag){ RACE.tag=txt; tag.textContent=txt; tag.classList.toggle('me',mine); }
+  tag.hidden=false;
+}
+function raceHolderChanged(prev,now){
+  const me=myKeyCR();
+  for(const id in NET.others){ const o=NET.others[id], d=o.d||{}; ghostLabel(o,(id===now?'🚑 ':'')+String(d.k||d.n||id).toUpperCase(),id===now?'#ff5a64':(d.t==='I'?'#ff9aa1':'#9fc2ff')); }
+  if(now===me){
+    if(G.phase!=='hosp'){ clearScene(); G.phase='pick'; arrive(true); }
+    if(prev&&prev!==me){ toast('HAI RUBATO IL PAZIENTE!','amber'); radio('Paziente rubato a '+raceName(prev)+'! Corri al Pronto Soccorso.'); }
+  } else if(now){
+    if(G.phase==='hosp'||G.phase==='pick'||G.phase==='claim'){ if(G.phase==='hosp'){ toast('TI HANNO RUBATO IL PAZIENTE!','red'); radio(raceName(now)+' ti ha speronato e ha preso il paziente!'); }
+      else { clearScene(); radio(raceName(now)+' ha caricato il paziente: inseguilo e speronalo!'); }
+      G.phase='chase'; setTarget(null); }
+  }
+}
+function raceEnd(d){
+  const me=myKeyCR(), won=d.win===me;
+  G.hold='end'; P.speed=0; $('crRaceTag').hidden=true;
+  $('crRaceWin').textContent=won?'HAI VINTO!':'Vince '+raceName(d.win);
+  $('crRaceWinTxt').textContent=won?'Paziente consegnato per primo al Pronto Soccorso.':raceName(d.win)+' ha portato il paziente al Pronto Soccorso.';
+  if(won){ blip(523,523,.15,'triangle',.18); blip(784,784,.3,'triangle',.18,.15); blip(1046,1046,.4,'triangle',.18,.35); } else blip(400,200,.5,'sawtooth',.12);
+  setTimeout(()=>{ $('crUi').hidden=true; $('crRaceEnd').hidden=false; },1200);
+}
+function raceLeave(){
+  if(RACE.run){ const me=myKeyCR(), d=RACE.d; if(d&&d.id===RACE.id){ const o={p:{[me]:{at:0}}}; if(d.host===me&&!d.win) o.st='end'; raceWrite(o); } }
+  RACE.run=false; RACE.tag=''; $('crRaceTag').hidden=true; $('crRaceEnd').hidden=true;
+}
+$('crRaceBtn').addEventListener('click',raceOpen);
+$('crRaceClose').addEventListener('click',raceClose);
+$('crRaceGo').addEventListener('click',()=>{ $('crRaceGo').disabled=true; raceGo().finally(()=>raceRender()); });
+$('crRaceAgain').addEventListener('click',async()=>{ const d=RACE.d; raceLeave(); G.state='menu'; toMenu(); if(d&&d.host===myKeyCR()) await raceWrite({st:'end'}); raceOpen(); });
+$('crRaceOut').addEventListener('click',()=>{ raceLeave(); raceStopListen(); G.state='menu'; toMenu(); });
 
 // ── traffico sulle strade vere ──
 function carPose(c){ at(c.de,c.s,T4); c.x=T4.x+T4.hy*c.off; c.y=T4.y-T4.hx*c.off; const a=c.skew||0, ca=Math.cos(a), sa=Math.sin(a); c.hx=T4.hx*ca-T4.hy*sa; c.hy=T4.hx*sa+T4.hy*ca; }
@@ -1534,7 +1696,7 @@ function hit(c){
   if(c.parked){   // contro il carro attrezzi: si sbatte e si riparte, lui resta lì
     P.damage++; P.inv=1.6; G.shake=1.3; G.combo=1; G.comboT=0; P.speed*=0.25;
     emit((c.x+P.x)/2,1.0,-(c.y+P.y)/2,30,1.4); noiseHit(.6,700,.6); blip(140,50,.35,'square',.22); flashHit(); crashVoice();
-    if(P.damage>=3){ endGame('wreck'); setTimeout(()=>radio('Falco 31, ironia della sorte: vi viene a prendere proprio Menicucci…'),300); }
+    if(P.damage>=3&&RACE.run) P.damage=2; else if(P.damage>=3){ endGame('wreck'); setTimeout(()=>radio('Falco 31, ironia della sorte: vi viene a prendere proprio Menicucci…'),300); }
     else { toast('CONTRO IL CARRO ATTREZZI!','red'); radio(pick(['Menicucci ti saluta! Occhio al mezzo!','Ma non l\'hai visto il carro attrezzi?!'])); }
     return;
   }
@@ -1546,7 +1708,7 @@ function hit(c){
   emit((c.x+P.x)/2,0.9,-(c.y+P.y)/2,28,1.3);
   noiseHit(.5,900,.55); blip(160,60,.3,'square',.2);
   flashHit(); crashVoice();
-  if(P.damage>=3){ endGame('wreck'); setTimeout(()=>radio('Falco 31, mandiamo il carro attrezzi…'),300); }
+  if(P.damage>=3&&RACE.run) P.damage=2; else if(P.damage>=3){ endGame('wreck'); setTimeout(()=>radio('Falco 31, mandiamo il carro attrezzi…'),300); }
   else { toast(P.damage===2?'MEZZO DANNEGGIATO':'URTO!','red'); if(P.damage===2) radio('Ma come guidi?! Attento al mezzo!'); }
 }
 
@@ -1569,7 +1731,7 @@ function drawMap(){
   for(const pc of pieces){ if(!pc.on) continue; const dx=(pc.spot.x-P.x)*sc, dy=-(pc.spot.y-P.y)*sc; if(Math.hypot(dx,dy)>118) continue;
     x.fillStyle=pc.gold?'#ffd54a':'#7be09a'; x.beginPath(); x.arc(dx,dy,5.5,0,7); x.fill(); x.strokeStyle='#14161c'; x.lineWidth=2; x.stroke(); }
   for(const id in NET.others){ const o=NET.others[id]; if(!o.g.visible) continue; const dx=(o.x-P.x)*sc, dy=-(o.y-P.y)*sc; if(Math.hypot(dx,dy)>118) continue;
-    x.fillStyle='#4aa8ff'; x.beginPath(); x.arc(dx,dy,6,0,7); x.fill(); x.strokeStyle='#fff'; x.lineWidth=2; x.stroke(); }
+    const hv=RACE.run&&RACE.d&&RACE.d.holder===id; x.fillStyle=hv?'#ff2f3c':'#4aa8ff'; x.beginPath(); x.arc(dx,dy,hv?8:6,0,7); x.fill(); x.strokeStyle='#fff'; x.lineWidth=2; x.stroke(); }
   const T=G.tgt;
   if(T){
     const col=T.kind==='hosp'?'#3d8bff':'#ff2f3c';
@@ -1594,7 +1756,7 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function remToTarget(){ const T=G.tgt; if(!T) return 0; if(T.edges.has(P.de>>1)) return Math.max(0,Math.hypot(T.x-P.x,T.y-P.y)); return deLen(P.de)-P.s+T.D[deTo(P.de)]; }
 function arrowOf(p){ return p.u?'↩':p.ang>1.1?'←':p.ang>.35?'↖':p.ang<-1.1?'→':p.ang<-.35?'↗':'↑'; }
 function updateHud(){
-  const tt=Math.max(0,G.time).toFixed(1); if(tt!==hud.time){ hud.time=tt; $('crTime').textContent=tt; }
+  const tt=RACE.run?Math.max(0,(Date.now()-(G.raceT0||Date.now()))/1000).toFixed(1):Math.max(0,G.time).toFixed(1); if(tt!==hud.time){ hud.time=tt; $('crTime').textContent=tt; }
   const low=G.time<10; if(low!==hud.low){ hud.low=low; $('crClock').classList.toggle('low',low); }
   const sc=String(Math.floor(G.score)); if(sc!==hud.score){ hud.score=sc; $('crScore').textContent=sc; }
   const k=String(Math.round(Math.abs(P.speed)*3.6)); if(k!==hud.kmh){ hud.kmh=k; $('crKmh').textContent=k; }
@@ -1605,7 +1767,7 @@ function updateHud(){
   const rkm=(rem/1000).toFixed(1).replace('.',','), nm=roadName(P.de>>1);
   const lost=P.road>3; const rt=G.phase+(G.addr&&G.addr.v)+rkm+nm+lost;
   if(rt!==hud.route){ hud.route=rt;
-    $('crRouteTxt').innerHTML=(G.phase==='pick'?'<b>'+rkm+' km</b> · 📍 <b>'+esc(G.addr.v)+'</b> · '+esc(G.addr.l)+(G.addr.l!==G.addr.c?' ('+esc(G.addr.c)+')':''):G.phase==='hosp'?'<b>'+rkm+' km</b> · 🏥 <b>Ospedale di Stato</b>':'Rientro… nuova chiamata in arrivo')+'<br><small>'+(lost?'fuori strada · torna sull\'asfalto':'sei in '+esc(nm||'strada senza nome'))+'</small>';
+    $('crRouteTxt').innerHTML=(G.phase==='pick'?'<b>'+rkm+' km</b> · 📍 <b>'+esc(G.addr.v)+'</b> · '+esc(G.addr.l)+(G.addr.l!==G.addr.c?' ('+esc(G.addr.c)+')':''):G.phase==='hosp'?'<b>'+rkm+' km</b> · 🏥 <b>Ospedale di Stato</b>':G.phase==='chase'?'⚔ <b>Insegui chi ha il paziente</b> (puntino rosso)':'Rientro… nuova chiamata in arrivo')+'<br><small>'+(lost?'fuori strada · torna sull\'asfalto':'sei in '+esc(nm||'strada senza nome'))+'</small>';
     $('crRouteBar').classList.toggle('pick',G.phase==='pick'); }
   const J=G.jn, toN=deLen(P.de)-P.s;
   const jOn=!!(J&&!J.dead&&J.prompted&&P.road<3&&toN<Math.max(110,P.speed*5)&&G.phase!=='wait');
@@ -1613,7 +1775,10 @@ function updateHud(){
   if(jk!==hud.junc){ hud.junc=jk; $('crJunc').classList.toggle('on',jOn);
     if(jOn){ $('crJuncT').textContent=(J.opts.some(p=>EFL[p.k]&2)?'ROTONDA':'INCROCIO')+' TRA '+Math.max(10,Math.ceil(toN/10)*10)+' m';
       $('crChips').innerHTML=J.opts.slice(0,4).map(p=>'<b>'+arrowOf(p)+' '+esc(p.cst||p.chip)+'</b>').join(''); } }
-  if(jOn&&G.gantryFor!==J){ G.gantryFor=J; const L=deLen(P.de); at(P.de,Math.max(Math.min(P.s+20,L),L-26),T3); gantry.place(T3.x,T3.y,T3.hx,T3.hy,EW(P.de>>1)); }
+  // Mat 27/12: il cartello ricompariva davanti a te. Ora sta fermo 26 m prima dell'incrocio (uno per incrocio)
+  // e, se sei già troppo vicino o la via è corta, non compare: restano le frecce in alto
+  if(jOn&&G.gantryFor!==P.de){ G.gantryFor=P.de; const L=deLen(P.de), sp=L-26;
+    if(sp>=P.s+15){ at(P.de,sp,T3); gantry.place(T3.x,T3.y,T3.hx,T3.hy,EW(P.de>>1)); } else gantry.g.visible=false; }
   if((G.mapT=(G.mapT+1)%2)===0) drawMap();
   $('crRouteFill').style.width=(G.remMax?clamp(1-rem/G.remMax,0,1)*100:0).toFixed(1)+'%';
   if(P.damage!==hud.hp){ hud.hp=P.damage; [...$('crHp').children].forEach((el,i)=>el.classList.toggle('lost',i>=3-P.damage)); }
@@ -1632,7 +1797,7 @@ function reset(){
   cars.forEach(retire); gantry.g.visible=false; G.gantryFor=null;
   Object.assign(P,{speed:0,turbo:.5,turboOn:false,damage:0,inv:0,top:0});
   Object.assign(G,{t:0,dist:0,score:0,time:0,combo:1,comboT:0,nears:0,hospitals:0,pickups:0,right:0,wrong:0,phase:'wait',addr:null,tgt:null,remMax:0,sirenT:0,sirenCD:0,slow:1,overT:0,spawnCD:1.2,towT:rand(18,30),polT:rand(10,20),shake:0,reason:'',lastBeep:99,saved:false});
-  setTarget(null); placeStart(); setSiren(false); clearScene(); resetPieces(); G.hold=false; ['crLoad','crSay','crCons','crPag'].forEach(id=>$(id).hidden=true); clearTimeout(G.pagTm);
+  setTarget(null); placeStart(); setSiren(false); clearScene(); resetPieces(); G.hold=false; ['crLoad','crSay','crCons','crPag','crRaceTag'].forEach(id=>$(id).hidden=true); clearTimeout(G.pagTm);
   for(const k in input) input[k]=false;
   document.querySelectorAll('#cr .cr-pad.on').forEach(b=>b.classList.remove('on'));
 }
@@ -1713,7 +1878,9 @@ function drive(dt){
   }
   // attrito, aria, erba (le sospensioni aiutano sullo sterrato)
   a-=Math.sign(v)*(0.3+0.00045*v*v)*(input.gas||input.brake?0.5:1.2);
-  if(off){ a-=Math.sign(v)*(1.8-0.35*TUNE.sos+Math.abs(v)*(0.2-0.03*TUNE.sos)); if(Math.abs(v)>4&&Math.random()<dt*8) G.shake=Math.max(G.shake,0.18); }
+  if(off){ a-=Math.sign(v)*(1.8-0.35*TUNE.sos+Math.abs(v)*(0.2-0.03*TUNE.sos)); if(Math.abs(v)>4&&Math.random()<dt*8) G.shake=Math.max(G.shake,0.18);
+    // Mat 27/12: sull'erba il mezzo rallenta davvero: oltre ~30 km/h (+5 per livello sospensioni) frena forte
+    const om=8.5+1.4*TUNE.sos; if(Math.abs(v)>om) a-=Math.sign(v)*(Math.abs(v)-om)*2.2; }
   let nv=v+a*dt;
   if(!input.gas&&!input.brake&&v!==0&&Math.sign(nv)!==Math.sign(v)) nv=0;
   if(input.brake&&v>0&&nv<0) nv=0;
@@ -1726,7 +1893,7 @@ function drive(dt){
 function trafficMax(){ const h=new Date().getHours()+(window.CR_ORA!=null?0:0); const H=window.CR_ORA!=null?window.CR_ORA:h;
   return H<6?3:H<7?6:H<9.5?15:H<12?10:H<14.5?13:H<17?10:H<19.5?15:H<22?8:5; }
 let wakeLock=null;
-function startGame(again){
+function startGame(again,rc){
   // regole del Derby: spento / in turno; RIPARTI costa un gettone come gli altri giochi
   try { if(!gateOk()) return; } catch(e) {}
   if(again){ try { if(CRED>0){ CRED--; credTxt(); } else { toast('INSERISCI UN GETTONE','red'); try{ insertCoinHint(); }catch(e){} return; } } catch(e) {} }
@@ -1737,8 +1904,8 @@ function startGame(again){
   if(document.activeElement) document.activeElement.blur();
   try { fsOn(); } catch(e) {}
   toast('CODICE ROSSO','red');
-  { const r=Math.random(); setWeather(r<0.62?'sereno':r<0.82?'pioggia':'nebbia'); }
-  newCall();
+  { const r=Math.random(); setWeather(rc?'sereno':r<0.62?'sereno':r<0.82?'pioggia':'nebbia'); }
+  newCall(rc);
   blip(440,880,.25,'triangle',.15);
   try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(w=>wakeLock=w).catch(()=>{}); }catch(e){}
 }
@@ -1796,7 +1963,7 @@ function update(dtReal){
     P.top=Math.max(P.top,P.speed);
     if(!G.hold) G.time-=dt; G.score+=Math.max(0,P.speed)*dt*0.3;
     if(G.time<10&&G.time>0){ const sec=Math.ceil(G.time); if(sec!==G.lastBeep){ G.lastBeep=sec; blip(990,990,.08,'square',.08); } }
-    if(G.time<=0){ G.time=0; endGame('time'); }
+    if(RACE.run) G.time=999; else if(G.time<=0){ G.time=0; endGame('time'); }
     if(G.comboT>0){ G.comboT-=dt; if(G.comboT<=0) G.combo=1; }
     if(G.sirenT>0) G.sirenT-=dt; if(G.sirenCD>0) G.sirenCD=Math.max(0,G.sirenCD-dt);
     if(P.damage>=2&&Math.random()<dt*4) emit(P.x+rand(-.6,.6),1.3,-P.y,2,0.4);
@@ -1826,7 +1993,7 @@ function update(dtReal){
     } else if(dT<60&&G.t-(G.nearT||-9)>8){ G.nearT=G.t; toast(G.phase==='hosp'?'PRONTO SOCCORSO: FERMATI SOTTO LA PENSILINA':'IL PAZIENTE È LÌ: ACCOSTA E FERMATI','small'); }
   }
   if(G.hold==='load') stepLoad(dt);
-  stepPieces(dt); netStep(dtReal);
+  stepPieces(dt); netStep(dtReal); raceTick(dtReal);
   // statistiche della missione per la pagella
   if(playing&&G.ms&&!G.hold){ if(P.road>0.4) G.ms.off+=dt; if(P.contro&&Math.abs(P.speed)>3) G.ms.contro+=dt; }
   // il parente saluta, il paziente si lamenta
@@ -1985,9 +2152,9 @@ reset();
 
 return {
   enter(){ running=true; garLoad(); resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
-  leave(){ netStop(); running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
+  leave(){ raceLeave(); raceStopListen(); netStop(); running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
+  _t:{RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }
