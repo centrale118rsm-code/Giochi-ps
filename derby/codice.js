@@ -783,6 +783,33 @@ const roadClear=(()=>{ const C=40, G=new Map(), key=(i,j)=>i*100003+j;
   DN.pools=new THREE.MeshBasicMaterial({map:poolTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.45});
   scene.add(instanced(pg,DN.pools,pools));
 }
+
+// ── targhe con il nome della via (Mat 27/12): su un palo all'inizio di ogni via, agli incroci dove il nome cambia.
+// Sono migliaia: se ne disegnano solo le 16 più vicine (riciclate mentre guidi) ──
+const VIE=(()=>{ const out=[], seen=new Set(), o={};
+  for(let k=0;k<EN;k++){ if(ENM[k]<0) continue; const nm=R.names[ENM[k]];
+    for(const end of [0,1]){ const v=end?EB[k]:EA[k], deg=OUT[v].length+INC[v].length; if(deg<3) continue;
+      let other=false; for(const d of OUT[v].concat(INC[v])){ const kk=d>>1; if(kk!==k&&ENM[kk]!==ENM[k]) other=true; } if(!other) continue;
+      const key=v+'|'+ENM[k]; if(seen.has(key)) continue; seen.add(key);
+      const de=end?2*k+1:2*k, L=ELEN[k]; if(L<14) continue; at(de,Math.min(9,L*0.4),o); const hw=EW(k)/2+1.1;
+      const x=o.x+o.hy*hw, y=o.y-o.hx*hw; if(roadClear(x,y)<0.5) continue;
+      out.push({x,y,yaw:Math.atan2(-o.hx,o.hy),nm}); } }
+  return out; })();
+const vieSigns=(()=>{ const pool=[], poleG=new THREE.CylinderGeometry(.05,.05,3.2,6), plateG=new THREE.PlaneGeometry(2.8,0.7), back=lam(0x9a9ea6);
+  for(let i=0;i<16;i++){ const g=new THREE.Group(); const pole=new THREE.Mesh(poleG,back); pole.position.y=1.6; g.add(pole);
+    const cvs=document.createElement('canvas'); cvs.width=512; cvs.height=128; const tx=new THREE.CanvasTexture(cvs); tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=maxAniso;
+    const mat=new THREE.MeshLambertMaterial({map:tx}); for(const r of [0,PI]){ const pl=new THREE.Mesh(plateG,mat); pl.position.set(0,3.0,0); pl.rotation.y=-PI/4+r; g.add(pl); }  // due facce: la scritta non è mai a specchio   // di sbieco: si legge da tutte e due le strade
+    g.visible=false; scene.add(g); pool.push({g,cvs,tx,nm:null,id:-1}); }
+  function draw(p,nm){ const c=p.cvs.getContext('2d'); c.fillStyle='#f5f4ef'; c.fillRect(0,0,512,128); c.strokeStyle='#1d2a5a'; c.lineWidth=8; c.strokeRect(10,10,492,108);
+    c.fillStyle='#1d2a5a'; let px=58; c.font=FONT(800,px); while(c.measureText(nm).width>460&&px>24){ px-=2; c.font=FONT(800,px); } c.textAlign='center'; c.textBaseline='middle'; c.fillText(nm,256,68); p.tx.needsUpdate=true; }
+  let t=0;
+  return function(dt){ if((t-=dt)>0) return; t=0.5;
+    const near=[]; for(let i=0;i<VIE.length;i++){ const v=VIE[i], d=Math.abs(v.x-P.x)+Math.abs(v.y-P.y); if(d<220) near.push([d,i]); }
+    near.sort((a,b)=>a[0]-b[0]); const want=new Set(near.slice(0,pool.length).map(n=>n[1]));
+    const free=pool.filter(p=>!want.has(p.id)); for(const p of pool) if(want.has(p.id)) want.delete(p.id);
+    for(const p of free){ p.g.visible=false; p.id=-1; }
+    for(const id of want){ const p=free.pop(); if(!p) break; const v=VIE[id]; p.id=id; if(p.nm!==v.nm){ p.nm=v.nm; draw(p,v.nm); }
+      p.g.position.set(v.x,0,-v.y); p.g.rotation.set(0,v.yaw,0); p.g.visible=true; } }; })();
 // cielo: luna e stelle seguono la telecamera
 const sky=new THREE.Group(); scene.add(sky);
 {
@@ -2253,7 +2280,7 @@ function update(dtReal){
     } else if(dT<60&&G.t-(G.nearT||-9)>8){ G.nearT=G.t; toast(G.phase==='hosp'?'PRONTO SOCCORSO: FERMATI SOTTO LA PENSILINA':'IL PAZIENTE È LÌ: ACCOSTA E FERMATI','small'); }
   }
   if(G.hold==='load') stepLoad(dt);
-  stepPieces(dt); netStep(dtReal); raceTick(dtReal);
+  stepPieces(dt); netStep(dtReal); raceTick(dtReal); vieSigns(dtReal);
   // statistiche della missione per la pagella
   if(playing&&G.ms&&!G.hold){ if(P.road>0.4) G.ms.off+=dt; if(P.contro&&Math.abs(P.speed)>3) G.ms.contro+=dt; }
   // il parente saluta, il paziente si lamenta
@@ -2418,7 +2445,7 @@ return {
   enter(){ running=true; garLoad(); resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ raceLeave(); raceStopListen(); netStop(); running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
+  _t:{VIE,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }
