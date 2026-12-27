@@ -465,7 +465,11 @@ const EN=R.E.length, EA=new Int32Array(EN), EB=new Int32Array(EN), ECLS=new Uint
 const EPT=new Array(EN), ECU=new Array(EN), ELEN=new Float32Array(EN), EBB=new Float32Array(EN*4);
 const OUT=[], INC=[]; for(let i=0;i<NN;i++){ OUT.push([]); INC.push([]); }
 R.E.forEach((e,k)=>{
-  const a=e[0], b=e[1], mid=e[5]||[];
+  let a=e[0], b=e[1], mid=e[5]||[];
+  // Mat 27/12: niente contromano nelle rotonde. Qualche pezzo di rotonda nei dati gira in senso orario: lo si rigira
+  if(e[3]&2){ const q=[NX[a],NY[a]]; for(let i=0;i<mid.length;i++) q.push(mid[i]/10); q.push(NX[b],NY[b]); const m=q.length>>1; let A=0;
+    for(let i=0;i<m;i++){ const j=(i+1)%m; A+=q[2*i]*q[2*j+1]-q[2*j]*q[2*i+1]; }
+    if(A<-4){ [a,b]=[b,a]; const r=[]; for(let i=mid.length-2;i>=0;i-=2) r.push(mid[i],mid[i+1]); mid=r; } }
   EA[k]=a; EB[k]=b; ECLS[k]=e[2]; EFL[k]=e[3]; ENM[k]=e[4];
   // curve arrotondate: smussa gli spigoli della via (Chaikin, 2 passate), gli incroci restano dove sono
   let q=[NX[a],NY[a]]; for(let i=0;i<mid.length;i++) q.push(mid[i]/10); q.push(NX[b],NY[b]);
@@ -660,6 +664,16 @@ function instanced(geo,mat,list){
   mk(cg,lam(0xd9d9d2),curb); mk(ig,lam(0x2f5a2f),isl);
 }
 
+// distanza dal bordo dell'asfalto più vicino (griglia da 40 m): per non mettere alberi e pali sulla strada (Mat 27/12)
+const roadClear=(()=>{ const C=40, G=new Map(), key=(i,j)=>i*100003+j;
+  for(let k=0;k<EN;k++){ const p=EPT[k], hw=EW(k)/2+2;
+    for(let i=0;i+3<p.length;i+=2){ const x0=Math.min(p[i],p[i+2])-hw, x1=Math.max(p[i],p[i+2])+hw, y0=Math.min(p[i+1],p[i+3])-hw, y1=Math.max(p[i+1],p[i+3])+hw;
+      for(let a=Math.floor(x0/C);a<=Math.floor(x1/C);a++) for(let b=Math.floor(y0/C);b<=Math.floor(y1/C);b++){ const kk=key(a,b); let l=G.get(kk); if(!l) G.set(kk,l=[]); if(l[l.length-2]!==k||l[l.length-1]!==i) l.push(k,i); } } }
+  return (x,y)=>{ const l=G.get(key(Math.floor(x/C),Math.floor(y/C))); if(!l) return 99; let best=99;
+    for(let n=0;n<l.length;n+=2){ const k=l[n], i=l[n+1], p=EPT[k]; const ax=p[i],ay=p[i+1],dx=p[i+2]-ax,dy=p[i+3]-ay,l2=dx*dx+dy*dy||1e-9;
+      const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2)); const d=Math.hypot(ax+dx*t-x,ay+dy*t-y)-EW(k)/2; if(d<best) best=d; }
+    return best; }; })();
+
 // ── edifici veri (pianta OSM, altezza vera se c'è): finestre accese di notte ──
 // Mat 27/12 "le case come nella realtà": stessa pianta e posto veri, ma intonaco a colori, piani da 3,1 m,
 // finestre con persiane una ogni 3,2 m, tetto a padiglione in coppi per le case, tetto piano per i palazzi grandi
@@ -695,6 +709,7 @@ function instanced(geo,mat,list){
   const ROOFC=[0xb5654a,0xa4553a,0x9a5a45,0xb97a5a].map(c=>new THREE.Color(c));
   const W4=[0,1,2,3].map(()=>({p:[],u:[],c:[],cp:[]})), rp=[], ru=[], rc=[], rcp=[], fp=[];
   let seed=7; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+  let BSKIP=0; window.CR_BSKIP=()=>BSKIP;
   for(const b of R.B){
     const n=(b.length-1)>>1; if(n<3) continue;
     const xs=[], ys=[]; let mx=0,my=0, A=0;
@@ -702,7 +717,7 @@ function instanced(geo,mat,list){
     for(let i=0;i<n;i++){ const j=(i+1)%n; A+=xs[i]*ys[j]-xs[j]*ys[i]; } A=Math.abs(A)/2;
     const r1=rnd(), r2=rnd(), r3=rnd();
     if(Math.hypot(mx-PS_POS.cx,my-PS_POS.cy)<16) continue;
-    { const ne=nearestEdge(mx,my,5); if(ne.d<EW(ne.k)/2+1) continue; }   // con le strade più larghe: niente case sull'asfalto
+    { let bad=roadClear(mx,my)<1?99:0; for(let i=0;i<n&&!bad;i++) if(roadClear(xs[i],ys[i])<-1.5) bad++; if(bad){ BSKIP++; continue; } }   // niente case sull'asfalto
     // altezza: quella vera, altrimenti dai piani tipici per la grandezza della pianta (A < 40 m²: garage/baracca)
     const fl=b[0]>0?Math.max(1,Math.round(b[0]/10/FH)):A<40?1:A<160?2+(r1<.4?1:0):A<500?3+(r1<.5?1:0):4+Math.floor(r1*2);
     const h=b[0]>0?b[0]/10:fl*FH+0.4;
@@ -754,9 +769,9 @@ function instanced(geo,mat,list){
   for(let k=0;k<EN;k++){
     const c=ECLS[k], L=ELEN[k], hw=EW(k)/2;
     if(c<=3){ for(let s=12,i=0;s<L-6;s+=38,i++){ at(2*k,s,o); const sd=i%2?1:-1, d=hw+1.2;
-      const x=o.x+o.hy*d*sd, y=o.y-o.hx*d*sd; poles.push({x,y:3.6,z:-y}); heads.push({x:x-o.hy*1.1*sd,y:7.2,z:-(y+o.hx*1.1*sd)}); pools.push({x:x-o.hy*2.6*sd,y:0.08,z:-(y+o.hx*2.6*sd)}); } }
+      const x=o.x+o.hy*d*sd, y=o.y-o.hx*d*sd; if(roadClear(x,y)<0.8) continue; poles.push({x,y:3.6,z:-y}); heads.push({x:x-o.hy*1.1*sd,y:7.2,z:-(y+o.hx*1.1*sd)}); pools.push({x:x-o.hy*2.6*sd,y:0.08,z:-(y+o.hx*2.6*sd)}); } }
     if(c>=2){ for(let s=rnd()*30;s<L;s+=26+rnd()*48){ at(2*k,s,o); const sd=rnd()<.5?1:-1, d=hw+3+rnd()*16;
-      const t={x:o.x+o.hy*d*sd, z:-(o.y-o.hx*d*sd), s:.8+rnd()*1.1, r:rnd()*6}; if(Math.hypot(t.x-PS_POS.cx,-t.z-PS_POS.cy)<22) continue; (rnd()<.65?pines:bushes).push(t); } }
+      const t={x:o.x+o.hy*d*sd, z:-(o.y-o.hx*d*sd), s:.8+rnd()*1.1, r:rnd()*6}; if(Math.hypot(t.x-PS_POS.cx,-t.z-PS_POS.cy)<22||roadClear(t.x,-t.z)<1.5+1.5*t.s) continue; (rnd()<.65?pines:bushes).push(t); } }
   }
   const cone=new THREE.ConeGeometry(1.5,5,7); cone.translate(0,3.6,0);
   const trunk=new THREE.CylinderGeometry(.18,.26,1.2,4,1,true); trunk.translate(0,.6,0);
@@ -1884,7 +1899,7 @@ function botStep(dt){
 
 // ── traffico sulle strade vere ──
 function carPose(c){ at(c.de,c.s,T4); c.x=T4.x+T4.hy*c.off; c.y=T4.y-T4.hx*c.off; const a=c.skew||0, ca=Math.cos(a), sa=Math.sin(a); c.hx=T4.hx*ca-T4.hy*sa; c.hy=T4.hx*sa+T4.hy*ca; }
-function baseOff(c){ const k=c.de>>1, cl=ECLS[k]; if(ONEW(k)||(EFL[k]&2)) return c.fast?-0.9:0.9; return cl===0?(c.fast?1.9:5.2):WID[cl]/4; }
+function baseOff(c){ const k=c.de>>1, cl=ECLS[k]; if(ONEW(k)||(EFL[k]&2)) return c.fast?-0.9:0.9; return cl===0?WID[0]*(c.fast?0.125:0.375):WID[cl]/4; }
 function spawnCar(){
   const r=Math.random(), want=r<0.04?'tractor':r<0.72?'car':r<0.9?'van':'truck';
   const c=cars.find(k=>!k.active&&k.type===want)||cars.find(k=>!k.active&&!k.special&&k.type!=='tractor'); if(!c) return;
@@ -2273,9 +2288,10 @@ function update(dtReal){
       c.speed=approach(c.speed,lim,7*dt); c.off+=(toff-c.off)*Math.min(1,2*dt);
       c.s+=c.speed*dt;
       let gd=0; while(c.s>deLen(c.de)&&gd++<3){ c.s-=deLen(c.de);
-        let o=OUT[deTo(c.de)].filter(x=>x!==(c.de^1)&&ECLS[x>>1]<=4); if(!o.length) o=OUT[deTo(c.de)].filter(x=>x!==(c.de^1)); if(!o.length) o=[c.de^1];
+        let o=OUT[deTo(c.de)].filter(x=>x!==(c.de^1)&&ECLS[x>>1]<=4); if(!o.length) o=OUT[deTo(c.de)].filter(x=>x!==(c.de^1)); if(!o.length){ if(OUT[deTo(c.de)].includes(c.de^1)) o=[c.de^1]; else { retire(c); break; } }
         let tot=0; const w=o.map(x=>{ const v=1/(1+ECLS[x>>1]*1.5); tot+=v; return v; }); let r=Math.random()*tot, i=0; while(i<o.length-1&&(r-=w[i])>0) i++;
         c.de=o[i]; }
+      if(!c.active) continue;
       carPose(c);
       const yaw=Math.atan2(-c.hx,c.hy); c.yaw+=angWrap(yaw-c.yaw)*Math.min(1,6*dt);
       c.g.position.set(c.x,0,-c.y); c.g.rotation.set(0,c.yaw,0);
