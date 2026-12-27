@@ -654,35 +654,73 @@ function instanced(geo,mat,list){
 }
 
 // ── edifici veri (pianta OSM, altezza vera se c'è): finestre accese di notte ──
+// Mat 27/12 "le case come nella realtà": stessa pianta e posto veri, ma intonaco a colori, piani da 3,1 m,
+// finestre con persiane una ogni 3,2 m, tetto a padiglione in coppi per le case, tetto piano per i palazzi grandi
 {
-  const wallTex=ctex(cv(256,256,(x,w,h)=>{ x.fillStyle='#b9ad98'; x.fillRect(0,0,w,h);
-    for(let i=0;i<1500;i++){ x.fillStyle='rgba(0,0,0,.06)'; x.fillRect(Math.random()*w,Math.random()*h,2,2); }
-    for(let r=0;r<8;r++) for(let c=0;c<8;c++){ x.fillStyle='#3a3d48'; x.fillRect(c*32+9,r*32+8,14,15); } }));
+  const FW=3.2, FH=3.1;   // modulo: una finestra per piano
+  const wallTex=ctex(cv(256,256,(x,w,h)=>{ x.fillStyle='#f4f0e8'; x.fillRect(0,0,w,h);
+    for(let i=0;i<2600;i++){ x.fillStyle=Math.random()<.5?'rgba(0,0,0,.045)':'rgba(255,255,255,.08)'; x.fillRect(Math.random()*w,Math.random()*h,2,2); }
+    for(let r=0;r<4;r++) for(let c=0;c<4;c++){ const X=c*64, Y=r*64, op=Math.random();
+      x.fillStyle='rgba(0,0,0,.10)'; x.fillRect(X,Y+60,64,4);                     // marcapiano
+      x.fillStyle='#e9e3d6'; x.fillRect(X+19,Y+14,26,36);                          // cornice
+      x.fillStyle='#2b2f38'; x.fillRect(X+22,Y+17,20,30);                          // vetro
+      x.fillStyle='rgba(255,255,255,.18)'; x.fillRect(X+24,Y+19,6,26);
+      const sh=['#3f5e3a','#5a3b2a','#6a6f58','#3f5e3a'][(r+c)%4];                // persiane
+      if(op<0.3){ x.fillStyle=sh; x.fillRect(X+22,Y+17,20,30); x.fillStyle='rgba(0,0,0,.25)'; for(let k=0;k<7;k++) x.fillRect(X+22,Y+19+k*4,20,1.4); }
+      else { x.fillStyle=sh; x.fillRect(X+11,Y+17,9,30); x.fillRect(X+44,Y+17,9,30); x.fillStyle='rgba(0,0,0,.25)'; for(let k=0;k<7;k++){ x.fillRect(X+11,Y+19+k*4,9,1.2); x.fillRect(X+44,Y+19+k*4,9,1.2); } }
+      x.fillStyle='#d9d2c3'; x.fillRect(X+18,Y+49,28,3); } }));               // davanzale
   const winTex=ctex(cv(256,256,(x,w,h)=>{ x.fillStyle='#000'; x.fillRect(0,0,w,h);
-    for(let r=0;r<8;r++) for(let c=0;c<8;c++){ if(Math.random()<0.34){ x.fillStyle=Math.random()<.8?'#ffcf7a':'#cfe0ff'; x.fillRect(c*32+9,r*32+8,14,15); } } }));
-  wallTex.wrapS=wallTex.wrapT=winTex.wrapS=winTex.wrapT=THREE.RepeatWrapping;
-  const wm=new THREE.MeshLambertMaterial({map:wallTex, emissiveMap:winTex, emissive:0xffffff, side:THREE.DoubleSide}); DN.win=wm;
-  const rm=new THREE.MeshLambertMaterial({color:0x5a3b33, side:THREE.DoubleSide});
-  const wp=[], wu=[], rp=[];
+    for(let r=0;r<4;r++) for(let c=0;c<4;c++){ if(Math.random()<0.4){ x.fillStyle=Math.random()<.8?'#ffcf7a':'#cfe0ff'; x.fillRect(c*64+22,r*64+17,20,30); } } }));
+  const roofTex=ctex(cv(128,128,(x,w,h)=>{ x.fillStyle='#ffffff'; x.fillRect(0,0,w,h);
+    for(let r=0;r<16;r++) for(let c=0;c<8;c++){ const X=c*16+(r%2?8:0), Y=r*8; x.fillStyle='rgba(0,0,0,'+(0.08+Math.random()*0.12)+')'; x.fillRect(X,Y+5,16,3); x.fillStyle='rgba(255,255,255,.12)'; x.fillRect(X+2,Y,5,5); } }));
+  wallTex.wrapS=wallTex.wrapT=winTex.wrapS=winTex.wrapT=roofTex.wrapS=roofTex.wrapT=THREE.RepeatWrapping;
+  const wm=new THREE.MeshLambertMaterial({map:wallTex, emissiveMap:winTex, emissive:0xffffff, vertexColors:true, side:THREE.DoubleSide}); DN.win=wm;
+  const rm=new THREE.MeshLambertMaterial({map:roofTex, vertexColors:true, side:THREE.DoubleSide});
+  const fm=new THREE.MeshLambertMaterial({color:0x8c8a84, side:THREE.DoubleSide});
+  // intonaci tipici: crema, ocra, rosa antico, giallo, bianco, pietra del Titano
+  const WALLC=[0xf1e6cf,0xe8cf9f,0xe6b8a0,0xf0dc9a,0xf6f2ea,0xd8cdb8,0xe9d3b5,0xcfc6b5].map(c=>new THREE.Color(c));
+  const ROOFC=[0xb5654a,0xa4553a,0x9a5a45,0xb97a5a].map(c=>new THREE.Color(c));
+  const wp=[], wu=[], wc=[], rp=[], ru=[], rc=[], fp=[];
   let seed=7; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
   for(const b of R.B){
     const n=(b.length-1)>>1; if(n<3) continue;
-    { let mx=0,my=0; for(let i=0;i<n;i++){ mx+=b[1+2*i]/10; my+=b[2+2*i]/10; } if(Math.hypot(mx/n-PS_POS.cx,my/n-PS_POS.cy)<16) continue; }
-    const h=b[0]>0?b[0]/10:5.5+rnd()*6.5, tu=rnd();
-    const xs=[], ys=[]; for(let i=0;i<n;i++){ xs.push(b[1+2*i]/10); ys.push(b[2+2*i]/10); }
-    let per=tu*24;
+    const xs=[], ys=[]; let mx=0,my=0, A=0;
+    for(let i=0;i<n;i++){ xs.push(b[1+2*i]/10); ys.push(b[2+2*i]/10); mx+=xs[i]; my+=ys[i]; } mx/=n; my/=n;
+    for(let i=0;i<n;i++){ const j=(i+1)%n; A+=xs[i]*ys[j]-xs[j]*ys[i]; } A=Math.abs(A)/2;
+    const r1=rnd(), r2=rnd(), r3=rnd();
+    if(Math.hypot(mx-PS_POS.cx,my-PS_POS.cy)<16) continue;
+    { const ne=nearestEdge(mx,my,5); if(ne.d<EW(ne.k)/2+1) continue; }   // con le strade più larghe: niente case sull'asfalto
+    // altezza: quella vera, altrimenti dai piani tipici per la grandezza della pianta (A < 40 m²: garage/baracca)
+    const fl=b[0]>0?Math.max(1,Math.round(b[0]/10/FH)):A<40?1:A<160?2+(r1<.4?1:0):A<500?3+(r1<.5?1:0):4+Math.floor(r1*2);
+    const h=b[0]>0?b[0]/10:fl*FH+0.4;
+    const col=A<40?WALLC[7]:WALLC[Math.floor(r2*7)], dk=0.9+r3*0.12;
+    let per=Math.floor(r1*4)*FW;
     for(let i=0;i<n;i++){
       const j=(i+1)%n, x0=xs[i], y0=ys[i], x1=xs[j], y1=ys[j], l=Math.hypot(x1-x0,y1-y0);
-      const u0=per/24, u1=(per+l)/24, v1=h/24; per+=l;
+      const u0=per/(FW*4), u1=(per+l)/(FW*4), v1=h/(FH*4); per+=l;
       wp.push(x0,0,-y0, x1,0,-y1, x1,h,-y1, x0,0,-y0, x1,h,-y1, x0,h,-y0);
       wu.push(u0,0, u1,0, u1,v1, u0,0, u1,v1, u0,v1);
+      for(let k=0;k<6;k++) wc.push(col.r*dk,col.g*dk,col.b*dk);
     }
-    const tri=THREE.ShapeUtils.triangulateShape(xs.map((x,i)=>new THREE.Vector2(x,ys[i])),[]);
-    for(const t of tri) for(const i of t) rp.push(xs[i],h,-ys[i]);
+    // tetto: a padiglione (coppi) per le case fino a ~450 m², piano con cornice per i palazzi grandi
+    if(A<450&&n<=14){
+      const rh=Math.min(3.2,0.9+Math.sqrt(A)*0.17), rcol=ROOFC[Math.floor(r2*4)], ov=0.45;
+      for(let i=0;i<n;i++){ const j=(i+1)%n;
+        const ex0=xs[i]+(xs[i]-mx)*ov/Math.max(2,Math.hypot(xs[i]-mx,ys[i]-my)), ey0=ys[i]+(ys[i]-my)*ov/Math.max(2,Math.hypot(xs[i]-mx,ys[i]-my));
+        const ex1=xs[j]+(xs[j]-mx)*ov/Math.max(2,Math.hypot(xs[j]-mx,ys[j]-my)), ey1=ys[j]+(ys[j]-my)*ov/Math.max(2,Math.hypot(xs[j]-mx,ys[j]-my));
+        const l=Math.hypot(ex1-ex0,ey1-ey0), d=Math.hypot((ex0+ex1)/2-mx,(ey0+ey1)/2-my);
+        rp.push(ex0,h-0.1,-ey0, ex1,h-0.1,-ey1, mx,h+rh,-my); ru.push(0,0, l/4,0, l/8,Math.hypot(d,rh)/2);
+        for(let k=0;k<3;k++) rc.push(rcol.r,rcol.g,rcol.b);
+      }
+    } else {
+      const tri=THREE.ShapeUtils.triangulateShape(xs.map((x,i)=>new THREE.Vector2(x,ys[i])),[]);
+      for(const t of tri) for(const i of t) fp.push(xs[i],h,-ys[i]);
+      for(let i=0;i<n;i++){ const j=(i+1)%n; fp.push(xs[i],h,-ys[i], xs[j],h,-ys[j], xs[j],h+0.7,-ys[j], xs[i],h,-ys[i], xs[j],h+0.7,-ys[j], xs[i],h+0.7,-ys[i]); }
+    }
   }
-  const wg=new THREE.BufferGeometry(); wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3)); wg.setAttribute('uv',new THREE.Float32BufferAttribute(wu,2)); wg.computeVertexNormals();
-  const rg=new THREE.BufferGeometry(); rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3)); rg.computeVertexNormals();
-  const a=new THREE.Mesh(wg,wm), c=new THREE.Mesh(rg,rm); a.frustumCulled=c.frustumCulled=false; scene.add(a,c);
+  const geo=(p,u,c)=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); if(u) g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); if(c) g.setAttribute('color',new THREE.Float32BufferAttribute(c,3)); g.computeVertexNormals(); return g; };
+  const a=new THREE.Mesh(geo(wp,wu,wc),wm), c=new THREE.Mesh(geo(rp,ru,rc),rm), f=new THREE.Mesh(geo(fp),fm);
+  a.frustumCulled=c.frustumCulled=f.frustumCulled=false; scene.add(a,c,f);
 }
 
 // ── prato, alberi e lampioni lungo le strade vere ──
@@ -1531,11 +1569,17 @@ function resetPieces(){ pieces.forEach((pc,i)=>{ pc.on=false; pc.g.visible=false
 const NET={ref:null,unsub:null,others:{},lastW:0,lastSent:null,on:false};
 const liveId=()=>{ try{ return DOC_ID==='sfida'?'cr_live':DOC_ID+'_cr_live'; }catch(e){ return 'cr_live'; } };
 function ghostMake(){
-  const g=amb.g.clone(true); g.traverse(o=>{ if(o.isLight) o.visible=false; }); scene.add(g);
-  const cvs=document.createElement('canvas'); cvs.width=256; cvs.height=64; const tx=new THREE.CanvasTexture(cvs); tx.colorSpace=THREE.SRGBColorSpace;
-  const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthWrite:false,depthTest:false,transparent:true})); lab.scale.set(3.6,0.9,1); lab.position.y=4.2; g.add(lab);
-  return {g,cvs,tx,lab};
+  const g=amb.g.clone(true); const rm=[]; g.traverse(o=>{ if(o.isLight) o.visible=false; if(o.userData.myTag) rm.push(o); }); rm.forEach(o=>o.parent.remove(o)); scene.add(g);
+  return Object.assign({g},nameTag(g));
 }
+// nome sopra l'ambulanza (Mat 27/12): grandezza fissa sullo schermo, leggibile da vicino e da lontano
+function nameTag(g){
+  const cvs=document.createElement('canvas'); cvs.width=256; cvs.height=64; const tx=new THREE.CanvasTexture(cvs); tx.colorSpace=THREE.SRGBColorSpace;
+  const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthWrite:false,depthTest:false,transparent:true,sizeAttenuation:false,fog:false}));
+  lab.scale.set(0.2,0.05,1); lab.position.y=3.9; lab.renderOrder=10; g.add(lab);
+  return {cvs,tx,lab};
+}
+const myTag=(()=>{ const t=nameTag(amb.g); t.lab.userData.myTag=true; t.lab.position.y=3.6; t.lab.scale.set(0.16,0.04,1); t.lab.visible=false; return t; })();
 function ghostLabel(o,txt,col){ const c=o.cvs.getContext('2d'); c.clearRect(0,0,256,64); c.fillStyle='rgba(10,12,20,.7)'; c.beginPath(); c.roundRect(4,8,248,48,12); c.fill(); c.fillStyle=col; c.font=FONT(800,34); c.textAlign='center'; c.textBaseline='middle'; c.fillText(txt,128,34); o.tx.needsUpdate=true; }
 async function netStart(){
   if(NET.on) return; NET.on=true;
@@ -1567,7 +1611,7 @@ function netStep(dt){
     // stima: dove dovrebbe essere adesso, poi ci arriva morbido
     const t=Math.min(age,RACE.run?1.5:4), hh=d.h+d.yr*t, ex=d.x+(Math.abs(d.yr)>1e-3?(Math.sin(hh)-Math.sin(d.h))*d.v/d.yr:Math.cos(d.h)*d.v*t), ey=d.y+(Math.abs(d.yr)>1e-3?(Math.cos(d.h)-Math.cos(hh))*d.v/d.yr:Math.sin(d.h)*d.v*t);
     const k=Math.min(1,dt*(RACE.run?6:2.5)); o.x+=(ex-o.x)*k; o.y+=(ey-o.y)*k; o.h+=angWrap(hh-o.h)*k;
-    o.g.visible=true; o.g.position.set(o.x,0,-o.y); o.g.rotation.set(0,Math.atan2(-Math.cos(o.h),Math.sin(o.h)),0); o.lab.visible=Math.hypot(o.x-camera.position.x,-o.y-camera.position.z)>15;
+    o.g.visible=true; o.g.position.set(o.x,0,-o.y); o.g.rotation.set(0,Math.atan2(-Math.cos(o.h),Math.sin(o.h)),0); o.lab.visible=Math.hypot(o.x-camera.position.x,-o.y-camera.position.z)<300;
   }
   const txt=n?'ONLINE CON TE: '+names.slice(0,5).join(', ')+(n>5?' e altri '+(n-5):''):'';
   if(txt!==NET.txt){ NET.txt=txt; $('crOnline').textContent=txt; $('crOnline').hidden=!txt; }
@@ -1817,7 +1861,7 @@ function botStep(dt){
     at(o.de,Math.min(o.s,deLen(o.de)),T5); const off=ONEW(o.de>>1)?0:EW(o.de>>1)/4;
     o.x=T5.x+T5.hy*off; o.y=T5.y-T5.hx*off; o.vh+=angWrap(Math.atan2(T5.hy,T5.hx)-o.vh)*Math.min(1,dt*6);
   }
-  for(const o of BOTS){ o.g.visible=true; o.g.position.set(o.x,0,-o.y); o.lab.visible=Math.hypot(o.x-camera.position.x,-o.y-camera.position.z)>15; o.g.rotation.set(0,Math.atan2(-Math.cos(o.vh),Math.sin(o.vh)),0); }
+  for(const o of BOTS){ o.g.visible=true; o.g.position.set(o.x,0,-o.y); o.lab.visible=Math.hypot(o.x-camera.position.x,-o.y-camera.position.z)<300; o.g.rotation.set(0,Math.atan2(-Math.cos(o.vh),Math.sin(o.vh)),0); }
 }
 
 // ── traffico sulle strade vere ──
@@ -2081,6 +2125,7 @@ function startGame(again,rc){
   audioInit(); if(!GAR) garLoad(); reset(); G.state='play'; netStart();
   const { me } = crew();
   const fs0=me?faceSrc(me.n):''; $('crDrvImg').src=fs0||''; $('crDrvImg').style.display=fs0?'':'none'; $('crDrvName').textContent=me?String(nickOf(me.n)).toUpperCase():'';
+  ghostLabel(myTag,me?String(nickOf(me.n)).toUpperCase():'TU','#ffffff'); myTag.lab.visible=true;
   $('crMenu').hidden=true; $('crOver').hidden=true; $('crPause').hidden=true; $('crUi').hidden=false;
   if(document.activeElement) document.activeElement.blur();
   try { fsOn(); } catch(e) {}
@@ -2120,7 +2165,7 @@ function showOver(){
 }
 function pauseGame(){ if(G.state!=='play') return; G.state='paused'; $('crPause').hidden=false; for(const k in input) input[k]=false; document.querySelectorAll('#cr .cr-pad.on').forEach(b=>b.classList.remove('on')); if(AU.ctx) AU.ctx.suspend(); }
 function resumeGame(){ if(G.state!=='paused') return; G.state='play'; $('crPause').hidden=true; if(AU.ctx) AU.ctx.resume(); last=performance.now(); }
-function toMenu(){ reset(); G.state='menu'; ['crOver','crPause','crUi','crErr'].forEach(id=>$(id).hidden=true); $('crMenu').hidden=false; updateBestMenu(); if(AU.ctx&&AU.ctx.state==='suspended') AU.ctx.resume(); }
+function toMenu(){ myTag.lab.visible=false; reset(); G.state='menu'; ['crOver','crPause','crUi','crErr'].forEach(id=>$(id).hidden=true); $('crMenu').hidden=false; updateBestMenu(); if(AU.ctx&&AU.ctx.state==='suspended') AU.ctx.resume(); }
 function updateBestMenu(){ $('crBestMenu').innerHTML=best>0?'Il tuo record: <b>'+best.toLocaleString('it-IT')+'</b> punti':'Nessun record ancora. Fai il primo.'; }
 function setSiren(on){
   G.sirenOn=on; const b=$('crSirBtn'); b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on));
