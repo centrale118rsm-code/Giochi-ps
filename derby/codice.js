@@ -559,6 +559,9 @@ const grassTex=ctex(cv(256,256,(x,w,h)=>{
   for(let i=0;i<2600;i++){ const g=60+Math.random()*90|0; x.fillStyle=`rgba(${g*0.6|0},${g+20},${g*0.45|0},.5)`; x.beginPath(); x.arc(Math.random()*w,Math.random()*h,Math.random()*3+.5,0,7); x.fill(); }
 }));
 grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping; grassTex.repeat.set(90,90); grassTex.anisotropy=maxAniso;
+// texture realistiche create con Higgsfield (Mat 27/12): si caricano dopo, finché non arrivano restano quelle disegnate
+const crImg=(n,cb)=>{ const im=new Image(); im.onload=()=>cb(im); im.src='cr/'+n+'.webp?v=1'; };
+crImg('erba',im=>{ grassTex.image=im; grassTex.needsUpdate=true; });
 
 const glowTex=ctex(radial(128,[[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.45)'],[1,'rgba(255,255,255,0)']]));
 const poolTex=ctex(radial(128,[[0,'rgba(255,214,150,.9)'],[.5,'rgba(255,190,110,.3)'],[1,'rgba(255,180,100,0)']]));
@@ -572,12 +575,15 @@ const moonTex=ctex(cv(256,256,(x,w)=>{
 }));
 
 // ── asfalto: 4 corsie (superstrada), 2 corsie con riga di mezzo, vicoli senza riga ──
+let ASPH=null; const roadRedraw=[];
+crImg('asfalto',im=>{ ASPH=im; roadRedraw.forEach(f=>f()); });
 function asphalt(x,w,h){
+  if(ASPH){ for(let y=0;y<h;y+=w) x.drawImage(ASPH,0,y,w,w); x.fillStyle='rgba(20,22,28,.25)'; x.fillRect(0,0,w,h); return; }
   x.fillStyle='#2c2e35'; x.fillRect(0,0,w,h);
   for(let i=0;i<9000;i++){ x.fillStyle=Math.random()<.5?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.13)'; x.fillRect(Math.random()*w,Math.random()*h,1.6,1.6); }
 }
 function roadTexOf(kind){
-  const t=ctex(cv(256,512,(x,w,h)=>{
+  const draw=(x,w,h)=>{
     asphalt(x,w,h);
     x.fillStyle='rgba(0,0,0,.25)'; x.fillRect(0,0,w*.04,h); x.fillRect(w*.96,0,w*.04,h);
     x.fillStyle='#ecebe4';
@@ -585,7 +591,8 @@ function roadTexOf(kind){
     if(kind===0){ x.fillRect(w*.488,0,w*.01,h); x.fillRect(w*.502,0,w*.01,h);
       for(const lx of [.25,.75]){ x.fillRect(w*lx-w*.006,0,w*.012,h*.3); x.fillRect(w*lx-w*.006,h*.5,w*.012,h*.3); } }
     else if(kind===1){ x.fillRect(w*.492,0,w*.016,h*.3); x.fillRect(w*.492,h*.5,w*.016,h*.3); }
-  }));
+  };
+  const c=cv(256,512,draw), t=ctex(c); roadRedraw.push(()=>{ draw(c.getContext('2d'),256,512); t.needsUpdate=true; });
   t.wrapT=THREE.RepeatWrapping; t.anisotropy=maxAniso; return t;
 }
 const roadMats=[0,1,2].map(k=>new THREE.MeshLambertMaterial({map:roadTexOf(k)}));
@@ -674,13 +681,19 @@ function instanced(geo,mat,list){
   const roofTex=ctex(cv(128,128,(x,w,h)=>{ x.fillStyle='#ffffff'; x.fillRect(0,0,w,h);
     for(let r=0;r<16;r++) for(let c=0;c<8;c++){ const X=c*16+(r%2?8:0), Y=r*8; x.fillStyle='rgba(0,0,0,'+(0.08+Math.random()*0.12)+')'; x.fillRect(X,Y+5,16,3); x.fillStyle='rgba(255,255,255,.12)'; x.fillRect(X+2,Y,5,5); } }));
   wallTex.wrapS=wallTex.wrapT=winTex.wrapS=winTex.wrapT=roofTex.wrapS=roofTex.wrapT=THREE.RepeatWrapping;
-  const wm=new THREE.MeshLambertMaterial({map:wallTex, emissiveMap:winTex, emissive:0xffffff, vertexColors:true, side:THREE.DoubleSide}); DN.win=wm;
+  const wms=[0,1,2,3].map(()=>new THREE.MeshLambertMaterial({map:wallTex, emissiveMap:winTex, emissive:0xffffff, vertexColors:true, side:THREE.DoubleSide})); DN.wins=wms; DN.win=wms[0];
   const rm=new THREE.MeshLambertMaterial({map:roofTex, vertexColors:true, side:THREE.DoubleSide});
+  // facciate vere (Higgsfield): 0 crema/persiane verdi, 1 ocra/persiane marroni, 2 rosa con balconi, 3 pietra (centro storico)
+  const photoCol=new THREE.Color(1,1,1);
+  wms.forEach((m,i)=>crImg('facciata'+i,im=>{ const t=new THREE.Texture(im); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=maxAniso; t.needsUpdate=true; m.map=t; m.userData.photo=true; m.needsUpdate=true; if(m.userData.geo) setCols(m.userData.geo,true); }));
+  crImg('tetto',im=>{ const t=new THREE.Texture(im); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=maxAniso; t.needsUpdate=true; rm.map=t; rm.needsUpdate=true; if(rm.userData.geo) setCols(rm.userData.geo,true); });
+  function setCols(g,photo){ const a=g.getAttribute('color'), src=photo?g.userData.cp:g.userData.cd; a.array.set(src); a.needsUpdate=true; }
+  const CIT=(R.C||[]).find(c=>/Citt/.test(c[0])), cx0=CIT?CIT[1]/10:1e9, cy0=CIT?CIT[2]/10:1e9;
   const fm=new THREE.MeshLambertMaterial({color:0x8c8a84, side:THREE.DoubleSide});
   // intonaci tipici: crema, ocra, rosa antico, giallo, bianco, pietra del Titano
   const WALLC=[0xf1e6cf,0xe8cf9f,0xe6b8a0,0xf0dc9a,0xf6f2ea,0xd8cdb8,0xe9d3b5,0xcfc6b5].map(c=>new THREE.Color(c));
   const ROOFC=[0xb5654a,0xa4553a,0x9a5a45,0xb97a5a].map(c=>new THREE.Color(c));
-  const wp=[], wu=[], wc=[], rp=[], ru=[], rc=[], fp=[];
+  const W4=[0,1,2,3].map(()=>({p:[],u:[],c:[],cp:[]})), rp=[], ru=[], rc=[], rcp=[], fp=[];
   let seed=7; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
   for(const b of R.B){
     const n=(b.length-1)>>1; if(n<3) continue;
@@ -694,13 +707,15 @@ function instanced(geo,mat,list){
     const fl=b[0]>0?Math.max(1,Math.round(b[0]/10/FH)):A<40?1:A<160?2+(r1<.4?1:0):A<500?3+(r1<.5?1:0):4+Math.floor(r1*2);
     const h=b[0]>0?b[0]/10:fl*FH+0.4;
     const col=A<40?WALLC[7]:WALLC[Math.floor(r2*7)], dk=0.9+r3*0.12;
+    const old=Math.hypot(mx-cx0,my-cy0)<550;
+    const ft=old?(r1<.75?3:0):A<160?(r2<.55?0:1):A<600?[0,1,2][Math.floor(r2*3)]:2, Wt=W4[ft], pk=0.88+r3*0.17;
     let per=Math.floor(r1*4)*FW;
     for(let i=0;i<n;i++){
       const j=(i+1)%n, x0=xs[i], y0=ys[i], x1=xs[j], y1=ys[j], l=Math.hypot(x1-x0,y1-y0);
       const u0=per/(FW*4), u1=(per+l)/(FW*4), v1=h/(FH*4); per+=l;
-      wp.push(x0,0,-y0, x1,0,-y1, x1,h,-y1, x0,0,-y0, x1,h,-y1, x0,h,-y0);
-      wu.push(u0,0, u1,0, u1,v1, u0,0, u1,v1, u0,v1);
-      for(let k=0;k<6;k++) wc.push(col.r*dk,col.g*dk,col.b*dk);
+      Wt.p.push(x0,0,-y0, x1,0,-y1, x1,h,-y1, x0,0,-y0, x1,h,-y1, x0,h,-y0);
+      Wt.u.push(u0,0, u1,0, u1,v1, u0,0, u1,v1, u0,v1);
+      for(let k=0;k<6;k++){ Wt.c.push(col.r*dk,col.g*dk,col.b*dk); Wt.cp.push(pk,pk,pk*0.98); }
     }
     // tetto: a padiglione (coppi) per le case fino a ~450 m², piano con cornice per i palazzi grandi
     if(A<450&&n<=14){
@@ -710,7 +725,7 @@ function instanced(geo,mat,list){
         const ex1=xs[j]+(xs[j]-mx)*ov/Math.max(2,Math.hypot(xs[j]-mx,ys[j]-my)), ey1=ys[j]+(ys[j]-my)*ov/Math.max(2,Math.hypot(xs[j]-mx,ys[j]-my));
         const l=Math.hypot(ex1-ex0,ey1-ey0), d=Math.hypot((ex0+ex1)/2-mx,(ey0+ey1)/2-my);
         rp.push(ex0,h-0.1,-ey0, ex1,h-0.1,-ey1, mx,h+rh,-my); ru.push(0,0, l/4,0, l/8,Math.hypot(d,rh)/2);
-        for(let k=0;k<3;k++) rc.push(rcol.r,rcol.g,rcol.b);
+        for(let k=0;k<3;k++){ rc.push(rcol.r,rcol.g,rcol.b); rcp.push(pk*1.02,pk,pk*0.97); }
       }
     } else {
       const tri=THREE.ShapeUtils.triangulateShape(xs.map((x,i)=>new THREE.Vector2(x,ys[i])),[]);
@@ -719,8 +734,11 @@ function instanced(geo,mat,list){
     }
   }
   const geo=(p,u,c)=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); if(u) g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); if(c) g.setAttribute('color',new THREE.Float32BufferAttribute(c,3)); g.computeVertexNormals(); return g; };
-  const a=new THREE.Mesh(geo(wp,wu,wc),wm), c=new THREE.Mesh(geo(rp,ru,rc),rm), f=new THREE.Mesh(geo(fp),fm);
-  a.frustumCulled=c.frustumCulled=f.frustumCulled=false; scene.add(a,c,f);
+  W4.forEach((w,i)=>{ if(!w.p.length) return; const g=geo(w.p,w.u,w.c); g.userData.cd=new Float32Array(w.c); g.userData.cp=new Float32Array(w.cp); wms[i].userData.geo=g;
+    if(wms[i].userData.photo) setCols(g,true); const m=new THREE.Mesh(g,wms[i]); m.frustumCulled=false; scene.add(m); });
+  const rg=geo(rp,ru,rc); rg.userData.cd=new Float32Array(rc); rg.userData.cp=new Float32Array(rcp); rm.userData.geo=rg; if(rm.map&&rm.map.isTexture&&!rm.map.isCanvasTexture) setCols(rg,true);
+  const c=new THREE.Mesh(rg,rm), f=new THREE.Mesh(geo(fp),fm);
+  c.frustumCulled=f.frustumCulled=false; scene.add(c,f);
 }
 
 // ── prato, alberi e lampioni lungo le strade vere ──
@@ -813,7 +831,7 @@ function applyDayNight(){
   else moonLight.position.set(-30,60,20);
   DN.sun.visible=deg>-3&&!wet&&!fogW; { const r=560, e=Math.max(el,0.03); DN.sun.position.set(r*Math.cos(e)*Math.sin(az),r*Math.sin(e),-r*Math.cos(e)*Math.cos(az)); DN.sun.material.color.copy(mixC(0xffa060,0xfff4d6,clamp(deg/15,0,1))); }
   DN.moon.visible=d<0.6&&!wet&&!fogW; DN.moon.material.opacity=1-d/0.6; DN.moon.material.transparent=true; DN.stars.opacity=0.75*(1-d)*(1-d);
-  DN.win.emissiveIntensity=0.06+0.94*(1-d); DN.pools.opacity=0.45*(1-d); DN.heads.color.copy(mixC(0xffe2b0,0x8a8d94,d));
+  DN.wins.forEach(m=>m.emissiveIntensity=0.06+0.94*(1-d)); DN.pools.opacity=0.45*(1-d); DN.heads.color.copy(mixC(0xffe2b0,0x8a8d94,d));
   DN.ground.color.copy(mixC(0x4d4d4d,0xffffff,d));
   if(DN.spot) DN.spot.intensity=60*(1-d*0.9);
 }
