@@ -581,15 +581,21 @@ const DECK=[];   // campate dei ponti: {k tratto sopra, s0, s1, hw, z}
   for(const c of CR){ const hu=EW(c.u)/2, hd=EW(c.d)/2, h=Math.min(34,(hd+hu*Math.sqrt(1-c.sn*c.sn))/c.sn+1.5); fineEdge(c.u); DECK.push({k:c.u,s0:Math.max(0,c.su-h),s1:Math.min(ELEN[c.u],c.su+h),hw:hu,gap:zAt(c.u,c.su)-zAt(c.d,c.sd),d:c.d,sc:c.su,sd:c.sd}); }
   // Mat 28/12 "in quasi tutte le vie sprofonda": due vie che si toccano di fianco devono stare alla stessa quota,
   // altrimenti l'asfalto di quella più alta copre l'altra. Si avvicinano metà per una, con rampe dolci.
-  const cell=30, GR=new Map(), pr=new Set(CR.map(c=>c.u*EN+c.d).concat(CR.map(c=>c.d*EN+c.u)));
-  for(let k=0;k<EN;k++){ const p=EPT[k], w=EW(k)/2+10; for(let i=0;i+3<p.length;i+=2) for(let a=Math.floor((Math.min(p[i],p[i+2])-w)/cell);a<=Math.floor((Math.max(p[i],p[i+2])+w)/cell);a++) for(let b=Math.floor((Math.min(p[i+1],p[i+3])-w)/cell);b<=Math.floor((Math.max(p[i+1],p[i+3])+w)/cell);b++){ const q=a*100003+b; let l=GR.get(q); if(!l) GR.set(q,l=new Set()); l.add(k); } }
+  const cell=24, pr=new Set(CR.map(c=>c.u*EN+c.d).concat(CR.map(c=>c.d*EN+c.u)));
   const CX=CR.map(c=>{ const q=ECU[c.u], p=EPT[c.u]; let i=0; while(i<q.length-1&&q[i]<c.su) i++; return [p[2*i],p[2*i+1]]; });   // vicino a un ponte le quote diverse sono volute
-  const NEAR={d:0,z:0}, near=(k,x,y)=>{ const p=EPT[k], z=EZ[k]; let bd=1e9; for(let i=0;i+1<z.length;i++){ const ax=p[2*i],ay=p[2*i+1],dx=p[2*i+2]-ax,dy=p[2*i+3]-ay,l2=dx*dx+dy*dy||1e-9, t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2)), ex=ax+dx*t-x, ey=ay+dy*t-y, d=ex*ex+ey*ey; if(d<bd){ bd=d; NEAR.z=z[i]+(z[i+1]-z[i])*t; } } NEAR.d=Math.sqrt(bd); return NEAR; };
-  const pull=(k,x,y,z)=>{ let r=0; const l=GR.get(Math.floor(x/cell)*100003+Math.floor(y/cell)); if(l) for(const m of l){ if(m===k||pr.has(k*EN+m)) continue; const q=near(m,x,y); if(q.d>(EW(k)+EW(m))/2+0.6) continue; const e=q.z-z; if(Math.abs(e)>Math.abs(r)&&!(Math.abs(e)>2&&CX.some(c=>Math.abs(c[0]-x)<70&&Math.abs(c[1]-y)<70))) r=e; } return r; };
-  let todo=new Set(); for(let k=0;k<EN;k++){ const c=ECU[k], p=EPT[k]; let hit=false; for(let i=0;i+1<c.length&&!hit;i++){ const m=Math.max(1,Math.ceil((c[i+1]-c[i])/5)); for(let q=0;q<m;q++){ const t=(q+0.5)/m; if(Math.abs(pull(k,p[2*i]+(p[2*i+2]-p[2*i])*t,p[2*i+1]+(p[2*i+3]-p[2*i+1])*t,EZ[k][i]+(EZ[k][i+1]-EZ[k][i])*t))>0.12){ hit=true; break; } } } if(hit) todo.add(k); }
-  todo.forEach(fineEdge);
+  const zS=(k,s)=>{ const c=ECU[k], z=EZ[k]; let lo=0, hi=c.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; if(c[m]<=s) lo=m; else hi=m; } return z[lo]+(z[hi]-z[lo])*Math.max(0,Math.min(1,(s-c[lo])/((c[hi]-c[lo])||1e-6))); };
+  const GR=new Map(); for(let k=0;k<EN;k++){ const p=EPT[k], w=EW(k)/2+10.1; for(let i=0;i+3<p.length;i+=2) for(let a=Math.floor((Math.min(p[i],p[i+2])-w)/cell);a<=Math.floor((Math.max(p[i],p[i+2])+w)/cell);a++) for(let b=Math.floor((Math.min(p[i+1],p[i+3])-w)/cell);b<=Math.floor((Math.max(p[i+1],p[i+3])+w)/cell);b++){ const q=a*100003+b; let l=GR.get(q); if(!l) GR.set(q,l=[]); l.push(k,p[i],p[i+1],p[i+2]-p[i],p[i+3]-p[i+1],ECU[k][i>>1]); } }
+  // le vie che toccano il punto (x,y) della via k: coppie [via, metri dall'inizio]
+  const links=(k,x,y)=>{ const l=GR.get(Math.floor(x/cell)*100003+Math.floor(y/cell)); if(!l) return null; let r=null; const h=EW(k)/2+0.6;
+    for(let q=0;q<l.length;q+=6){ const m=l[q]; if(m===k) continue; const w=h+EW(m)/2, ax=l[q+1]-x, ay=l[q+2]-y, dx=l[q+3], dy=l[q+4], l2=dx*dx+dy*dy||1e-9; let t=-(ax*dx+ay*dy)/l2; t=t<0?0:t>1?1:t; const ex=ax+dx*t, ey=ay+dy*t, d=ex*ex+ey*ey; if(d>w*w||pr.has(k*EN+m)) continue;
+      if(!r) r=new Map(); const o=r.get(m); if(!o||d<o[0]) r.set(m,[d,l[q+5]+t*Math.sqrt(l2)]); }
+    if(!r) return null; const out=[]; r.forEach((v,m)=>out.push(m,v[1])); out.br=CX.some(c=>Math.abs(c[0]-x)<70&&Math.abs(c[1]-y)<70); return out; };
+  const pullL=(L,z)=>{ let r=0; if(L) for(let q=0;q<L.length;q+=2){ const e=zS(L[q],L[q+1])-z; if(Math.abs(e)>Math.abs(r)&&!(L.br&&Math.abs(e)>2)) r=e; } return r; };
+  const todo=new Set(), LK=new Map();
+  for(let k=0;k<EN;k++){ const c=ECU[k], p=EPT[k]; let hit=false; for(let i=0;i+1<c.length&&!hit;i++){ const m=Math.max(1,Math.ceil((c[i+1]-c[i])/5)); for(let q=0;q<m;q++){ const t=(q+0.5)/m; if(Math.abs(pullL(links(k,p[2*i]+(p[2*i+2]-p[2*i])*t,p[2*i+1]+(p[2*i+3]-p[2*i+1])*t),EZ[k][i]+(EZ[k][i+1]-EZ[k][i])*t))>0.12){ hit=true; break; } } } if(hit) todo.add(k); }
+  todo.forEach(k=>{ fineEdge(k); const p=EPT[k], S=ECU[k]; const l=[]; for(let i=0;i<S.length;i++) l.push(links(k,p[2*i],p[2*i+1])); LK.set(k,l); });
   for(let it=0;it<10;it++){ const OF=new Map(), nu=new Map();
-    for(const k of todo){ const c=ECU[k], p=EPT[k], z=EZ[k], n=c.length, up=new Float32Array(n), dn=new Float32Array(n); for(let i=0;i<n;i++){ const e=pull(k,p[2*i],p[2*i+1],z[i])*0.5; if(e>0.03) up[i]=e; else if(e<-0.03) dn[i]=-e; }
+    for(const [k,lk] of LK){ const c=ECU[k], z=EZ[k], n=c.length, up=new Float32Array(n), dn=new Float32Array(n); for(let i=0;i<n;i++){ const e=pullL(lk[i],z[i])*0.5; if(e>0.03) up[i]=e; else if(e<-0.03) dn[i]=-e; }
       for(const a of [up,dn]){ for(let i=1;i<n;i++) a[i]=Math.max(a[i],a[i-1]-(c[i]-c[i-1])*0.06); for(let i=n-2;i>=0;i--) a[i]=Math.max(a[i],a[i+1]-(c[i+1]-c[i])*0.06); }
       const o=new Float32Array(n); for(let i=0;i<n;i++) o[i]=up[i]-dn[i]; OF.set(k,o); for(const [v,e] of [[EA[k],o[0]],[EB[k],o[n-1]]]) if(e){ const q=nu.get(v)||[0,0]; q[0]+=e; q[1]++; nu.set(v,q); } }
     OF.forEach((o,k)=>{ const z=EZ[k]; for(let i=0;i<z.length;i++) z[i]+=o[i]; });
