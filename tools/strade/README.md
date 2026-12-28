@@ -47,3 +47,8 @@ poi `build_strade.py` come sopra. Overture non segna le rotonde e spesso perde i
 lo script le ricava dalle vie OSM chiuse ad anello, corte e tonde (senso antiorario).
 Risultato (release 2026-12-16.0): 2350 incroci, 3012 tratti, 580 vie per le chiamate, 9 castelli, 8767 edifici.
 Il motore è in `derby/codice.js` (v3).
+
+## Togliere i grovigli (28/12)
+
+Dopo `build_strade.py`: `python3 tools/strade/semplifica.py derby/strade-sm.json /tmp/s.json` e poi copiare il risultato
+su `derby/strade-sm.json` (una volta sola: il file nel repo è già semplificato). Ponti e sottopassi li separa in altezza `codice.js` (DECK).
