@@ -2,12 +2,12 @@
 // File a parte, caricato dal Simulatore (codice.js). Fa sembrare il gioco un titolo PS1 senza toccare la guida:
 //  · immagine disegnata a bassa risoluzione (~240 righe) e ingrandita a pixel netti
 //  · vertici agganciati alla griglia dei pixel (i poligoni "tremano" come sulla PS1)
-//  · texture affini (si deformano un po' sui poligoni grandi) e senza filtro (pixel netti)
+//  · texture senza filtro (pixel netti); niente texture affini: sui prati da 25 m le deformavano troppo (Mat 28/12)
 //  · colori a 15 bit (32 livelli per canale) con retinatura ordinata 4×4
 //  · nebbia e orizzonte più vicini, come allora
 // Si accende e si spegne al volo (uniform condivisi: niente ricompilazione dei materiali).
 
-const ROWS = 240;            // righe dell'immagine interna (la PS1 andava a 240)
+const ROWS = 330;            // righe dell'immagine interna (Mat 28/12: a 240 era troppo sgranata sul telefono)
 
 export function ps1Install(THREE, { renderer, scene, camera, canvas }) {
   const U = { uPS1: { value: 0 }, uRes: { value: new THREE.Vector2(320, 240) } };
@@ -16,6 +16,7 @@ export function ps1Install(THREE, { renderer, scene, camera, canvas }) {
 
   function patch(m) {
     if (done.has(m)) return; done.add(m);
+    if (m.userData.noPs1) return;   // cartelli e targhe: restano nitidi e fermi
     if (!(m.isMeshLambertMaterial || m.isMeshBasicMaterial || m.isMeshPhongMaterial || m.isMeshStandardMaterial)) return;
     const prev = m.onBeforeCompile;
     m.onBeforeCompile = (sh, r) => {
@@ -27,9 +28,6 @@ export function ps1Install(THREE, { renderer, scene, camera, canvas }) {
           vec2 psH = uRes * 0.5;
           vec2 ndc = gl_Position.xy / gl_Position.w;
           gl_Position.xy = floor(ndc * psH + 0.5) / psH * gl_Position.w;
-          #ifdef USE_MAP
-            vMapUv *= gl_Position.w; vPsW = gl_Position.w;
-          #endif
         }`);
       sh.fragmentShader = 'uniform float uPS1;\nvarying float vPsW;\n' +
         'float psBayer(vec2 p){ int x=int(mod(p.x,4.0)), y=int(mod(p.y,4.0)); int i=x+y*4;\n' +
@@ -40,12 +38,12 @@ export function ps1Install(THREE, { renderer, scene, camera, canvas }) {
               diffuseColor *= sampledDiffuseColor;
             #endif`)
           .replace('#include <dithering_fragment>', `#include <dithering_fragment>
-            if (uPS1 > 0.5) gl_FragColor.rgb = floor(clamp(gl_FragColor.rgb, 0.0, 1.0) * 31.0 + psBayer(gl_FragCoord.xy)) / 31.0;`);
+            if (uPS1 > 0.5) gl_FragColor.rgb = floor(clamp(gl_FragColor.rgb, 0.0, 1.0) * 31.0 + 0.5 + (psBayer(gl_FragCoord.xy) - 0.5) * 0.6) / 31.0;`);
     };
     m.needsUpdate = true;
   }
   function tex(t) {
-    if (!t || !t.isTexture) return;
+    if (!t || !t.isTexture || t.userData.keep) return;
     if (texDone.get(t) === on) return; texDone.set(t, on);
     if (on) { t.userData.psMag = t.userData.psMag ?? t.magFilter; t.userData.psMin = t.userData.psMin ?? t.minFilter; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.anisotropy = 1; }
     else if (t.userData.psMag != null) { t.magFilter = t.userData.psMag; t.minFilter = t.userData.psMin; }

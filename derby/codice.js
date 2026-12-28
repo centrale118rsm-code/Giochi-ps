@@ -399,7 +399,7 @@ async function open() {
     try { if(!THREE) THREE = await import('./lib/three.module.min.js'); }
     catch(e) { fail('Non riesco a caricare il motore 3D. Controlla la connessione e riprova.'); return; }
     // motore grafico "PlayStation 1" (file a parte): se non arriva si gioca con la grafica moderna
-    if(!PS1M) { try { PS1M = await import('./cr/ps1.js?v=1'); } catch(e) { console.warn('ps1', e); PS1M = {}; } }
+    if(!PS1M) { try { PS1M = await import('./cr/ps1.js?v=2'); } catch(e) { console.warn('ps1', e); PS1M = {}; } }
     // le strade vere di San Marino (OpenStreetMap), scaricate una volta
     if(!ROADS) {
         $('crStartBtn').disabled = true; $('crStartBtn').textContent = 'CARICO LE STRADE…';
@@ -560,6 +560,25 @@ function at(de,s,o){   // punto e direzione a s metri dall'inizio del tratto ori
   let hx=(x1-x0)/sl, hy=(y1-y0)/sl; const hl=Math.hypot(hx,hy)||1; hx/=hl; hy/=hl;
   if(de&1){ hx=-hx; hy=-hy; } o.hx=hx; o.hy=hy; return o;
 }
+// Mat 28/12 "strade che si montano sopra": ogni incrocio ha un piano inclinato unico; le strade che ci arrivano
+// lo raggiungono dolcemente (anche di traverso), così nessuna strada passa sopra l'altra nell'incrocio
+const NGX=new Float32Array(NN), NGY=new Float32Array(NN), NRJ=new Float32Array(NN);
+{ const o={};
+  for(let v=0;v<NN;v++){ const ks=new Set(); for(const d of OUT[v]) ks.add(d>>1); for(const d of INC[v]) ks.add(d>>1); if(ks.size<2) continue;
+    let hwM=0; for(const k of ks) hwM=Math.max(hwM,EW(k)/2); const R=hwM*1.6+5; NRJ[v]=R;
+    let sxx=0.5, sxy=0, syy=0.5, sxz=0, syz=0;
+    for(const k of ks){ if(EA[k]===EB[k]) continue; const de=EA[k]===v?2*k:2*k+1, L=ELEN[k]; at(de,Math.min(R*0.8,L*0.45),o);
+      const dx=o.x-NX[v], dy=o.y-NY[v], dz=o.z-NZ[v]; sxx+=dx*dx; sxy+=dx*dy; syy+=dy*dy; sxz+=dx*dz; syz+=dy*dz; }
+    const det=sxx*syy-sxy*sxy; NGX[v]=(sxz*syy-syz*sxy)/det; NGY[v]=(syz*sxx-sxz*sxy)/det; }
+  for(let k=0;k<EN;k++){ if(EA[k]===EB[k]) continue; const p=EPT[k], cu=ECU[k], z=EZ[k], n=cu.length, L=cu[n-1];
+    for(const end of [0,1]){ const v=end?EB[k]:EA[k], R=Math.min(NRJ[v],L*0.5); if(!R) continue;
+      for(let i=0;i<n;i++){ const d=end?L-cu[i]:cu[i]; if(d>=R) continue; const t=d/R, w=t*t*(3-2*t);
+        const zp=NZ[v]+NGX[v]*(p[2*i]-NX[v])+NGY[v]*(p[2*i+1]-NY[v]); z[i]=zp*(1-w)+z[i]*w; } } } }
+// pendenza di traverso vicino a un incrocio (per i bordi della carreggiata)
+function sideSlope(k,i,mx,my){ const cu=ECU[k], L=cu[cu.length-1]; let best=0, bw=1;
+  for(const end of [0,1]){ const v=end?EB[k]:EA[k], R=Math.min(NRJ[v],L*0.5); if(!R) continue; const d=end?L-cu[i]:cu[i]; if(d>=R) continue;
+    const t=d/R, w=t*t*(3-2*t); if(w<bw){ bw=w; best=(1-w)*(NGX[v]*mx+NGY[v]*my); } }
+  return best; }
 // distanza minima da ogni incrocio ai "semi" (Dijkstra all'indietro, rispetta i sensi unici)
 function dijkstra(seeds){
   const D=new Float64Array(NN).fill(1e9), hd=[], hn=[];
@@ -669,7 +688,7 @@ const texKind=c=>c===0?0:c<=3?1:2;
 {
   const pos=[[],[],[]], uv=[[],[],[]], idx=[[],[],[]], sp=[], su=[], si=[];
   for(let k=0;k<EN;k++){
-    const c=ECLS[k], g=ONEW(k)?2:texKind(c), p=EPT[k], cu=ECU[k], n=cu.length, hw=EW(k)/2, y0=0.06-c*0.006, ez=EZ[k];
+    const c=ECLS[k], g=(ONEW(k)||(EFL[k]&2))?2:texKind(c), p=EPT[k], cu=ECU[k], n=cu.length, hw=EW(k)/2, y0=0.06-c*0.006, ez=EZ[k];
     const P=pos[g], U=uv[g], I=idx[g], base=P.length/3;
     for(let i=0;i<n;i++){
       // normale media tra i due pezzi vicini (giunti senza buchi)
@@ -679,8 +698,8 @@ const texKind=c=>c===0?0:c<=3?1:2;
       const tl=Math.hypot(tx,ty)||1; tx/=tl; ty/=tl;
       let mx=ty, my=-tx, sc=1;
       if(i>0&&i<n-1){ const dx=p[2*i+2]-p[2*i], dy=p[2*i+3]-p[2*i+1], l=Math.hypot(dx,dy)||1; sc=1/Math.max(.5,Math.abs(mx*(dy/l)-my*(dx/l))); }
-      const px=p[2*i], py=p[2*i+1], y=y0+ez[i];
-      P.push(px-mx*hw*sc,y,-(py-my*hw*sc), px+mx*hw*sc,y,-(py+my*hw*sc));
+      const px=p[2*i], py=p[2*i+1], y=y0+ez[i], ss=sideSlope(k,i,mx,my)*hw*sc;
+      P.push(px-mx*hw*sc,y-ss,-(py-my*hw*sc), px+mx*hw*sc,y+ss,-(py+my*hw*sc));
       const v=cu[i]/TILE[g]; U.push(0,v,1,v);
       if(i) { const a=base+2*(i-1); I.push(a,a+1,a+2, a+1,a+3,a+2); }
       SKIRT.push(i,px,py,mx,my,hw*sc,y,(EFL[k]&2)||cu[i]<12||cu[n-1]-cu[i]<12?1:0);   // la scarpata si fa dopo, quando c'è il prato
@@ -706,8 +725,7 @@ const texKind=c=>c===0?0:c<=3?1:2;
     const A=arms.map(de=>{ const hw=EW(de>>1)/2, r=Math.min(hwM*1.15+1.2,deLen(de)*0.45); at(de,r,o);
       return {hw, x:o.x, y:o.y, z:o.z, hx:o.hx, hy:o.hy, ang:Math.atan2(o.y-NY[v],o.x-NX[v])}; });
     // piano inclinato che passa per l'incrocio e per l'inizio di ogni strada (salite vere)
-    let sxx=0.5, sxy=0, syy=0.5, sxz=0, syz=0; for(const a of A){ const dx=a.x-NX[v], dy=a.y-NY[v], dz=a.z-NZ[v]; sxx+=dx*dx; sxy+=dx*dy; syy+=dy*dy; sxz+=dx*dz; syz+=dy*dz; }
-    const det=sxx*syy-sxy*sxy, gx=(sxz*syy-syz*sxy)/det, gy=(syz*sxx-sxz*sxy)/det, zp=(x,y)=>NZ[v]+gx*(x-NX[v])+gy*(y-NY[v])+0.085;
+    const gx=NGX[v], gy=NGY[v], zp=(x,y)=>NZ[v]+gx*(x-NX[v])+gy*(y-NY[v])+0.085;
     A.sort((a,b)=>a.ang-b.ang);
     const poly=[];
     for(let i=0;i<A.length;i++){ const a=A[i], b=A[(i+1)%A.length];
@@ -735,7 +753,7 @@ const texKind=c=>c===0?0:c<=3?1:2;
   const dg=new THREE.BufferGeometry(); dg.setAttribute('position',new THREE.Float32BufferAttribute(dp,3)); dg.setAttribute('uv',new THREE.Float32BufferAttribute(du,2)); dg.setIndex(di); dg.computeVertexNormals();
   const jt=ctex(cv(256,256,(x,w,h)=>asphalt(x,w,h))); jt.wrapS=jt.wrapT=THREE.RepeatWrapping; jt.anisotropy=maxAniso;
   roadRedraw.push(()=>{ asphalt(jt.image.getContext('2d'),256,256); jt.needsUpdate=true; });
-  const dm=new THREE.Mesh(dg,new THREE.MeshLambertMaterial({map:jt,side:THREE.DoubleSide})); dm.frustumCulled=false; scene.add(dm);
+  const dm=new THREE.Mesh(dg,new THREE.MeshLambertMaterial({map:jt,side:THREE.DoubleSide})); dm.frustumCulled=false; dm.userData.kind="j"; scene.add(dm);
 }
 
 const dummy=new THREE.Object3D();
@@ -794,11 +812,14 @@ function GH(x,y){ const G=GQ; let fx=(x-G.x0)/G.d, fy=(G.y1-y)/G.d; fx=Math.max(
 { const sp=[], su=[], si=[], need=[];
   for(let q=0;q<SKIRT.length;q+=8){ const i=SKIRT[q], px=SKIRT[q+1], py=SKIRT[q+2], mx=SKIRT[q+3], my=SKIRT[q+4], hw=SKIRT[q+5], y=SKIRT[q+6], nj=SKIRT[q+7], sb=sp.length/3;
     for(const sd of [-1,1]){ const ex=px+mx*hw*sd, ey=py+my*hw*sd; let D=hw+3, g=GH(px+mx*D*sd,py+my*D*sd);
-      need.push(!nj&&y-HT(px+mx*(hw+6)*sd,py+my*(hw+6)*sd)>0.8); const dz=Math.min(40,Math.max(3,y-g)); D=hw+dz; g=GH(px+mx*D*sd,py+my*D*sd); const yo=Math.min(y-3,g-0.4);
+      let nd=!nj&&y-HT(px+mx*(hw+6)*sd,py+my*(hw+6)*sd)>0.8; let dz=Math.min(40,Math.max(3,y-g));
+      // la scarpata non deve mai coprire un'altra strada lì sotto (Mat 28/12: strade che si montano sopra)
+      for(let q=1;q<=4&&nd;q++){ const t=q/4*dz; if(roadClear(px+mx*(hw+t)*sd,py+my*(hw+t)*sd)<0.4){ dz=Math.max(0.6,t-1.2); if(t<=1.5) nd=false; break; } }
+      need.push(nd); D=hw+dz; g=GH(px+mx*D*sd,py+my*D*sd); const yo=dz<3?y-dz:Math.min(y-3,g-0.4);
       const ox=px+mx*D*sd, oy=py+my*D*sd; sp.push(ex,y-0.03,-ey, ox,yo,-oy); su.push(ex/14,ey/14, ox/14,oy/14); }
     if(i){ const a=sb-4, nb=need.length; if(need[nb-2]||need[nb-4]) si.push(a,a+1,a+4, a+1,a+5,a+4); if(need[nb-1]||need[nb-3]) si.push(a+2,a+6,a+3, a+3,a+6,a+7); } }   // solo dove la strada sta sopra il prato
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(sp,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(su,2)); geo.setIndex(si); geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,groundMat); m.frustumCulled=false; scene.add(m); SKIRT.length=0; }
+  const m=new THREE.Mesh(geo,groundMat); m.frustumCulled=false; m.userData.kind="s"; scene.add(m); SKIRT.length=0; }
 // quota del terreno o dell'asfalto sotto un punto qualsiasi (ambulanze degli altri, persone, insegne)
 function surfZ(x,y){ const d=roadClear(x,y); if(d>=40) return GH(x,y); const zr=RZ.z+0.06, g=Math.max(GH(x,y),zr-Math.max(0,d)); if(d>=1.5) return g; return d<=0?zr:zr+(g-zr)*(d/1.5); }
 const BPOLY=[], BGRID=new Map(), BC=30, bkey=(x,y)=>Math.floor(x/BC)*100003+Math.floor(y/BC);
@@ -949,7 +970,7 @@ const inLot=(x,y)=>!!PSL&&PSL.inL(x,y);
   for(let k=0;k<EN;k++){
     const c=ECLS[k], L=ELEN[k], hw=EW(k)/2;
     if(c<=3){ for(let s=12,i=0;s<L-6;s+=38,i++){ at(2*k,s,o); const sd=i%2?1:-1, d=hw+1.2;
-      const x=o.x+o.hy*d*sd, y=o.y-o.hx*d*sd; if(roadClear(x,y)<0.8||inLot(x,y)) continue; const gz=Math.min(GH(x,y),o.z); poles.push({x,y:gz+3.6,z:-y}); heads.push({x:x-o.hy*1.1*sd,y:gz+7.2,z:-(y+o.hx*1.1*sd)}); pools.push({x:x-o.hy*2.6*sd,y:o.z+0.12,z:-(y+o.hx*2.6*sd)}); } }
+      const x=o.x+o.hy*d*sd, y=o.y-o.hx*d*sd; if(roadClear(x,y)<0.8||inLot(x,y)) continue; const gz=Math.min(GH(x,y),o.z); poles.push({x,y:gz+3.6,z:-y}); heads.push({x:x-o.hy*1.1*sd,y:gz+7.2,z:-(y+o.hx*1.1*sd)}); if(Math.abs(o.gz)<0.025) pools.push({x:x-o.hy*2.6*sd,y:o.z+0.14,z:-(y+o.hx*2.6*sd)}); } }
     if(c>=2){ for(let s=rnd()*30;s<L;s+=26+rnd()*48){ at(2*k,s,o); const sd=rnd()<.5?1:-1, d=hw+3+rnd()*16;
       const t={x:o.x+o.hy*d*sd, z:-(o.y-o.hx*d*sd), s:.8+rnd()*1.1, r:rnd()*6}; if(Math.hypot(t.x-PS_POS.cx,-t.z-PS_POS.cy)<22||roadClear(t.x,-t.z)<1.5+1.5*t.s||inLot(t.x,-t.z)) continue; t.y=GH(t.x,-t.z); (rnd()<.65?pines:bushes).push(t); } }
   }
@@ -975,10 +996,10 @@ const VIE=(()=>{ const out=[], seen=new Set(), o={};
       const x=o.x+o.hy*hw, y=o.y-o.hx*hw; if(roadClear(x,y)<0.5) continue;
       out.push({x,y,yaw:Math.atan2(-o.hx,o.hy),nm}); } }
   return out; })();
-const vieSigns=(()=>{ const pool=[], poleG=new THREE.CylinderGeometry(.05,.05,3.2,6), plateG=new THREE.PlaneGeometry(2.8,0.7), back=lam(0x9a9ea6);
+const vieSigns=(()=>{ const pool=[], poleG=new THREE.CylinderGeometry(.05,.05,3.2,6), plateG=new THREE.PlaneGeometry(3.6,0.9), back=lam(0x9a9ea6);
   for(let i=0;i<16;i++){ const g=new THREE.Group(); const pole=new THREE.Mesh(poleG,back); pole.position.y=1.6; g.add(pole);
-    const cvs=document.createElement('canvas'); cvs.width=512; cvs.height=128; const tx=new THREE.CanvasTexture(cvs); tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=maxAniso;
-    const mat=new THREE.MeshLambertMaterial({map:tx}); for(const r of [0,PI]){ const pl=new THREE.Mesh(plateG,mat); pl.position.set(0,3.0,0); pl.rotation.y=-PI/4+r; g.add(pl); }  // due facce: la scritta non è mai a specchio   // di sbieco: si legge da tutte e due le strade
+    const cvs=document.createElement('canvas'); cvs.width=512; cvs.height=128; const tx=new THREE.CanvasTexture(cvs); tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=maxAniso; tx.userData.keep=true;
+    const mat=new THREE.MeshBasicMaterial({map:tx}); mat.userData.noPs1=true; for(const r of [0,PI]){ const pl=new THREE.Mesh(plateG,mat); pl.position.set(0,3.0,0); pl.rotation.y=-PI/4+r; g.add(pl); }  // due facce: la scritta non è mai a specchio   // di sbieco: si legge da tutte e due le strade
     g.visible=false; scene.add(g); pool.push({g,cvs,tx,nm:null,id:-1}); }
   function draw(p,nm){ const c=p.cvs.getContext('2d'); c.fillStyle='#f5f4ef'; c.fillRect(0,0,512,128); c.strokeStyle='#1d2a5a'; c.lineWidth=8; c.strokeRect(10,10,492,108);
     c.fillStyle='#1d2a5a'; let px=58; c.font=FONT(800,px); while(c.measureText(nm).width>460&&px>24){ px-=2; c.font=FONT(800,px); } c.textAlign='center'; c.textBaseline='middle'; c.fillText(nm,256,68); p.tx.needsUpdate=true; }
@@ -1248,7 +1269,7 @@ const gantry=(function(){
   const g=new THREE.Group(); const m=lam(0x8d939e);
   const pl=mesh(boxG(0.4,7.8,0.4),m,-6,3.9,0,g), pr=mesh(boxG(0.4,7.8,0.4),m,6,3.9,0,g);
   const beam=mesh(new THREE.BoxGeometry(1,0.45,0.5),m,0,7.6,0,g);
-  const sign=mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:signTex}),0,5.6,0.3,g);
+  const sign=mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:signTex}),0,5.6,0.3,g); signTex.userData.keep=true; sign.material.userData.noPs1=true;
   const gl=new THREE.SpriteMaterial({map:glowTex,color:0x8fb8ff,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false});
   for(const x of [-3,0,3]){ const s=new THREE.Sprite(gl); s.position.set(x,6.6,0.7); s.scale.set(3,3,1); g.add(s); }
   g.visible=false; scene.add(g);
@@ -1869,7 +1890,7 @@ function ghostMake(){
 }
 // nome sopra l'ambulanza (Mat 27/12): grandezza fissa sullo schermo, leggibile da vicino e da lontano
 function nameTag(g){
-  const cvs=document.createElement('canvas'); cvs.width=256; cvs.height=64; const tx=new THREE.CanvasTexture(cvs); tx.colorSpace=THREE.SRGBColorSpace;
+  const cvs=document.createElement('canvas'); cvs.width=256; cvs.height=64; const tx=new THREE.CanvasTexture(cvs); tx.userData.keep=true; tx.colorSpace=THREE.SRGBColorSpace;
   const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthWrite:false,depthTest:false,transparent:true,sizeAttenuation:false,fog:false}));
   lab.scale.set(0.2,0.05,1); lab.position.y=3.9; lab.renderOrder=10; g.add(lab);
   return {cvs,tx,lab};
@@ -2161,7 +2182,7 @@ function botStep(dt){
 
 // ── traffico sulle strade vere ──
 function carPose(c){ at(c.de,c.s,T4); c.x=T4.x+T4.hy*c.off; c.y=T4.y-T4.hx*c.off; c.z=T4.z+0.06; c.gz=T4.gz; const a=c.skew||0, ca=Math.cos(a), sa=Math.sin(a); c.hx=T4.hx*ca-T4.hy*sa; c.hy=T4.hx*sa+T4.hy*ca; }
-function baseOff(c){ const k=c.de>>1, cl=ECLS[k]; if(ONEW(k)||(EFL[k]&2)) return c.fast?-0.9:0.9; return cl===0?WID[0]*(c.fast?0.125:0.375):WID[cl]/4; }
+function baseOff(c){ const k=c.de>>1, cl=ECLS[k]; if(EFL[k]&2) return 0.6; if(ONEW(k)) return c.fast?-0.9:0.9; return cl===0?WID[0]*(c.fast?0.125:0.375):WID[cl]/4; }
 function spawnCar(){
   const r=Math.random(), want=r<0.04?'tractor':r<0.72?'car':r<0.9?'van':'truck';
   const c=cars.find(k=>!k.active&&k.type===want)||cars.find(k=>!k.active&&!k.special&&k.type!=='tractor'); if(!c) return;
