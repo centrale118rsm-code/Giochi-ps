@@ -525,6 +525,12 @@ R.E.forEach((e,k)=>{
 });
 // ══ salite e discese vere di San Marino (Mat 27/12): quote ogni 25 m (quote-sm.png), in metri sopra l'origine ══
 const QZ=QUOTE&&QUOTE.z?QUOTE:null;
+// Mat 28/12 "le strade non sono omogenee": le quote ogni 25 m hanno gobbe e gradini; si lisciano (circa 35 m) una volta sola,
+// così strade e prato seguono la stessa superficie morbida e le salite vere restano
+if(QZ&&!QZ._sm){ const w=QZ.w, h=QZ.h; let a=Float32Array.from(QZ.z), b=new Float32Array(w*h);
+  for(let it=0;it<4;it++){ for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const q=j*w+i; b[q]=(a[i?q-1:q]+2*a[q]+a[i<w-1?q+1:q])/4; }
+    for(let j=0;j<h;j++) for(let i=0;i<w;i++){ const q=j*w+i; a[q]=(b[j?q-w:q]+2*b[q]+b[j<h-1?q+w:q])/4; } }
+  QZ.z=a; QZ._sm=true; }
 const HT0=(x,y)=>{ if(!QZ) return 0; let fx=(x-QZ.x0)/QZ.d, fy=(QZ.y1-y)/QZ.d; fx=Math.max(0,Math.min(QZ.w-1.001,fx)); fy=Math.max(0,Math.min(QZ.h-1.001,fy));
   const i=fx|0, j=fy|0, ax=fx-i, ay=fy-j, w=QZ.w, z=QZ.z, a=j*w+i; return (z[a]*(1-ax)+z[a+1]*ax)*(1-ay)+(z[a+w]*(1-ax)+z[a+w+1]*ax)*ay; };
 const ZB=HT0(0,0), HT=(x,y)=>HT0(x,y)-ZB;
@@ -546,9 +552,13 @@ for(let k=0;k<EN;k++){ const p=EPT[k], cu=ECU[k], n=cu.length, L=cu[n-1]||1, za=
 const WID=[19,13,12,10.5,9,7];              // larghezza della carreggiata per classe (Mat 27/12: strade più grandi, prima 15/9,5/8,5/7,5/6,5/5)
 const SPD=[30,25,21,18,14,10];               // velocità di crociera dell'ambulanza (m/s)
 const ONEW=k=>(EFL[k]&3)===1;                // senso unico (carreggiata separata), non rotonda
-const EW=k=>WID[ECLS[k]]*(ONEW(k)?0.62:(EFL[k]&2)?0.72:1);    // larghezza disegnata e guidabile
+// larghezza uguale per tutta la via: vale la classe più lunga tra i pezzi con lo stesso nome (Mat 28/12: strade omogenee)
+const ECW=(()=>{ const c=Uint8Array.from(ECLS), T=new Map(); for(let k=0;k<EN;k++){ if(ENM[k]<0||EFL[k]&2||ECLS[k]===0||ECLS[k]===5) continue; let t=T.get(ENM[k]); if(!t) T.set(ENM[k],t=new Float64Array(6)); t[ECLS[k]]+=ELEN[k]; }
+  for(let k=0;k<EN;k++){ const t=T.get(ENM[k]); if(!t||EFL[k]&2||ECLS[k]===0||ECLS[k]===5) continue; let b=ECLS[k]; for(let i=1;i<5;i++) if(t[i]>t[b]) b=i; c[k]=b; } return c; })();
+const EW=k=>WID[ECW[k]]*(ONEW(k)?0.62:(EFL[k]&2)?0.72:1);    // larghezza disegnata e guidabile
 // Mat 28/12 "un groviglio di strade": dove due vie si scavalcano davvero (ponte o galleria nei dati) devono stare a quote diverse.
 // Il ponte sale e la via sotto scende, con rampe dolci (8%) che continuano anche sulle strade collegate.
+let fineEdge=null;
 const DECK=[];   // campate dei ponti: {k tratto sopra, s0, s1, hw, z}
 { const lev=k=>EFL[k]&8?2:EFL[k]&4?0:1, GAP=5.8, SLP=0.08, FLAT=12, CR=[];
   const sp=[]; for(let k=0;k<EN;k++) if(EFL[k]&12) sp.push(k);
@@ -562,7 +572,7 @@ const DECK=[];   // campate dei ponti: {k tratto sopra, s0, s1, hw, z}
       CR.push(lev(k)>lev(l)?{u:k,su:sk,d:l,sd:sl,sn}:{u:l,su:sl,d:k,sd:sk,sn}); } }
   // più punti sui tratti vicini agli scavalchi, altrimenti la rampa non si può piegare
   const zAt=(k,s)=>{ const c=ECU[k], z=EZ[k]; let i=0; while(i<c.length-2&&c[i+1]<s) i++; return z[i]+(z[i+1]-z[i])*Math.max(0,Math.min(1,(s-c[i])/((c[i+1]-c[i])||1e-6))); };
-  const fine=new Set(), fineEdge=k=>{ if(fine.has(k)) return; fine.add(k); const p=EPT[k], c=ECU[k], z=EZ[k], P=[p[0],p[1]], C=[0], Z=[z[0]];
+  const fine=new Set(); fineEdge=k=>{ if(fine.has(k)) return; fine.add(k); const p=EPT[k], c=ECU[k], z=EZ[k], P=[p[0],p[1]], C=[0], Z=[z[0]];
     for(let i=1;i<c.length;i++){ const m=Math.max(1,Math.ceil((c[i]-c[i-1])/5)); for(let q=1;q<=m;q++){ const t=q/m; P.push(p[2*i-2]+(p[2*i]-p[2*i-2])*t,p[2*i-1]+(p[2*i+1]-p[2*i-1])*t); C.push(c[i-1]+(c[i]-c[i-1])*t); Z.push(z[i-1]+(z[i]-z[i-1])*t); } }
     EPT[k]=Float32Array.from(P); ECU[k]=Float32Array.from(C); EZ[k]=Float32Array.from(Z); };
   const lift=(list)=>{ // list: [tratto, s, quanto]; la quota extra cala con la distanza lungo le strade
@@ -635,6 +645,11 @@ const NGX=new Float32Array(NN), NGY=new Float32Array(NN), NRJ=new Float32Array(N
     for(const end of [0,1]){ const v=end?EB[k]:EA[k], R=Math.min(NRJ[v],L*0.5); if(!R) continue;
       for(let i=0;i<n;i++){ const d=end?L-cu[i]:cu[i]; if(d>=R) continue; const t=d/R, w=t*t*(3-2*t);
         const zp=NZ[v]+NGX[v]*(p[2*i]-NX[v])+NGY[v]*(p[2*i+1]-NY[v]); z[i]=zp*(1-w)+z[i]*w; } } } }
+// niente gobbe: dove la pendenza cambia di colpo il profilo si liscia, lasciando fermi i due incroci
+for(let k=0;k<EN;k++){ if(EFL[k]&14||ELEN[k]<12) continue; { const c=ECU[k], z=EZ[k]; let g0=null, bad=false; for(let i=1;i<c.length;i++){ const l=c[i]-c[i-1]; if(l<0.5) continue; const g=(z[i]-z[i-1])/l; if(g0!==null&&Math.abs(g-g0)>0.025) bad=true; g0=g; } if(!bad) continue; }
+  fineEdge(k); const c=ECU[k], n=c.length, L=c[n-1]; let z=EZ[k]; if(n<4) continue; const E0=Math.min(6,L*0.2);
+  for(let it=0;it<40;it++){ const q=z.slice(); for(let i=1;i<n-1;i++){ if(c[i]<E0||L-c[i]<E0) continue; const a=c[i]-c[i-1], b=c[i+1]-c[i]; if(a+b<1e-3) continue; const m=(z[i-1]*b+z[i+1]*a)/(a+b); q[i]=z[i]+(m-z[i])*0.6; } z=q; }
+  EZ[k]=z; }
 // pendenza di traverso vicino a un incrocio (per i bordi della carreggiata)
 function sideSlope(k,i,mx,my){ const cu=ECU[k], L=cu[cu.length-1]; let best=0, bw=1;
   for(const end of [0,1]){ const v=end?EB[k]:EA[k], R=Math.min(NRJ[v],L*0.5); if(!R) continue; const d=end?L-cu[i]:cu[i]; if(d>=R) continue;
@@ -719,6 +734,13 @@ const moonTex=ctex(cv(256,256,(x,w)=>{
   x.fillStyle='rgba(150,150,140,.25)'; [[118,120,8],[138,134,6],[124,142,4],[140,114,4]].forEach(c=>{x.beginPath();x.arc(c[0],c[1],c[2],0,7);x.fill();});
 }));
 
+// una superficie grande quanto la mappa, divisa in quadri da 400 m: si disegnano solo quelli inquadrati (telefoni più fluidi)
+function addTiles(geo,mat,kind){ const p=geo.attributes.position.array, ix=geo.index.array, M=new Map();
+  for(let i=0;i<ix.length;i+=3){ const a=3*ix[i], q=Math.floor(p[a]/400)*10007+Math.floor(p[a+2]/400); let l=M.get(q); if(!l) M.set(q,l=[]); l.push(ix[i],ix[i+1],ix[i+2]); }
+  M.forEach(l=>{ let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9; for(const v of l){ const x=p[3*v],y=p[3*v+1],z=p[3*v+2]; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; if(z<z0)z0=z; if(z>z1)z1=z; }
+    const g=new THREE.BufferGeometry(); for(const n in geo.attributes) g.setAttribute(n,geo.attributes[n]); g.setIndex(l);
+    g.boundingSphere=new THREE.Sphere(new THREE.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),Math.hypot(x1-x0,y1-y0,z1-z0)/2+1);
+    const m=new THREE.Mesh(g,mat); m.userData.kind=kind; scene.add(m); }); }
 const SOLID=[];   // superfici disegnate su cui si guida: [punti, triangoli, a chi appartengono]
 const SKIRT=[];   // bordi delle strade, per la scarpata
 let JPTS=[];   // vertici di incroci e rotonde (per abbassare il prato sotto l'asfalto)
@@ -746,11 +768,13 @@ function roadTexOf(kind){
 const groundMat=new THREE.MeshLambertMaterial({map:grassTex, side:THREE.DoubleSide});
 const roadMats=[0,1,2].map(k=>new THREE.MeshLambertMaterial({map:roadTexOf(k)}));
 const TILE=[16,12,12];
-const texKind=c=>c===0?0:c<=3?1:2;
+const texKind=c=>c===0?0:c<=4?1:2;
 {
+  // dove una via continua nella successiva con un'altra larghezza si passa dall'una all'altra in 20 m, senza gradino
+  const joinW=(v,k)=>{ const s=new Set(); for(const d of OUT[v]) s.add(d>>1); for(const d of INC[v]) s.add(d>>1); if(s.size!==2) return 0; const o=[...s].find(x=>x!==k); return o===undefined||(EFL[o]|EFL[k])&2?0:(EW(o)+EW(k))/4; };
   const pos=[[],[],[]], uv=[[],[],[]], idx=[[],[],[]], own=[[],[],[]];
   for(let k=0;k<EN;k++){
-    const c=ECLS[k], g=(ONEW(k)||(EFL[k]&2))?2:texKind(c), p=EPT[k], cu=ECU[k], n=cu.length, hw=EW(k)/2, y0=0.06-c*0.006, ez=EZ[k];
+    const c=ECLS[k], g=(ONEW(k)||(EFL[k]&2))?2:texKind(c), p=EPT[k], cu=ECU[k], n=cu.length, hw0=EW(k)/2, ta=joinW(EA[k],k), tb=joinW(EB[k],k), y0=0.06-c*0.006, ez=EZ[k];
     const P=pos[g], U=uv[g], I=idx[g], base=P.length/3;
     for(let i=0;i<n;i++){
       // normale media tra i due pezzi vicini (giunti senza buchi)
@@ -760,6 +784,7 @@ const texKind=c=>c===0?0:c<=3?1:2;
       const tl=Math.hypot(tx,ty)||1; tx/=tl; ty/=tl;
       let mx=ty, my=-tx, sc=1;
       if(i>0&&i<n-1){ const dx=p[2*i+2]-p[2*i], dy=p[2*i+3]-p[2*i+1], l=Math.hypot(dx,dy)||1; sc=1/Math.max(.5,Math.abs(mx*(dy/l)-my*(dx/l))); }
+      let hw=hw0; { const q=Math.min(20,cu[n-1]/2)||1, a=cu[i], b=cu[n-1]-cu[i]; if(ta&&a<q) hw=ta+(hw0-ta)*a/q; else if(tb&&b<q) hw=tb+(hw0-tb)*b/q; }
       const px=p[2*i], py=p[2*i+1], y=y0+ez[i], ss=sideSlope(k,i,mx,my)*hw*sc;
       P.push(px-mx*hw*sc,y-ss,-(py-my*hw*sc), px+mx*hw*sc,y+ss,-(py+my*hw*sc));
       const v=cu[i]/TILE[g]; U.push(0,v,1,v);
@@ -771,7 +796,7 @@ const texKind=c=>c===0?0:c<=3?1:2;
     const geo=new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(pos[g],3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv[g],2));
     geo.setIndex(idx[g]); geo.computeVertexNormals();
-    const m=new THREE.Mesh(geo,roadMats[g]); m.frustumCulled=false; m.userData.kind="r"; SOLID.push([pos[g],idx[g],own[g]]); scene.add(m);
+    addTiles(geo,roadMats[g],"r"); SOLID.push([pos[g],idx[g],own[g]]);
   }
   // incroci (Mat 27/12 "smussa gli angoli"): un pezzo d'asfalto che unisce i bordi delle strade con curve raccordate,
   // non più un disco; copre anche le righe dentro l'incrocio come nella realtà
@@ -815,7 +840,7 @@ const texKind=c=>c===0?0:c<=3?1:2;
   const dg=new THREE.BufferGeometry(); dg.setAttribute('position',new THREE.Float32BufferAttribute(dp,3)); dg.setAttribute('uv',new THREE.Float32BufferAttribute(du,2)); dg.setIndex(di); dg.computeVertexNormals();
   const jt=ctex(cv(256,256,(x,w,h)=>asphalt(x,w,h))); jt.wrapS=jt.wrapT=THREE.RepeatWrapping; jt.anisotropy=maxAniso;
   roadRedraw.push(()=>{ asphalt(jt.image.getContext('2d'),256,256); jt.needsUpdate=true; });
-  const dm=new THREE.Mesh(dg,new THREE.MeshLambertMaterial({map:jt,side:THREE.DoubleSide})); dm.frustumCulled=false; dm.userData.kind="j"; SOLID.push([dp,di,-1]); scene.add(dm);
+  addTiles(dg,new THREE.MeshLambertMaterial({map:jt,side:THREE.DoubleSide}),"j"); SOLID.push([dp,di,-1]);
 }
 
 const dummy=new THREE.Object3D();
@@ -859,34 +884,42 @@ const roadClear=(()=>{ const C=40, G=new Map(), key=(i,j)=>i*100003+j;
     return best; }; })();
 // ── prato in salita e discesa: griglia da 25 m con le quote vere, abbassata sotto ogni strada e incrocio
 // (così l'erba non spunta mai sull'asfalto). GH(x,y) = quota del prato, uguale ai triangoli disegnati ──
-const GQ=(()=>{ const x0=QZ?QZ.x0:-6000, y1=QZ?QZ.y1:7000, d=QZ?QZ.d:200, w=QZ?QZ.w:61, h=QZ?QZ.h:66, z=new Float32Array(w*h);
-  for(let j=0;j<h;j++) for(let i=0;i<w;i++) z[j*w+i]=QZ?QZ.z[j*w+i]-ZB:0;
-  const low=(x,y,zr)=>{ const fx=(x-x0)/d, fy=(y1-y)/d, i=Math.floor(fx), j=Math.floor(fy); if(i<0||j<0||i>=w-1||j>=h-1) return;
-    for(const a of [j*w+i, j*w+i+1, (j+1)*w+i, (j+1)*w+i+1]) if(z[a]>zr) z[a]=zr; };
+// Mat 28/12: vicino alle strade la griglia è più fitta (12,5 m) e il prato si appoggia alla strada e poi sfuma nella collina:
+// niente fossi e gradini ai lati
+const GQ=(()=>{ const x0=QZ?QZ.x0:-6000, y1=QZ?QZ.y1:7000, d=QZ?QZ.d:200, w=QZ?QZ.w:61, h=QZ?QZ.h:66, K=QZ?2:1, e=d/K, W=(w-1)*K+1, H=(h-1)*K+1, z=new Float32Array(W*H), RF=new Uint8Array(w*h);
+  if(QZ) for(let j=0;j<H;j++) for(let i=0;i<W;i++){ const ci=Math.min(w-2,Math.floor(i/K)), cj=Math.min(h-2,Math.floor(j/K)), ax=i/K-ci, ay=j/K-cj, a=cj*w+ci, q=QZ.z; z[j*W+i]=(ax+ay<=1?q[a]+(q[a+1]-q[a])*ax+(q[a+w]-q[a])*ay:q[a+w+1]+(q[a+w]-q[a+w+1])*(1-ax)+(q[a+1]-q[a+w+1])*(1-ay))-ZB; }
+  const FAR=30, ND=new Float32Array(W*H).fill(99), NR=new Float32Array(W*H), o={};
+  if(QZ) for(let k=0;k<EN;k++){ const L=ELEN[k], hw=EW(k)/2; for(let s=0;s<=L;s+=5){ if(DECK.length&&inDeck(k,s)) continue; at(2*k,s,o); const fx=(o.x-x0)/e, fy=(y1-o.y)/e, r=(FAR+hw)/e;
+      for(let j=Math.max(0,Math.ceil(fy-r));j<=Math.min(H-1,fy+r);j++) for(let i=Math.max(0,Math.ceil(fx-r));i<=Math.min(W-1,fx+r);i++){ const dd=Math.hypot(i-fx,j-fy)*e-hw, q=j*W+i; if(dd<ND[q]){ ND[q]=dd; NR[q]=o.z; } } } }
+  const mark=(i,j)=>{ for(let b=Math.max(0,Math.ceil(j/K)-1);b<=Math.min(h-2,Math.floor(j/K));b++) for(let a=Math.max(0,Math.ceil(i/K)-1);a<=Math.min(w-2,Math.floor(i/K));a++) RF[b*w+a]=1; };
+  for(let j=0;j<H;j++) for(let i=0;i<W;i++){ const q=j*W+i; if(ND[q]>=FAR) continue; let t=Math.max(0,(ND[q]-5)/(FAR-5)); t=t*t*(3-2*t); z[q]=(NR[q]-0.2)*(1-t)+z[q]*t; mark(i,j); }
+  const low=(x,y,zr)=>{ const i=Math.floor((x-x0)/e), j=Math.floor((y1-y)/e); if(i<0||j<0||i>=W-1||j>=H-1) return;
+    for(const a of [j*W+i, j*W+i+1, (j+1)*W+i, (j+1)*W+i+1]) if(z[a]>zr){ z[a]=zr; mark(a%W,Math.floor(a/W)); } };
   for(let k=0;k<EN;k++){ const p=EPT[k], cu=ECU[k], ez=EZ[k], n=cu.length, hw=EW(k)/2+0.6;
     for(let i=0;i<n-1;i++){ const ax=p[2*i], ay=p[2*i+1], dx=p[2*i+2]-ax, dy=p[2*i+3]-ay, L=Math.hypot(dx,dy)||1e-6, nx=-dy/L, ny=dx/L, m=Math.ceil(L/3);
-      for(let s2=0;s2<=m;s2++){ const t=s2/m, cx=ax+dx*t, cy=ay+dy*t, zr=ez[i]+(ez[i+1]-ez[i])*t-0.3;
+      for(let s2=0;s2<=m;s2++){ const t=s2/m, cx=ax+dx*t, cy=ay+dy*t, zr=ez[i]+(ez[i+1]-ez[i])*t-0.2;
         for(const off of [-hw,-hw/2,0,hw/2,hw]) low(cx+nx*off,cy+ny*off,zr); } } }
-  for(let i=0;i<JPTS.length;i+=3) low(JPTS[i],-JPTS[i+2],JPTS[i+1]-0.35);
-  return {x0,y1,d,w,h,z}; })();
+  for(let i=0;i<JPTS.length;i+=3) low(JPTS[i],-JPTS[i+2],JPTS[i+1]-0.3);
+  return {x0,y1,d,w,h,z,K,e,W,H,RF}; })();
 function GH(x,y){ const G=GQ; let fx=(x-G.x0)/G.d, fy=(G.y1-y)/G.d; fx=Math.max(0,Math.min(G.w-1.001,fx)); fy=Math.max(0,Math.min(G.h-1.001,fy));
-  const i=fx|0, j=fy|0, ax=fx-i, ay=fy-j, w=G.w, z=G.z, a=j*w+i;
-  return ax+ay<=1 ? z[a]+(z[a+1]-z[a])*ax+(z[a+w]-z[a])*ay : z[a+w+1]+(z[a+w]-z[a+w+1])*(1-ax)+(z[a+1]-z[a+w+1])*(1-ay); }
+  const K=G.K, W=G.W, z=G.z; let i=fx|0, j=fy|0, ax=fx-i, ay=fy-j, a, q=K;
+  if(G.RF[j*G.w+i]){ fx*=K; fy*=K; i=fx|0; j=fy|0; ax=fx-i; ay=fy-j; a=j*W+i; q=1; } else a=j*K*W+i*K;
+  const v=q*W; return ax+ay<=1 ? z[a]+(z[a+q]-z[a])*ax+(z[a+v]-z[a])*ay : z[a+v+q]+(z[a+v]-z[a+v+q])*(1-ax)+(z[a+q]-z[a+v+q])*(1-ay); }
 // scarpata d'erba ai lati di ogni strada: scende (o sale) dal bordo dell'asfalto fino al prato, a 45°
 { const sp=[], su=[], si=[], need=[];
   for(let q=0;q<SKIRT.length;q+=8){ const i=SKIRT[q], px=SKIRT[q+1], py=SKIRT[q+2], mx=SKIRT[q+3], my=SKIRT[q+4], hw=SKIRT[q+5], y=SKIRT[q+6], nj=SKIRT[q+7], sb=sp.length/3;
     for(const sd of [-1,1]){ const ex=px+mx*hw*sd, ey=py+my*hw*sd; let D=hw+3, g=GH(px+mx*D*sd,py+my*D*sd);
-      let nd=!nj&&y-HT(px+mx*(hw+6)*sd,py+my*(hw+6)*sd)>0.8; let dz=Math.min(40,Math.max(3,y-g));
+      let nd=!nj&&y-g>0.3; let dz=Math.min(40,Math.max(2,(y-g)*1.7));
       // la scarpata non deve mai coprire un'altra strada lì sotto (Mat 28/12: strade che si montano sopra)
       for(let q=1;q<=8;q++){ const t=q/8*dz; if(roadClear(px+mx*(hw+t)*sd,py+my*(hw+t)*sd)<0.4){ dz=Math.max(0.6,t-1.2); break; } }
-      need.push(nd); D=hw+dz; g=GH(px+mx*D*sd,py+my*D*sd); const yo=Math.min(y-dz,g-0.4);
+      need.push(nd); D=hw+dz; g=GH(px+mx*D*sd,py+my*D*sd); const yo=g-0.3;
       const ox=px+mx*D*sd, oy=py+my*D*sd; sp.push(ex,y-0.03,-ey, ox,yo,-oy); su.push(ex/14,ey/14, ox/14,oy/14); }
     if(i){ const a=sb-4, nb=need.length;
       // un pezzo di scarpata che finirebbe sull'asfalto di un'altra via non si disegna
       const free=(e0,o0,e1,o1)=>{ for(const u of [0.25,0.5,0.75]) for(const w of [0.3,0.65,1]){ const X=j=>sp[3*e0+j]*(1-u)*(1-w)+sp[3*o0+j]*(1-u)*w+sp[3*e1+j]*u*(1-w)+sp[3*o1+j]*u*w; if(roadClear(X(0),-X(2))<-0.35) return false; } return true; };
       if((need[nb-2]||need[nb-4])&&free(a,a+1,a+4,a+5)) si.push(a,a+1,a+4, a+1,a+5,a+4); if((need[nb-1]||need[nb-3])&&free(a+2,a+3,a+6,a+7)) si.push(a+2,a+6,a+3, a+3,a+6,a+7); } }   // solo dove la strada sta sopra il prato
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(sp,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(su,2)); geo.setIndex(si); geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,groundMat); m.frustumCulled=false; m.userData.kind="s"; scene.add(m); SKIRT.length=0; SOLID.push([sp,si,-2]); }
+  addTiles(geo,groundMat,"s"); SKIRT.length=0; SOLID.push([sp,si,-2]); }
 // Mat 28/12 "ci si infila sotto le strade": l'ambulanza poggia sui triangoli davvero disegnati (asfalto, incroci, scarpate), in una griglia da 15 m
 const FLOOR=(()=>{ const C=15; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9, nt=0; for(const [p,ix] of SOLID){ nt+=ix.length/3; for(let i=0;i<p.length;i+=3){ x0=Math.min(x0,p[i]); x1=Math.max(x1,p[i]); y0=Math.min(y0,-p[i+2]); y1=Math.max(y1,-p[i+2]); } }
   const w=Math.floor((x1-x0)/C)+1, h=Math.floor((y1-y0)/C)+1, T=new Float32Array(nt*9), O=new Int32Array(nt), st=new Int32Array(w*h+1); let n=0;
@@ -896,17 +929,19 @@ const FLOOR=(()=>{ const C=15; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9, nt=0; for(cons
   for(let t=0;t<nt;t++) each(t,c=>st[c+1]++); for(let i=0;i<w*h;i++) st[i+1]+=st[i];
   const L=new Int32Array(st[w*h]), at0=st.slice(); for(let t=0;t<nt;t++) each(t,c=>{ L[at0[c]++]=t; }); SOLID.length=0;
   return {C,x0,y0,w,h,T,O,st,L}; })();
-const FL={z:0,own:-3,wall:false,max:0}, STEP=1.3;   // own: ≥0 tratto di strada, -1 incrocio, -2 scarpata, -3 prato
-// superficie più alta raggiungibile da chi sta a quota zref; wall = c'è un terrapieno davanti (non un ponte); max = la più alta, ponti esclusi
-function floorAt(x,y,zref){ const F=FLOOR, g=GH(x,y); FL.z=g; FL.own=-3; FL.wall=false; FL.max=g; const i=Math.floor((x-F.x0)/F.C), j=Math.floor((y-F.y0)/F.C); if(i<0||j<0||i>=F.w||j>=F.h) return FL;
+const FL={z:0,own:-3,max:0}, STEP=1.3;   // own: ≥0 tratto di strada, -1 incrocio, -2 scarpata, -3 prato
+// superficie più alta sotto il mezzo; i ponti contano solo se zref è già alla loro quota. Niente muri sull'erba: sulle scarpate si sale sempre
+// (Mat 28/12, video: contro i terrapieni si restava bloccati); max = la più alta, ponti esclusi
+function floorAt(x,y,zref){ const F=FLOOR, g=GH(x,y); FL.z=g; FL.own=-3; FL.max=g; const i=Math.floor((x-F.x0)/F.C), j=Math.floor((y-F.y0)/F.C); if(i<0||j<0||i>=F.w||j>=F.h) return FL;
   const T=F.T, c=j*F.w+i; let lo=1e9, lown=-3;
   for(let q=F.st[c];q<F.st[c+1];q++){ const t=F.L[q], a=9*t, x3=T[a+6], y3=T[a+7], ux=T[a]-x3, uy=T[a+1]-y3, vx=T[a+3]-x3, vy=T[a+4]-y3, D=ux*vy-uy*vx; if(D<1e-7&&D>-1e-7) continue;
     const px=x-x3, py=y-y3, u=(px*vy-py*vx)/D, v=(ux*py-uy*px)/D; if(u<-1e-4||v<-1e-4||u+v>1.0001) continue;
     const z=T[a+8]+u*(T[a+2]-T[a+8])+v*(T[a+5]-T[a+8]); let o=F.O[t]; const dk=o>=EN; if(dk) o-=EN;
     if(!dk&&z>FL.max) FL.max=z;
-    if(z<=zref+STEP){ if(z>FL.z){ FL.z=z; FL.own=o; } } else if(!dk||z<zref+3.5) FL.wall=true; }
-  if(g>zref+STEP&&FL.own===-3) FL.wall=true;
+    if((!dk||z<=zref+STEP)&&z>FL.z){ FL.z=z; FL.own=o; } }
   return FL; }
+// piazzale del PS: sopra il prato e sopra le scarpate delle strade intorno
+const lotZ=(x,y)=>Math.max(surfZ(x,y),floorAt(x,y,0).max);
 // cavalcavia: soletta di cemento, parapetti e spalle
 { const pos=[], idx=[], o={}; const quad=(a,b,c,d)=>{ const n=pos.length/3; pos.push(...a,...b,...c,...d); idx.push(n,n+1,n+2,n,n+2,n+3); };
   for(const d of DECK){ if(d.gap<3) continue; const m=Math.max(2,Math.ceil((d.s1-d.s0)/4)), w=d.hw+0.35, V=(q,sd,dz)=>[q.x+q.hy*w*sd,q.z+dz,-(q.y-q.hx*w*sd)];
@@ -1061,8 +1096,10 @@ const inLot=(x,y)=>!!PSL&&PSL.inL(x,y);
   const G=GQ, CH=20;
   for(let cj=0;cj<G.h-1;cj+=CH) for(let ci=0;ci<G.w-1;ci+=CH){
     const nw=Math.min(CH,G.w-1-ci), nh=Math.min(CH,G.h-1-cj), pos=[], uv=[], idx=[];
-    for(let j=0;j<=nh;j++) for(let i=0;i<=nw;i++){ const x=G.x0+(ci+i)*G.d, y=G.y1-(cj+j)*G.d; pos.push(x,G.z[(cj+j)*G.w+ci+i]-0.02,-y); uv.push(x/14,y/14); }
-    for(let j=0;j<nh;j++) for(let i=0;i<nw;i++){ const a=j*(nw+1)+i, b=a+1, c=a+nw+1, d=c+1; idx.push(a,c,b, b,c,d); }
+    for(let j=0;j<=nh;j++) for(let i=0;i<=nw;i++){ const x=G.x0+(ci+i)*G.d, y=G.y1-(cj+j)*G.d; pos.push(x,G.z[(cj+j)*G.K*G.W+(ci+i)*G.K]-0.02,-y); uv.push(x/14,y/14); }
+    const K=G.K, fv=new Map(), V=(i,j)=>{ if(i%K===0&&j%K===0) return j/K*(nw+1)+i/K; const q=j*4096+i; let v=fv.get(q); if(v===undefined){ v=pos.length/3; const gi=ci*K+i, gj=cj*K+j, x=G.x0+gi*G.e, y=G.y1-gj*G.e; pos.push(x,G.z[gj*G.W+gi]-0.02,-y); uv.push(x/14,y/14); fv.set(q,v); } return v; };
+    for(let j=0;j<nh;j++) for(let i=0;i<nw;i++){ if(G.RF[(cj+j)*G.w+ci+i]){ for(let v=0;v<K;v++) for(let u=0;u<K;u++){ const a=V(i*K+u,j*K+v), b=V(i*K+u+1,j*K+v), c=V(i*K+u,j*K+v+1), d=V(i*K+u+1,j*K+v+1); idx.push(a,c,b, b,c,d); } continue; }
+      const a=j*(nw+1)+i, b=a+1, c=a+nw+1, d=c+1; idx.push(a,c,b, b,c,d); }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
     scene.add(new THREE.Mesh(g,gm)); }
   const pines=[], bushes=[], poles=[], heads=[], pools=[]; const o={};
@@ -1493,13 +1530,13 @@ function psBuild(){
   const {B,ux,uy,nx,ny,bays,parked,BW}=PSL, sN=nx*(-uy)+ny*ux;
   // piazzale d'asfalto (celle da 1 m alla quota del terreno)
   { const pos=[], uv=[], idx=[], {ok,ox,oy,X0,Y0,NXc,NYc}=PSL, vid=new Map();
-    const V=(i,j)=>{ const k=j*(NXc+1)+i; let v=vid.get(k); if(v===undefined){ const x=ox+X0+i, y=oy+Y0+j; v=pos.length/3; pos.push(x,surfZ(x,y)+0.07,-y); uv.push(x/6,y/6); vid.set(k,v); } return v; };
+    const V=(i,j)=>{ const k=j*(NXc+1)+i; let v=vid.get(k); if(v===undefined){ const x=ox+X0+i, y=oy+Y0+j; v=pos.length/3; pos.push(x,lotZ(x,y)+0.07,-y); uv.push(x/6,y/6); vid.set(k,v); } return v; };
     for(let j=0;j<NYc;j++) for(let i=0;i<NXc;i++) if(ok[j*NXc+i]===1){ const a=V(i,j), b=V(i+1,j), c=V(i,j+1), d=V(i+1,j+1); idx.push(a,b,c, b,d,c); }
     const gg=new THREE.BufferGeometry(); gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); gg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); gg.setIndex(idx); gg.computeVertexNormals();
     const t=ctex(cv(256,256,(x,w,h)=>asphalt(x,w,h))); t.wrapS=t.wrapT=THREE.RepeatWrapping; roadRedraw.push(()=>{ asphalt(t.image.getContext('2d'),256,256); t.needsUpdate=true; });
     scene.add(new THREE.Mesh(gg,new THREE.MeshLambertMaterial({map:t,color:0xd6d6d6,side:THREE.DoubleSide}))); }
   // righe bianche delle piazzole
-  { const pos=[]; const seg=(x0,y0,x1,y1,w)=>{ const l=Math.hypot(x1-x0,y1-y0)||1, px=-(y1-y0)/l*w/2, py=(x1-x0)/l*w/2, z0=surfZ(x0,y0)+0.11, z1=surfZ(x1,y1)+0.11;
+  { const pos=[]; const seg=(x0,y0,x1,y1,w)=>{ const l=Math.hypot(x1-x0,y1-y0)||1, px=-(y1-y0)/l*w/2, py=(x1-x0)/l*w/2, z0=lotZ(x0,y0)+0.11, z1=lotZ(x1,y1)+0.11;
       pos.push(x0-px,z0,-(y0-py), x1-px,z1,-(y1-py), x1+px,z1,-(y1+py), x0-px,z0,-(y0-py), x1+px,z1,-(y1+py), x0+px,z0,-(y0+py)); };
     for(const b of bays.concat(parked)){ const tx=b.hy, ty=-b.hx;   // riquadro della piazzola
       for(const sd of [-1,1]){ seg(b.x+tx*1.75*sd-b.hx*3.8,b.y+ty*1.75*sd-b.hy*3.8,b.x+tx*1.75*sd+b.hx*3.8,b.y+ty*1.75*sd+b.hy*3.8,0.14);
@@ -1507,7 +1544,7 @@ function psBuild(){
     const gg=new THREE.BufferGeometry(); gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); gg.computeVertexNormals();
     scene.add(new THREE.Mesh(gg,new THREE.MeshBasicMaterial({color:0xf2f2ec,side:THREE.DoubleSide}))); }
   // quote sotto l'edificio
-  let zmin=1e9, zmax=-1e9; for(let a=-B.L/2;a<=B.L/2;a+=2) for(let b=-B.W/2;b<=B.W/2;b+=2){ const z=surfZ(B.x+ux*a+nx*b,B.y+uy*a+ny*b); zmin=Math.min(zmin,z); zmax=Math.max(zmax,z); }
+  let zmin=1e9, zmax=-1e9; for(let a=-B.L/2;a<=B.L/2;a+=2) for(let b=-B.W/2;b<=B.W/2;b+=2){ const z=lotZ(B.x+ux*a+nx*b,B.y+uy*a+ny*b); zmin=Math.min(zmin,z); zmax=Math.max(zmax,z); }
   const g=new THREE.Group(); g.position.set(B.x,zmin,-B.y); g.rotation.y=Math.atan2(uy,ux); scene.add(g);
   const P2=(a,h,b)=>[a,h,-b*sN];
   const top=zmax-zmin, ceil=top+4.7, roof=top+8.2, base=-2;
@@ -1526,20 +1563,20 @@ function psBuild(){
   // luci del soffitto e porta a vetri verso il passaggio
   const lm=new THREE.MeshBasicMaterial({color:0xfdfcf4});
   for(let a=-B.L/2+3;a<B.L/2-2;a+=4.5) box(1.6,0.06,0.5,a,ceil-0.08,0,lm);
-  for(const sd of [1,-1]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(4,3),GLASS); p.position.set(...P2(0,1.6+(surfZ(B.x,B.y)-zmin),(BW-0.02)*sd)); p.rotation.y=(sd*sN>0)?PI:0; g.add(p); }
+  for(const sd of [1,-1]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(4,3),GLASS); p.position.set(...P2(0,1.6+(lotZ(B.x,B.y)-zmin),(BW-0.02)*sd)); p.rotation.y=(sd*sN>0)?PI:0; g.add(p); }
   // scritta PRONTO SOCCORSO e croce sopra i due ingressi
   const st=ctex(cv(1024,128,(c,w,h)=>{ c.fillStyle='#c8202c'; c.fillRect(0,0,w,h); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font=FONT(800,96); c.fillText('PRONTO SOCCORSO',w/2,h*0.56); }));
   const sm=new THREE.MeshLambertMaterial({map:st,emissive:0xffffff,emissiveMap:st,emissiveIntensity:.7});
   for(const sd of [1,-1]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(11,B.W-1),1.3),sm); p.position.set(sd*(B.L/2+0.06),ceil+1.9,0); p.rotation.y=sd>0?PI/2:-PI/2; g.add(p); }
   // ambulanze parcheggiate nelle piazzole in più
   for(let i=0;i<parked.length;i++){ const b=parked[i], c=amb.g.clone(true), rm=[]; c.traverse(o=>{ if(o.isLight) o.visible=false; if(o.userData.myTag) rm.push(o); }); rm.forEach(o=>o.parent.remove(o));
-    c.position.set(b.x,surfZ(b.x,b.y)+0.06,-b.y); c.rotation.y=Math.atan2(-b.hx,b.hy); scene.add(c);
+    c.position.set(b.x,lotZ(b.x,b.y)+0.06,-b.y); c.rotation.y=Math.atan2(-b.hx,b.hy); scene.add(c);
     const xs=[], ys=[]; for(const [p,q] of [[-1.2,-3.1],[1.2,-3.1],[1.2,3.1],[-1.2,3.1]]){ xs.push(b.x+b.hy*p+b.hx*q); ys.push(b.y-b.hx*p+b.hy*q); }
     const bp={xs:Float32Array.from(xs),ys:Float32Array.from(ys),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}, k=BPOLY.length; BPOLY.push(bp);
     const kk=bkey((bp.x0+bp.x1)/2,(bp.y0+bp.y1)/2); let l=BGRID.get(kk); if(!l) BGRID.set(kk,l=[]); l.push(k); }
   // l'infermiere aspetta dentro, accanto alla porta a vetri
   const n=makePerson({top:0xf4f4f0,leg:0xf4f4f0,hair:0x3a2a1e}); mesh(boxG(0.53,0.08,0.29),lam(0x1f5fd0),0,1.46,0,n.g);
-  const nx0=B.x+nx*(BW-0.7), ny0=B.y+ny*(BW-0.7); n.g.position.set(nx0,surfZ(nx0,ny0)+0.07,-ny0); n.g.rotation.y=Math.atan2(nx,-ny)+PI; scene.add(n.g);
+  const nx0=B.x+nx*(BW-0.7), ny0=B.y+ny*(BW-0.7); n.g.position.set(nx0,lotZ(nx0,ny0)+0.07,-ny0); n.g.rotation.y=Math.atan2(nx,-ny)+PI; scene.add(n.g);
   return {g,p:n,x:B.x,y:B.y,inside:true};
 }
 
@@ -2438,7 +2475,7 @@ function placeStart(){
 }
 function reset(){
   cars.forEach(retire); gantry.g.visible=false; G.gantryFor=null;
-  Object.assign(LOOK,{yaw:0,up:0,hold:0}); P.good=null; Object.assign(P,{speed:0,turbo:.5,turboOn:false,damage:0,inv:0,top:0});
+  Object.assign(LOOK,{yaw:0,up:0,hold:0}); Object.assign(P,{speed:0,turbo:.5,turboOn:false,damage:0,inv:0,top:0});
   Object.assign(G,{t:0,dist:0,score:0,time:0,combo:1,comboT:0,nears:0,hospitals:0,pickups:0,right:0,wrong:0,phase:'wait',addr:null,tgt:null,remMax:0,sirenT:0,sirenCD:0,slow:1,overT:0,spawnCD:1.2,towT:rand(18,30),polT:rand(10,20),shake:0,reason:'',lastBeep:99,saved:false});
   setTarget(null); placeStart(); setSiren(false); clearScene(); resetPieces(); G.hold=false; ['crLoad','crSay','crCons','crPag','crRaceTag'].forEach(id=>$(id).hidden=true); clearTimeout(G.pagTm);
   for(const k in input) input[k]=false;
@@ -2537,15 +2574,6 @@ function bump(nx,ny,what){   // effetto dell'urto: velocità contro la parete
     if(imp>11&&P.inv<=0){ P.damage++; P.inv=1.6; G.combo=1; G.comboT=0;
       if(P.damage>=3&&RACE.run) P.damage=2; else if(P.damage>=3){ endGame('wreck'); setTimeout(()=>radio('Falco 31, contro un muro?! Mandiamo il carro attrezzi…'),300); return; }
       toast(what,'red'); } } }
-// un terrapieno troppo ripido si comporta da muro: si torna all'ultimo punto buono e si perde velocità
-function roadWall(){
-  if(P.zs==null||P.inLot||inLot(P.x,P.y)){ P.good=null; return false; }
-  let w=false; for(const a of [0,P.speed<0?-2.2:2.2]) if(floorAt(P.x+P.hx*a,P.y+P.hy*a,P.zs+Math.max(0,(P.gz||0)*a)).wall&&(a!==0||FL.own<-1)&&FL.own<0){ w=true; break; }   // sull'asfalto non ci sono muri
-  const g=P.good; if(!w){ P.good={x:P.x,y:P.y,hx:P.hx,hy:P.hy,h:P.h}; return false; }
-  if(!g||Math.hypot(g.x-P.x,g.y-P.y)>6) return false;   // appena spostato da un'altra parte
-  const l=Math.hypot(P.x-g.x,P.y-g.y); P.x=g.x; P.y=g.y; P.hx=g.hx; P.hy=g.hy; P.h=g.h;
-  if(l>1e-3){ const sg=P.speed<0?-1:1; bump(-P.hx*sg,-P.hy*sg,'CONTRO IL TERRAPIENO!'); }
-  return true; }
 function collideWorld(){
   // case
   let tx=0, ty=0, hb=false;
@@ -2573,7 +2601,7 @@ function steerLimit(v){ v=Math.abs(v); if(v<2) return STEER_MAX; return Math.min
 const TZ={};
 function elevP(){
   let zr=null, gr=0; P.side=0;
-  if(P.inLot){ P.zt=surfZ(P.x,P.y)+0.07; P.gz=(surfZ(P.x+P.hx*2.5,P.y+P.hy*2.5)-surfZ(P.x-P.hx*2.5,P.y-P.hy*2.5))/5; if(P.zs==null||Math.abs(P.zs-P.zt)>6) P.zs=P.zt; return; }
+  if(P.inLot){ P.zt=lotZ(P.x,P.y)+0.07; P.gz=(lotZ(P.x+P.hx*2.5,P.y+P.hy*2.5)-lotZ(P.x-P.hx*2.5,P.y-P.hy*2.5))/5; if(P.zs==null||Math.abs(P.zs-P.zt)>6) P.zs=P.zt; return; }
   if(P.de!=null&&P.de>=0&&(P.road||0)<40){ at(P.de,P.s,TZ); zr=TZ.z+0.06; gr=TZ.gz*((TZ.hx*P.hx+TZ.hy*P.hy)<0?-1:1); }
   if(P.zs==null||(zr!==null&&P.road<=0&&Math.abs(P.zs-zr)>6)) P.zs=zr!==null?zr:GH(P.x,P.y)+1;
   // appoggio sotto il centro, davanti, dietro e ai lati: il mezzo segue la superficie e non ci affonda mai
@@ -2604,7 +2632,7 @@ function drive(dt){
   if(off){ a-=Math.sign(v)*(1.8-0.35*TUNE.sos+Math.abs(v)*(0.2-0.03*TUNE.sos)); if(Math.abs(v)>4&&Math.random()<dt*8) G.shake=Math.max(G.shake,0.18);
     // Mat 27/12: sull'erba il mezzo rallenta davvero: oltre ~30 km/h (+5 per livello sospensioni) frena forte
     const om=8.5+1.4*TUNE.sos; if(Math.abs(v)>om) a-=Math.sign(v)*(Math.abs(v)-om)*2.2; }
-  a-=9.81*0.8*clamp(P.gz||0,-0.35,0.35);   // in salita rallenta, in discesa prende velocità
+  { const gm=off?0.18:0.35; a-=9.81*0.8*clamp(P.gz||0,-gm,gm); }   // in salita rallenta, in discesa prende velocità
   let nv=v+a*dt;
   if(!input.gas&&!input.brake&&v!==0&&Math.sign(nv)!==Math.sign(v)) nv=0;
   if(!input.gas&&!input.brake&&Math.abs(v)<0.05) nv=0;   // da fermo non scivola (freno a mano)
@@ -2711,7 +2739,7 @@ function update(dtReal){
     const yr=P.speed*Math.tan(P.steer)/WB; P.h+=yr*dt; P.alat=P.speed*yr;
     P.hx=Math.cos(P.h); P.hy=Math.sin(P.h);
     P.x+=P.hx*P.speed*dt; P.y+=P.hy*P.speed*dt; if(playing) G.dist+=Math.abs(P.speed*dt);
-    if(playing){ collideWorld(); roadWall(); }
+    if(playing) collideWorld();
     trackRoad();
   }
   if(playing&&G.tgt&&!G.hold){
@@ -2800,7 +2828,7 @@ function update(dtReal){
 
   // ambulanza
   const yaw=Math.atan2(-P.hx,P.hy);
-  elevP(); { const e=P.zt-P.zs; P.zs+=e>0?e:e*Math.min(1,25*dtReal); }   // in salita subito, mai sotto l'asfalto
+  elevP(); { const e=P.zt-P.zs; P.zs+=e>0?(e<0.6?e:Math.max(0.6,e*Math.min(1,14*dtReal))):e*Math.min(1,25*dtReal); }   // in salita subito, mai sotto l'asfalto
   amb.g.position.set(P.x,P.zs+((P.damage>0&&playing)?Math.abs(Math.sin(G.t*30))*0.02*P.damage:0)-(amb.g.userData.low||0),-P.y);
   // fiammata quando molli il gas ad alta velocità (scarico al livello 3)
   if(amb.g.userData.fire){ if(playing&&!input.gas&&P.wasGas&&P.speed>14) P.fireT=0.35; P.wasGas=input.gas; P.fireT=(P.fireT||0)-dtReal; amb.fire.visible=P.fireT>0&&Math.random()<0.8; if(amb.fire.visible&&Math.random()<0.3) noiseHit(.08,500,.18); } else amb.fire.visible=false;
@@ -2909,7 +2937,7 @@ return {
   enter(){ running=true; garLoad(); resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ raceLeave(); raceStopListen(); netStop(); running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{trackRoad,roadWall,floorAt,LOOK,DECK,at2:at,PSX,setGfx,PS_POS,HOSP,ENM,names:R.names,EPT,BPOLY2:()=>BPOLY,GH,HT,surfZ,elevP,EZ,NZ,EA,EB,OUT,INC,VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
+  _t:{trackRoad,floorAt,LOOK,DECK,at2:at,PSX,setGfx,PS_POS,HOSP,ENM,names:R.names,EPT,BPOLY2:()=>BPOLY,GH,HT,surfZ,elevP,EZ,NZ,EA,EB,OUT,INC,VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }
