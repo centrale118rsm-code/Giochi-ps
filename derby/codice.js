@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 const $ = id => document.getElementById(id);
-let THREE = null, built = false, inited = false, rafId = 0, api = null, ROADS = null, POSTI = null, QUOTE = null;
+let THREE = null, built = false, inited = false, rafId = 0, api = null, ROADS = null, POSTI = null, QUOTE = null, PS1M = null;
 
 const CSS = `
 #cr{position:fixed;inset:0;z-index:300;background:#0a0c13;color:#f2f0ea;font-family:'Saira Condensed','Arial Narrow','Roboto Condensed',sans-serif;overflow:hidden;touch-action:none;
@@ -252,6 +252,7 @@ const HTML = `
       <button class="cr-ghost" id="crGarBtn">GARAGE</button>
       <button class="cr-ghost cr-racebtn" id="crRaceBtn">⚔ SFIDA ONLINE</button>
       <button class="cr-ghost" id="crMute1" aria-pressed="false">AUDIO SÌ</button>
+      <button class="cr-ghost" id="crGfx1" aria-pressed="true">GRAFICA PS1</button>
       <button class="cr-ghost" id="crExit1">ESCI</button>
     </div>
     <span class="cr-best" id="crBestMenu"></span>
@@ -265,6 +266,7 @@ const HTML = `
     <div class="cr-row">
       <button class="cr-go" id="crResumeBtn">RIPRENDI</button>
       <button class="cr-ghost" id="crMute2" aria-pressed="false">AUDIO SÌ</button>
+      <button class="cr-ghost" id="crGfx2" aria-pressed="true">GRAFICA PS1</button>
       <button class="cr-ghost" id="crQuitBtn">ESCI</button>
     </div>
   </div>
@@ -396,6 +398,8 @@ async function open() {
     try { fsOn(); } catch(e) {}
     try { if(!THREE) THREE = await import('./lib/three.module.min.js'); }
     catch(e) { fail('Non riesco a caricare il motore 3D. Controlla la connessione e riprova.'); return; }
+    // motore grafico "PlayStation 1" (file a parte): se non arriva si gioca con la grafica moderna
+    if(!PS1M) { try { PS1M = await import('./cr/ps1.js?v=1'); } catch(e) { console.warn('ps1', e); PS1M = {}; } }
     // le strade vere di San Marino (OpenStreetMap), scaricate una volta
     if(!ROADS) {
         $('crStartBtn').disabled = true; $('crStartBtn').textContent = 'CARICO LE STRADE…';
@@ -600,7 +604,9 @@ const PS_POS=(()=>{ const o=at(2*HOSP.k,HOSP.s,{}), hw=EW(HOSP.k)/2; const sd=((
 const STREETS=R.S.filter(s=>s[1]>=0).map(s=>({v:R.names[s[0]], c:R.C[s[1]][0], l:s[2], edges:s[3]}));
 
 // ── scena ──
-const renderer = new THREE.WebGLRenderer({canvas:$('crC'), antialias:true, powerPreference:'high-performance'});
+// grafica: 'ps1' (Mat 28/12, stile PlayStation 1, la prima volta) o 'moderna'
+let GFX='ps1'; try{ GFX=localStorage.getItem('derby118_cr_gfx')||'ps1'; }catch(e){}
+const renderer = new THREE.WebGLRenderer({canvas:$('crC'), antialias:GFX!=='ps1', powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
 const scene=new THREE.Scene();
 const FOG=0x1f2540;
@@ -2706,9 +2712,20 @@ function frame(now){
   rafId=requestAnimationFrame(frame);
   let dt=(now-last)/1000; last=now; if(dt>0.05) dt=0.05; if(dt<0) dt=0;
   if(G.state!=='paused') update(dt);
+  if(PSX) PSX.frame(dt);
   renderer.render(scene,camera);
 }
-function resize(){ const w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+function resize(){ const w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); if(PSX) PSX.resize(); }
+const PSX=PS1M&&PS1M.ps1Install?PS1M.ps1Install(THREE,{renderer,scene,camera,canvas:$('crC')}):null;
+function setGfx(g){ GFX=g; try{ localStorage.setItem('derby118_cr_gfx',g); }catch(e){}
+  if(PSX){ PSX.set(g==='ps1'); if(g!=='ps1') applyDayNight(); }
+  // scritte a pixel come nei giochi PS1 (font VT323 del Derby)
+  if(!document.getElementById('crPs1Css')){ const st=document.createElement('style'); st.id='crPs1Css';
+    st.textContent='#cr.ps1 .cr-ui, #cr.ps1 .cr-ui *, #cr.ps1 .cr-ov, #cr.ps1 .cr-ov *{font-family:"VT323",monospace!important;letter-spacing:.02em} #cr.ps1 .cr-ui b, #cr.ps1 .cr-ov h2, #cr.ps1 .cr-big{font-weight:400!important}';
+    document.head.appendChild(st); }
+  $('cr').classList.toggle('ps1',g==='ps1'&&!!PSX);
+  ['crGfx1','crGfx2'].forEach(id=>{ const b=$(id); if(b){ b.textContent=g==='ps1'?'GRAFICA PS1':'GRAFICA MODERNA'; b.setAttribute('aria-pressed',String(g==='ps1')); } }); }
+['crGfx1','crGfx2'].forEach(id=>{ const b=$(id); if(b){ if(!PSX) b.hidden=true; b.addEventListener('click',()=>setGfx(GFX==='ps1'?'moderna':'ps1')); } });
 addEventListener('resize',()=>{ if(running) resize(); });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&running) pauseGame(); });
 
@@ -2739,13 +2756,13 @@ $('crResumeBtn').addEventListener('click',resumeGame);
 $('crQuitBtn').addEventListener('click',()=>{ if(RACE.run){ const loc=RACE.local; raceLeave(); if(!loc) raceStopListen(); RACE.local=false; } G.state='menu'; toMenu(); });
 $('crMute1').addEventListener('click',()=>setMuted(!AU.muted));
 $('crMute2').addEventListener('click',()=>setMuted(!AU.muted));
-reset();
+reset(); setGfx(GFX);
 
 return {
   enter(){ running=true; garLoad(); resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ raceLeave(); raceStopListen(); netStop(); running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{PS_POS,HOSP,ENM,names:R.names,EPT,BPOLY2:()=>BPOLY,GH,HT,surfZ,elevP,EZ,NZ,EA,EB,OUT,INC,VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
+  _t:{PSX,setGfx,PS_POS,HOSP,ENM,names:R.names,EPT,BPOLY2:()=>BPOLY,GH,HT,surfZ,elevP,EZ,NZ,EA,EB,OUT,INC,VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }
