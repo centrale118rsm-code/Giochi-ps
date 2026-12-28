@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 const $ = id => document.getElementById(id);
-let THREE = null, built = false, inited = false, rafId = 0, api = null, ROADS = null, POSTI = null;
+let THREE = null, built = false, inited = false, rafId = 0, api = null, ROADS = null, POSTI = null, QUOTE = null;
 
 const CSS = `
 #cr{position:fixed;inset:0;z-index:300;background:#0a0c13;color:#f2f0ea;font-family:'Saira Condensed','Arial Narrow','Roboto Condensed',sans-serif;overflow:hidden;touch-action:none;
@@ -404,6 +404,15 @@ async function open() {
         finally { $('crStartBtn').disabled = false; $('crStartBtn').textContent = 'GIOCA DA SOLO'; }
     }
     // insegne vere e posti dei pezzi rari (parcheggi, parchi, officine…): se mancano si gioca lo stesso
+    // salite e discese vere (Mat 27/12): quote ogni 25 m; se mancano si gioca in piano
+    if(!QUOTE) { try {
+        const [j, b] = await Promise.all([fetch('quote-sm.json?v=1').then(r => r.json()), fetch('quote-sm.png?v=1').then(r => r.blob())]);
+        const im = await createImageBitmap(b, {colorSpaceConversion: 'none', premultiplyAlpha: 'none'});
+        const c = document.createElement('canvas'); c.width = j.w; c.height = j.h; const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(im, 0, 0);
+        const d = x.getImageData(0, 0, j.w, j.h).data, z = new Float32Array(j.w * j.h);
+        for(let i = 0; i < z.length; i++) z[i] = (d[4*i] * 256 + d[4*i+1]) / 10;
+        QUOTE = Object.assign(j, {z});
+    } catch(e) { console.warn('quote', e); QUOTE = {}; } }
     if(!POSTI) { try { const r = await fetch('posti-sm.json?v=1'); POSTI = r.ok ? await r.json() : {p:[],l:[]}; } catch(e) { POSTI = {p:[],l:[]}; } }
     if(!inited) { try { api = init(); inited = true; } catch(e) { console.warn('Codice Rosso', e); fail('Questo telefono non riesce a disegnare il 3D (WebGL).'); return; } }
     api.enter();
@@ -461,15 +470,44 @@ const SIREN_CD=9, SIREN_DUR=3.2;
 const R=ROADS;
 const NN=R.N.length>>1, NX=new Float32Array(NN), NY=new Float32Array(NN);
 for(let i=0;i<NN;i++){ NX[i]=R.N[2*i]/10; NY[i]=R.N[2*i+1]/10; }
+// Mat 27/12 "rotonde fatte tutte bene": ogni rotonda chiusa diventa un cerchio vero (centro e raggio medi dei dati),
+// i suoi incroci si spostano sul cerchio e ogni pezzo è un arco in senso antiorario
+if(!R._rb){ R._rb=true; R._rings=[];
+  const ks=[]; R.E.forEach((e,k)=>{ if(e[3]&2) ks.push(k); });
+  const par=new Map(), f=x=>{ while(par.get(x)!==x){ par.set(x,par.get(par.get(x))); x=par.get(x); } return x; };
+  ks.forEach(k=>{ const e=R.E[k]; for(const n of [e[0],e[1]]) if(!par.has(n)) par.set(n,n); par.set(f(e[0]),f(e[1])); });
+  const grp=new Map(); ks.forEach(k=>{ const r=f(R.E[k][0]); if(!grp.has(r)) grp.set(r,[]); grp.get(r).push(k); });
+  const ptsOf=e=>{ const q=[[NX[e[0]],NY[e[0]]]], m=e[5]||[]; for(let i=0;i<m.length;i+=2) q.push([m[i]/10,m[i+1]/10]); q.push([NX[e[1]],NY[e[1]]]); return q; };
+  grp.forEach(g=>{
+    let sx=0, sy=0, n=0; g.forEach(k=>ptsOf(R.E[k]).forEach(p=>{ sx+=p[0]; sy+=p[1]; n++; })); const cx=sx/n, cy=sy/n;
+    let rs=0, r2=0; g.forEach(k=>ptsOf(R.E[k]).forEach(p=>{ const d=Math.hypot(p[0]-cx,p[1]-cy); rs+=d; r2+=d*d; })); const r=rs/n, sd=Math.sqrt(Math.max(0,r2/n-r*r));
+    if(r<5||r>70||sd/r>0.3) return;
+    // anello chiuso? ogni nodo deve avere un pezzo che entra e uno che esce
+    const deg=new Map(); g.forEach(k=>{ const e=R.E[k]; deg.set(e[0],(deg.get(e[0])||0)+1); deg.set(e[1],(deg.get(e[1])||0)+1); });
+    for(const v of deg.values()) if(v%2) return;
+    g.forEach(k=>{ const e=R.E[k], q=ptsOf(e); let A=0; for(let i=0;i<q.length;i++){ const j=(i+1)%q.length; A+=q[i][0]*q[j][1]-q[j][0]*q[i][1]; } if(A<-4){ const t=e[0]; e[0]=e[1]; e[1]=t; } });
+    R._rings.push({cx,cy,r,k:g[0],ks:g});
+    const nodes=new Set(); g.forEach(k=>{ nodes.add(R.E[k][0]); nodes.add(R.E[k][1]); });
+    nodes.forEach(v=>{ const a=Math.atan2(NY[v]-cy,NX[v]-cx); NX[v]=cx+Math.cos(a)*r; NY[v]=cy+Math.sin(a)*r; });
+    g.forEach(k=>{ const e=R.E[k], ta=Math.atan2(NY[e[0]]-cy,NX[e[0]]-cx), tb=Math.atan2(NY[e[1]]-cy,NX[e[1]]-cx);
+      let sw=tb-ta; while(sw<=0.02) sw+=2*PI; if(e[0]===e[1]) sw=2*PI;
+      const m=Math.max(2,Math.ceil(sw*r/2.5)), mid=[]; for(let i=1;i<m;i++){ const t=ta+sw*i/m; mid.push(Math.round((cx+Math.cos(t)*r)*10),Math.round((cy+Math.sin(t)*r)*10)); }
+      e[5]=mid; });
+  });
+}
 const EN=R.E.length, EA=new Int32Array(EN), EB=new Int32Array(EN), ECLS=new Uint8Array(EN), EFL=new Uint8Array(EN), ENM=new Int32Array(EN);
 const EPT=new Array(EN), ECU=new Array(EN), ELEN=new Float32Array(EN), EBB=new Float32Array(EN*4);
 const OUT=[], INC=[]; for(let i=0;i<NN;i++){ OUT.push([]); INC.push([]); }
 R.E.forEach((e,k)=>{
-  const a=e[0], b=e[1], mid=e[5]||[];
+  let a=e[0], b=e[1], mid=e[5]||[];
+  // Mat 27/12: niente contromano nelle rotonde. Qualche pezzo di rotonda nei dati gira in senso orario: lo si rigira
+  if(e[3]&2){ const q=[NX[a],NY[a]]; for(let i=0;i<mid.length;i++) q.push(mid[i]/10); q.push(NX[b],NY[b]); const m=q.length>>1; let A=0;
+    for(let i=0;i<m;i++){ const j=(i+1)%m; A+=q[2*i]*q[2*j+1]-q[2*j]*q[2*i+1]; }
+    if(A<-4){ [a,b]=[b,a]; const r=[]; for(let i=mid.length-2;i>=0;i-=2) r.push(mid[i],mid[i+1]); mid=r; } }
   EA[k]=a; EB[k]=b; ECLS[k]=e[2]; EFL[k]=e[3]; ENM[k]=e[4];
   // curve arrotondate: smussa gli spigoli della via (Chaikin, 2 passate), gli incroci restano dove sono
   let q=[NX[a],NY[a]]; for(let i=0;i<mid.length;i++) q.push(mid[i]/10); q.push(NX[b],NY[b]);
-  for(let it=0;it<2&&q.length>4;it++){ const o=[q[0],q[1]]; const m=q.length>>1;
+  for(let it=0;it<3&&q.length>4;it++){ const o=[q[0],q[1]]; const m=q.length>>1;
     for(let i=0;i<m-1;i++){ const x0=q[2*i],y0=q[2*i+1],x1=q[2*i+2],y1=q[2*i+3]; if(Math.hypot(x1-x0,y1-y0)<0.6) continue;
       if(i>0) o.push(.75*x0+.25*x1,.75*y0+.25*y1); if(i<m-2) o.push(.25*x0+.75*x1,.25*y0+.75*y1); }
     o.push(q[q.length-2],q[q.length-1]); q=o; }
@@ -481,10 +519,30 @@ R.E.forEach((e,k)=>{
   OUT[a].push(2*k); INC[b].push(2*k);
   if(!(e[3]&1)){ OUT[b].push(2*k+1); INC[a].push(2*k+1); }
 });
+// ══ salite e discese vere di San Marino (Mat 27/12): quote ogni 25 m (quote-sm.png), in metri sopra l'origine ══
+const QZ=QUOTE&&QUOTE.z?QUOTE:null;
+const HT0=(x,y)=>{ if(!QZ) return 0; let fx=(x-QZ.x0)/QZ.d, fy=(QZ.y1-y)/QZ.d; fx=Math.max(0,Math.min(QZ.w-1.001,fx)); fy=Math.max(0,Math.min(QZ.h-1.001,fy));
+  const i=fx|0, j=fy|0, ax=fx-i, ay=fy-j, w=QZ.w, z=QZ.z, a=j*w+i; return (z[a]*(1-ax)+z[a+1]*ax)*(1-ay)+(z[a+w]*(1-ax)+z[a+w+1]*ax)*ay; };
+const ZB=HT0(0,0), HT=(x,y)=>HT0(x,y)-ZB;
+const NZ=new Float32Array(NN); for(let i=0;i<NN;i++) NZ[i]=HT(NX[i],NY[i]);
+// le quote ogni 25 m non vedono i tornanti: nessuna via oltre il 19% tra un incrocio e l'altro (le salite vere di San Marino arrivano lì)
+const GMAX=0.19;
+for(let it=0;it<60;it++){ let ch=0; for(let k=0;k<EN;k++){ const a=EA[k], b=EB[k], L=ELEN[k], d=NZ[b]-NZ[a], mx=GMAX*L; if(Math.abs(d)>mx){ const e=(Math.abs(d)-mx)/2*Math.sign(d); NZ[a]+=e; NZ[b]-=e; ch++; } } if(!ch) break; }
+// profilo di ogni via: quota vera lisciata su ~25 m (niente gobbe), ponti e gallerie in linea retta tra i due capi
+const EZ=new Array(EN);
+for(let k=0;k<EN;k++){ const p=EPT[k], cu=ECU[k], n=cu.length, L=cu[n-1]||1, za=NZ[EA[k]], zb=NZ[EB[k]], z=new Float32Array(n);
+  if(EFL[k]&12){ for(let i=0;i<n;i++) z[i]=za+(zb-za)*cu[i]/L; }
+  else { const raw=new Float32Array(n); for(let i=0;i<n;i++) raw[i]=HT(p[2*i],p[2*i+1]);
+    const RW=(EFL[k]&2)?0:Math.min(25,L/3);
+    for(let i=0;i<n;i++){ if(RW<=0){ z[i]=raw[i]; continue; } let sw=0, sz=0; for(let j=0;j<n;j++){ const d=Math.abs(cu[j]-cu[i]); if(d>=RW) continue; const w=1-d/RW; sw+=w; sz+=w*raw[j]; } z[i]=sz/sw; }
+    const e0=za-z[0], e1=zb-z[n-1]; for(let i=0;i<n;i++){ const t=cu[i]/L; z[i]+=e0*(1-t)+e1*t; }
+    if(!(EFL[k]&2)){ const g=GMAX*1.1; for(let i=1;i<n;i++){ const ds=cu[i]-cu[i-1]; z[i]=Math.max(z[i-1]-g*ds,Math.min(z[i-1]+g*ds,z[i])); }
+      z[n-1]=zb; for(let i=n-2;i>0;i--){ const ds=cu[i+1]-cu[i]; z[i]=Math.max(z[i+1]-g*ds,Math.min(z[i+1]+g*ds,z[i])); } z[0]=za; } }
+  EZ[k]=z; }
 const WID=[19,13,12,10.5,9,7];              // larghezza della carreggiata per classe (Mat 27/12: strade più grandi, prima 15/9,5/8,5/7,5/6,5/5)
 const SPD=[30,25,21,18,14,10];               // velocità di crociera dell'ambulanza (m/s)
 const ONEW=k=>(EFL[k]&3)===1;                // senso unico (carreggiata separata), non rotonda
-const EW=k=>WID[ECLS[k]]*(ONEW(k)?0.62:1);    // larghezza disegnata e guidabile
+const EW=k=>WID[ECLS[k]]*(ONEW(k)?0.62:(EFL[k]&2)?0.72:1);    // larghezza disegnata e guidabile
 const deFrom=de=>de&1?EB[de>>1]:EA[de>>1], deTo=de=>de&1?EA[de>>1]:EB[de>>1], deLen=de=>ELEN[de>>1];
 const twoWay=k=>!(EFL[k]&1);
 function at(de,s,o){   // punto e direzione a s metri dall'inizio del tratto orientato
@@ -494,6 +552,7 @@ function at(de,s,o){   // punto e direzione a s metri dall'inizio del tratto ori
   const sl=(cu[hi]-cu[lo])||1e-6, t=(u-cu[lo])/sl;
   const x0=p[2*lo],y0=p[2*lo+1],x1=p[2*hi],y1=p[2*hi+1];
   o.x=x0+(x1-x0)*t; o.y=y0+(y1-y0)*t;
+  const zz=EZ[k], z0=zz[lo], z1=zz[hi]; o.z=z0+(z1-z0)*t; o.gz=(z1-z0)/sl*(de&1?-1:1);   // quota e pendenza (+ = salita)
   let hx=(x1-x0)/sl, hy=(y1-y0)/sl; const hl=Math.hypot(hx,hy)||1; hx/=hl; hy/=hl;
   if(de&1){ hx=-hx; hy=-hy; } o.hx=hx; o.hy=hy; return o;
 }
@@ -574,6 +633,8 @@ const moonTex=ctex(cv(256,256,(x,w)=>{
   x.fillStyle='rgba(150,150,140,.25)'; [[118,120,8],[138,134,6],[124,142,4],[140,114,4]].forEach(c=>{x.beginPath();x.arc(c[0],c[1],c[2],0,7);x.fill();});
 }));
 
+const SKIRT=[];   // bordi delle strade, per la scarpata
+let JPTS=[];   // vertici di incroci e rotonde (per abbassare il prato sotto l'asfalto)
 // ── asfalto: 4 corsie (superstrada), 2 corsie con riga di mezzo, vicoli senza riga ──
 let ASPH=null; const roadRedraw=[];
 crImg('asfalto',im=>{ ASPH=im; roadRedraw.forEach(f=>f()); });
@@ -595,13 +656,14 @@ function roadTexOf(kind){
   const c=cv(256,512,draw), t=ctex(c); roadRedraw.push(()=>{ draw(c.getContext('2d'),256,512); t.needsUpdate=true; });
   t.wrapT=THREE.RepeatWrapping; t.anisotropy=maxAniso; return t;
 }
+const groundMat=new THREE.MeshLambertMaterial({map:grassTex, side:THREE.DoubleSide});
 const roadMats=[0,1,2].map(k=>new THREE.MeshLambertMaterial({map:roadTexOf(k)}));
 const TILE=[16,12,12];
 const texKind=c=>c===0?0:c<=3?1:2;
 {
-  const pos=[[],[],[]], uv=[[],[],[]], idx=[[],[],[]];
+  const pos=[[],[],[]], uv=[[],[],[]], idx=[[],[],[]], sp=[], su=[], si=[];
   for(let k=0;k<EN;k++){
-    const c=ECLS[k], g=ONEW(k)?2:texKind(c), p=EPT[k], cu=ECU[k], n=cu.length, hw=EW(k)/2, y=0.06-c*0.006;
+    const c=ECLS[k], g=ONEW(k)?2:texKind(c), p=EPT[k], cu=ECU[k], n=cu.length, hw=EW(k)/2, y0=0.06-c*0.006, ez=EZ[k];
     const P=pos[g], U=uv[g], I=idx[g], base=P.length/3;
     for(let i=0;i<n;i++){
       // normale media tra i due pezzi vicini (giunti senza buchi)
@@ -611,10 +673,11 @@ const texKind=c=>c===0?0:c<=3?1:2;
       const tl=Math.hypot(tx,ty)||1; tx/=tl; ty/=tl;
       let mx=ty, my=-tx, sc=1;
       if(i>0&&i<n-1){ const dx=p[2*i+2]-p[2*i], dy=p[2*i+3]-p[2*i+1], l=Math.hypot(dx,dy)||1; sc=1/Math.max(.5,Math.abs(mx*(dy/l)-my*(dx/l))); }
-      const px=p[2*i], py=p[2*i+1];
+      const px=p[2*i], py=p[2*i+1], y=y0+ez[i];
       P.push(px-mx*hw*sc,y,-(py-my*hw*sc), px+mx*hw*sc,y,-(py+my*hw*sc));
       const v=cu[i]/TILE[g]; U.push(0,v,1,v);
       if(i) { const a=base+2*(i-1); I.push(a,a+1,a+2, a+1,a+3,a+2); }
+      SKIRT.push(i,px,py,mx,my,hw*sc,y,(EFL[k]&2)||cu[i]<12||cu[n-1]-cu[i]<12?1:0);   // la scarpata si fa dopo, quando c'è il prato
     }
   }
   for(let g=0;g<3;g++){
@@ -623,16 +686,50 @@ const texKind=c=>c===0?0:c<=3?1:2;
     geo.setIndex(idx[g]); geo.computeVertexNormals();
     const m=new THREE.Mesh(geo,roadMats[g]); m.frustumCulled=false; scene.add(m);
   }
-  // piazzole d'asfalto negli incroci (coprono le righe che si incrociano)
-  const dp=[], di=[];
+  // incroci (Mat 27/12 "smussa gli angoli"): un pezzo d'asfalto che unisce i bordi delle strade con curve raccordate,
+  // non più un disco; copre anche le righe dentro l'incrocio come nella realtà
+  const dp=[], du=[], di=[], o={};
   for(let v=0;v<NN;v++){
-    const deg=OUT[v].length+INC[v].length; if(deg<3) continue;
-    let w=0; for(const de of OUT[v]) w=Math.max(w,EW(de>>1)); for(const de of INC[v]) w=Math.max(w,EW(de>>1));
-    const r=w*0.52, b=dp.length/3; dp.push(NX[v],0.07,-NY[v]);
-    for(let i=0;i<=14;i++){ const a=i/14*2*PI; dp.push(NX[v]+Math.cos(a)*r,0.07,-NY[v]+Math.sin(a)*r); if(i) di.push(b,b+i+1,b+i); }
+    const arms=[], seen=new Set();
+    for(const de of OUT[v]) if(!seen.has(de>>1)){ seen.add(de>>1); arms.push(de); }
+    for(const de of INC[v]) if(!seen.has(de>>1)){ seen.add(de>>1); arms.push(de^1); }
+    if(arms.length<2||arms.some(de=>EFL[de>>1]&2)) continue;   // le rotonde hanno la loro corona d'asfalto
+    if(arms.length===2){ at(arms[0],Math.min(3,deLen(arms[0])/2),o); const a0=Math.atan2(o.hy,o.hx); at(arms[1],Math.min(3,deLen(arms[1])/2),o); const a1=Math.atan2(o.hy,o.hx);
+      let dA=Math.abs(a0-a1); if(dA>PI) dA=2*PI-dA; if(dA>PI*0.86) continue; }   // quasi dritto: non serve
+    let hwM=0; for(const de of arms) hwM=Math.max(hwM,EW(de>>1)/2);
+    const A=arms.map(de=>{ const hw=EW(de>>1)/2, r=Math.min(hwM*1.15+1.2,deLen(de)*0.45); at(de,r,o);
+      return {hw, x:o.x, y:o.y, z:o.z, hx:o.hx, hy:o.hy, ang:Math.atan2(o.y-NY[v],o.x-NX[v])}; });
+    // piano inclinato che passa per l'incrocio e per l'inizio di ogni strada (salite vere)
+    let sxx=0.5, sxy=0, syy=0.5, sxz=0, syz=0; for(const a of A){ const dx=a.x-NX[v], dy=a.y-NY[v], dz=a.z-NZ[v]; sxx+=dx*dx; sxy+=dx*dy; syy+=dy*dy; sxz+=dx*dz; syz+=dy*dz; }
+    const det=sxx*syy-sxy*sxy, gx=(sxz*syy-syz*sxy)/det, gy=(syz*sxx-sxz*sxy)/det, zp=(x,y)=>NZ[v]+gx*(x-NX[v])+gy*(y-NY[v])+0.085;
+    A.sort((a,b)=>a.ang-b.ang);
+    const poly=[];
+    for(let i=0;i<A.length;i++){ const a=A[i], b=A[(i+1)%A.length];
+      const Lx=a.x-a.hy*a.hw, Ly=a.y+a.hx*a.hw, Rx=a.x+a.hy*a.hw, Ry=a.y-a.hx*a.hw;   // bordo sinistro e destro guardando fuori dall'incrocio
+      poly.push(Rx,Ry,Lx,Ly);
+      const bRx=b.x+b.hy*b.hw, bRy=b.y-b.hx*b.hw;
+      // angolo tra il bordo sinistro di questa strada e il bordo destro della prossima: punto d'incontro dei due bordi
+      const dx1=-a.hx, dy1=-a.hy, dx2=-b.hx, dy2=-b.hy, den=dx1*dy2-dy1*dx2;
+      let ok=false, Cx=0, Cy=0;
+      if(Math.abs(den)>0.05){ const t=((bRx-Lx)*dy2-(bRy-Ly)*dx2)/den, u=((bRx-Lx)*dy1-(bRy-Ly)*dx1)/den; if(t>0&&u>0&&t<hwM*4&&u<hwM*4){ ok=true; Cx=Lx+dx1*t; Cy=Ly+dy1*t; } }
+      if(ok) for(let s2=1;s2<6;s2++){ const t=s2/6, w0=(1-t)*(1-t), w1=2*t*(1-t), w2=t*t; poly.push(w0*Lx+w1*Cx+w2*bRx, w0*Ly+w1*Cy+w2*bRy); }
+    }
+    const base=dp.length/3, m=poly.length>>1; dp.push(NX[v],NZ[v]+0.085,-NY[v]); du.push(NX[v]/6,NY[v]/6);
+    for(let i=0;i<m;i++){ dp.push(poly[2*i],zp(poly[2*i],poly[2*i+1]),-poly[2*i+1]); du.push(poly[2*i]/6,poly[2*i+1]/6); }
+    for(let i=0;i<m;i++) di.push(base,base+1+((i+1)%m),base+1+i);
   }
-  const dg=new THREE.BufferGeometry(); dg.setAttribute('position',new THREE.Float32BufferAttribute(dp,3)); dg.setIndex(di); dg.computeVertexNormals();
-  const dm=new THREE.Mesh(dg,lam(0x2c2e35)); dm.frustumCulled=false; scene.add(dm);
+  // corona d'asfalto di ogni rotonda: copre gli imbocchi
+  for(const rg of (R._rings||[])){ const hw=WID[ECLS[rg.k]]*0.72/2, r0=Math.max(0.5,rg.r-hw), r1=rg.r+hw+0.6, n=48, base=dp.length/3;
+    for(let i=0;i<n;i++){ const a=i/n*2*PI, c=Math.cos(a), sn=Math.sin(a);
+      let zr=0, bd=1e9; for(const k of rg.ks){ const p=EPT[k], z=EZ[k]; for(let q=0;q<z.length;q++){ const d=(p[2*q]-rg.cx-c*rg.r)**2+(p[2*q+1]-rg.cy-sn*rg.r)**2; if(d<bd){ bd=d; zr=z[q]; } } }
+      zr+=0.1;   // stessa quota dell'anello
+      for(const rr of [r0,r1]){ const x=rg.cx+c*rr, y=rg.cy+sn*rr; dp.push(x,zr,-y); du.push(x/6,y/6); } }
+  JPTS=dp;
+    for(let i=0;i<n;i++){ const a=base+2*i, b=base+2*((i+1)%n); di.push(a,a+1,b, b,a+1,b+1); } }
+  const dg=new THREE.BufferGeometry(); dg.setAttribute('position',new THREE.Float32BufferAttribute(dp,3)); dg.setAttribute('uv',new THREE.Float32BufferAttribute(du,2)); dg.setIndex(di); dg.computeVertexNormals();
+  const jt=ctex(cv(256,256,(x,w,h)=>asphalt(x,w,h))); jt.wrapS=jt.wrapT=THREE.RepeatWrapping; jt.anisotropy=maxAniso;
+  roadRedraw.push(()=>{ asphalt(jt.image.getContext('2d'),256,256); jt.needsUpdate=true; });
+  const dm=new THREE.Mesh(dg,new THREE.MeshLambertMaterial({map:jt,side:THREE.DoubleSide})); dm.frustumCulled=false; scene.add(dm);
 }
 
 const dummy=new THREE.Object3D();
@@ -650,16 +747,95 @@ function instanced(geo,mat,list){
   const isl=[], curb=[];
   grp.forEach(ks=>{
     let sx=0, sy=0, n=0; ks.forEach(k=>{ const p=EPT[k]; for(let i=0;i<p.length;i+=2){ sx+=p[i]; sy+=p[i+1]; n++; } });
-    const cx=sx/n, cy=sy/n; let rr=0; ks.forEach(k=>{ const p=EPT[k]; for(let i=0;i<p.length;i+=2) rr+=Math.hypot(p[i]-cx,p[i+1]-cy); }); rr/=n;
-    const r=rr-WID[ECLS[ks[0]]]/2-0.2; if(r<1.2) return;
-    isl.push({x:cx,z:-cy,s:r}); curb.push({x:cx,z:-cy,s:r+0.35});
+    let cx=sx/n, cy=sy/n; let rr=0; ks.forEach(k=>{ const p=EPT[k]; for(let i=0;i<p.length;i+=2) rr+=Math.hypot(p[i]-cx,p[i+1]-cy); }); rr/=n;
+    const RG=(R._rings||[]).find(g=>ks.includes(g.k)); if(RG){ cx=RG.cx; cy=RG.cy; rr=RG.r; }   // rotonda rifatta tonda: stesso centro
+    const r=rr-EW(ks[0])/2-0.2; if(r<1.2) return;
+    let zt=-1e9; ks.forEach(k=>{ for(const z of EZ[k]) zt=Math.max(zt,z); });   // sopra l'anello anche in salita
+    isl.push({x:cx,y:zt,z:-cy,s:r}); curb.push({x:cx,y:zt,z:-cy,s:r+0.35});
   });
-  const ig=new THREE.CylinderGeometry(1,1,0.35,28); ig.translate(0,0.18,0);
-  const cg=new THREE.CylinderGeometry(1,1,0.22,28); cg.translate(0,0.11,0);
-  const mk=(geo,mat,list)=>{ const im=new THREE.InstancedMesh(geo,mat,Math.max(1,list.length)); list.forEach((p,i)=>{ dummy.position.set(p.x,0,p.z); dummy.rotation.set(0,0,0); dummy.scale.set(p.s,1,p.s); dummy.updateMatrix(); im.setMatrixAt(i,dummy.matrix); }); im.count=list.length; im.frustumCulled=false; scene.add(im); };
+  const ig=new THREE.CylinderGeometry(1,1,4.35,28); ig.translate(0,0.35-2.17,0);
+  const cg=new THREE.CylinderGeometry(1,1,0.6,28); cg.translate(0,0.22-0.3,0);
+  const mk=(geo,mat,list)=>{ const im=new THREE.InstancedMesh(geo,mat,Math.max(1,list.length)); list.forEach((p,i)=>{ dummy.position.set(p.x,p.y,p.z); dummy.rotation.set(0,0,0); dummy.scale.set(p.s,1,p.s); dummy.updateMatrix(); im.setMatrixAt(i,dummy.matrix); }); im.count=list.length; im.frustumCulled=false; scene.add(im); };
   mk(cg,lam(0xd9d9d2),curb); mk(ig,lam(0x2f5a2f),isl);
 }
 
+// distanza dal bordo dell'asfalto più vicino (griglia da 40 m): per non mettere alberi e pali sulla strada (Mat 27/12)
+const RZ={z:0};
+const roadClear=(()=>{ const C=40, G=new Map(), key=(i,j)=>i*100003+j;
+  for(let k=0;k<EN;k++){ const p=EPT[k], hw=EW(k)/2+2;
+    for(let i=0;i+3<p.length;i+=2){ const x0=Math.min(p[i],p[i+2])-hw, x1=Math.max(p[i],p[i+2])+hw, y0=Math.min(p[i+1],p[i+3])-hw, y1=Math.max(p[i+1],p[i+3])+hw;
+      for(let a=Math.floor(x0/C);a<=Math.floor(x1/C);a++) for(let b=Math.floor(y0/C);b<=Math.floor(y1/C);b++){ const kk=key(a,b); let l=G.get(kk); if(!l) G.set(kk,l=[]); if(l[l.length-2]!==k||l[l.length-1]!==i) l.push(k,i); } } }
+  return (x,y)=>{ const l=G.get(key(Math.floor(x/C),Math.floor(y/C))); RZ.z=0; if(!l) return 99; let best=99;
+    for(let n=0;n<l.length;n+=2){ const k=l[n], i=l[n+1], p=EPT[k]; const ax=p[i],ay=p[i+1],dx=p[i+2]-ax,dy=p[i+3]-ay,l2=dx*dx+dy*dy||1e-9;
+      const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2)); const d=Math.hypot(ax+dx*t-x,ay+dy*t-y)-EW(k)/2; if(d<best){ best=d; const z=EZ[k]; RZ.z=z[i>>1]+(z[(i>>1)+1]-z[i>>1])*t; } }
+    return best; }; })();
+// ── prato in salita e discesa: griglia da 25 m con le quote vere, abbassata sotto ogni strada e incrocio
+// (così l'erba non spunta mai sull'asfalto). GH(x,y) = quota del prato, uguale ai triangoli disegnati ──
+const GQ=(()=>{ const x0=QZ?QZ.x0:-6000, y1=QZ?QZ.y1:7000, d=QZ?QZ.d:200, w=QZ?QZ.w:61, h=QZ?QZ.h:66, z=new Float32Array(w*h);
+  for(let j=0;j<h;j++) for(let i=0;i<w;i++) z[j*w+i]=QZ?QZ.z[j*w+i]-ZB:0;
+  const low=(x,y,zr)=>{ const fx=(x-x0)/d, fy=(y1-y)/d, i=Math.floor(fx), j=Math.floor(fy); if(i<0||j<0||i>=w-1||j>=h-1) return;
+    for(const a of [j*w+i, j*w+i+1, (j+1)*w+i, (j+1)*w+i+1]) if(z[a]>zr) z[a]=zr; };
+  for(let k=0;k<EN;k++){ const p=EPT[k], cu=ECU[k], ez=EZ[k], n=cu.length, hw=EW(k)/2+0.6;
+    for(let i=0;i<n-1;i++){ const ax=p[2*i], ay=p[2*i+1], dx=p[2*i+2]-ax, dy=p[2*i+3]-ay, L=Math.hypot(dx,dy)||1e-6, nx=-dy/L, ny=dx/L, m=Math.ceil(L/3);
+      for(let s2=0;s2<=m;s2++){ const t=s2/m, cx=ax+dx*t, cy=ay+dy*t, zr=ez[i]+(ez[i+1]-ez[i])*t-0.3;
+        for(const off of [-hw,-hw/2,0,hw/2,hw]) low(cx+nx*off,cy+ny*off,zr); } } }
+  for(let i=0;i<JPTS.length;i+=3) low(JPTS[i],-JPTS[i+2],JPTS[i+1]-0.35);
+  return {x0,y1,d,w,h,z}; })();
+function GH(x,y){ const G=GQ; let fx=(x-G.x0)/G.d, fy=(G.y1-y)/G.d; fx=Math.max(0,Math.min(G.w-1.001,fx)); fy=Math.max(0,Math.min(G.h-1.001,fy));
+  const i=fx|0, j=fy|0, ax=fx-i, ay=fy-j, w=G.w, z=G.z, a=j*w+i;
+  return ax+ay<=1 ? z[a]+(z[a+1]-z[a])*ax+(z[a+w]-z[a])*ay : z[a+w+1]+(z[a+w]-z[a+w+1])*(1-ax)+(z[a+1]-z[a+w+1])*(1-ay); }
+// scarpata d'erba ai lati di ogni strada: scende (o sale) dal bordo dell'asfalto fino al prato, a 45°
+{ const sp=[], su=[], si=[], need=[];
+  for(let q=0;q<SKIRT.length;q+=8){ const i=SKIRT[q], px=SKIRT[q+1], py=SKIRT[q+2], mx=SKIRT[q+3], my=SKIRT[q+4], hw=SKIRT[q+5], y=SKIRT[q+6], nj=SKIRT[q+7], sb=sp.length/3;
+    for(const sd of [-1,1]){ const ex=px+mx*hw*sd, ey=py+my*hw*sd; let D=hw+3, g=GH(px+mx*D*sd,py+my*D*sd);
+      need.push(!nj&&y-HT(px+mx*(hw+6)*sd,py+my*(hw+6)*sd)>0.8); const dz=Math.min(40,Math.max(3,y-g)); D=hw+dz; g=GH(px+mx*D*sd,py+my*D*sd); const yo=Math.min(y-3,g-0.4);
+      const ox=px+mx*D*sd, oy=py+my*D*sd; sp.push(ex,y-0.03,-ey, ox,yo,-oy); su.push(ex/14,ey/14, ox/14,oy/14); }
+    if(i){ const a=sb-4, nb=need.length; if(need[nb-2]||need[nb-4]) si.push(a,a+1,a+4, a+1,a+5,a+4); if(need[nb-1]||need[nb-3]) si.push(a+2,a+6,a+3, a+3,a+6,a+7); } }   // solo dove la strada sta sopra il prato
+  const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(sp,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(su,2)); geo.setIndex(si); geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,groundMat); m.frustumCulled=false; scene.add(m); SKIRT.length=0; }
+// quota del terreno o dell'asfalto sotto un punto qualsiasi (ambulanze degli altri, persone, insegne)
+function surfZ(x,y){ const d=roadClear(x,y); if(d>=40) return GH(x,y); const zr=RZ.z+0.06, g=Math.max(GH(x,y),zr-Math.max(0,d)); if(d>=1.5) return g; return d<=0?zr:zr+(g-zr)*(d/1.5); }
+const BPOLY=[], BGRID=new Map(), BC=30, bkey=(x,y)=>Math.floor(x/BC)*100003+Math.floor(y/BC);
+// ── Pronto Soccorso nuovo (Mat 27/12): nella curva di Via Scialoja, davanti all'ospedale, un piazzale con il parcheggio
+// delle ambulanze e l'edificio del PS con il passaggio coperto dove si entra con l'ambulanza ──
+const PSL=(()=>{ const ox=PS_POS.cx, oy=PS_POS.cy, X0=-90, Y0=-4, NXc=120, NYc=100, ok=new Uint8Array(NXc*NYc), id=(i,j)=>j*NXc+i;
+  // il piazzale = tutto l'interno della curva (riempimento da un punto in mezzo), staccato 0,2 m dall'asfalto
+  const free=(i,j)=>roadClear(ox+X0+i+0.5,oy+Y0+j+0.5)>0.2;
+  let si=-1, sj=-1; for(let r=0;r<12&&si<0;r++) for(let a=0;a<16;a++){ const i=Math.round(-X0-30+Math.cos(a/16*2*PI)*r*2), j=Math.round(-Y0+25+Math.sin(a/16*2*PI)*r*2); if(i>=0&&j>=0&&i<NXc&&j<NYc&&free(i,j)){ si=i; sj=j; break; } }
+  if(si<0) return null;
+  const st=[[si,sj]]; ok[id(si,sj)]=1; let n=0, open=false, cx=0, cy=0;
+  while(st.length){ const [i,j]=st.pop(); n++; cx+=i; cy+=j; for(const [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){ if(a<0||b<0||a>=NXc||b>=NYc){ open=true; continue; } if(!ok[id(a,b)]&&free(a,b)){ ok[id(a,b)]=1; st.push([a,b]); } } }
+  if(open||n<600) return null;
+  cx=cx/n; cy=cy/n;
+  const inL=(x,y)=>{ const i=Math.floor(x-ox-X0), j=Math.floor(y-oy-Y0); return i>=0&&j>=0&&i<NXc&&j<NYc&&ok[id(i,j)]===1; };
+  // edificio: lato lungo come Via Scialoja davanti all'ospedale; passaggio coperto da parte a parte
+  const ux=PS_POS.hx, uy=PS_POS.hy; let nx=-uy, ny=ux;
+  const fits=(px,py,L,W,m)=>{ for(let a=-L/2-m;a<=L/2+m;a+=1.5) for(let b=-W/2-m;b<=W/2+m;b+=1.5){ const x=px+ux*a+nx*b, y=py+uy*a+ny*b; if(!inL(x,y)||roadClear(x,y)<2.5) return false; } return true; };
+  let B=null;
+  for(const [L,W] of [[24,13],[20,12],[17,11]]){ let bd=1e9;
+    for(let j=0;j<NYc;j+=1) for(let i=0;i<NXc;i+=1){ if(!ok[id(i,j)]) continue; const px=ox+X0+i+0.5, py=oy+Y0+j+0.5; if(!fits(px,py,L,W,1)) continue;
+      const d=Math.hypot(i-cx,j-cy); if(d<bd){ bd=d; B={x:px,y:py,L,W}; } }
+    if(B) break; }
+  if(!B) return null;
+  // il lato verso la strada dell'ospedale guarda le piazzole
+  if((PS_POS.x-B.x)*nx+(PS_POS.y-B.y)*ny<0){ nx=-nx; ny=-ny; }
+  // piazzole lungo il lato del PS: in fila, col muso verso l'uscita (davanti a te c'è il piazzale, dietro la telecamera è libera)
+  const rows=[]; for(const sd of [1,-1]){ const row=[]; for(const k of [-1,0,1]){ const cxb=B.x+ux*k*8+nx*sd*(B.W/2+3.0), cyb=B.y+uy*k*8+ny*sd*(B.W/2+3.0);
+      let good=true; for(const [p,q] of [[-3.8,-1.7],[3.8,-1.7],[-3.8,1.7],[3.8,1.7],[0,0]]){ const x=cxb+ux*p+nx*q, y=cyb+uy*p+ny*q; if(!inL(x,y)||roadClear(x,y)<1) good=false; }
+      if(good) row.push({x:cxb,y:cyb,k}); } rows.push(row); }
+  let fw=1; { let a=0, b=0; for(let t=12;t<45;t+=3){ if(inL(B.x+ux*t+nx*(B.W/2+3),B.y+uy*t+ny*(B.W/2+3))) a++; if(inL(B.x-ux*t+nx*(B.W/2+3),B.y-uy*t+ny*(B.W/2+3))) b++; } if(b>a) fw=-1; }
+  rows.forEach(r=>r.sort((p,q)=>(q.k-p.k)*fw));
+  const bays=rows[0].map(b=>({x:b.x,y:b.y,hx:ux*fw,hy:uy*fw})), parked=rows[1].length>=1?rows[1].map(b=>({x:b.x,y:b.y,hx:ux*fw,hy:uy*fw})):[];
+  // muri del PS per gli urti (il passaggio in mezzo resta libero)
+  const BW=2.6;
+  for(const sd of [1,-1]){ const xs=[], ys=[]; for(const [a,b] of [[-B.L/2,BW],[B.L/2,BW],[B.L/2,B.W/2],[-B.L/2,B.W/2]]){ xs.push(B.x+ux*a+nx*b*sd); ys.push(B.y+uy*a+ny*b*sd); }
+    const bp={xs:Float32Array.from(xs),ys:Float32Array.from(ys),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}, k=BPOLY.length; BPOLY.push(bp);
+    for(let a=Math.floor((bp.x0-2)/BC);a<=Math.floor((bp.x1+2)/BC);a++) for(let c=Math.floor((bp.y0-2)/BC);c<=Math.floor((bp.y1+2)/BC);c++){ const kk=a*100003+c; let l=BGRID.get(kk); if(!l) BGRID.set(kk,l=[]); l.push(k); } }
+  return {ok,ox,oy,X0,Y0,NXc,NYc,inL,B,ux,uy,nx,ny,bays,parked,BW};
+})();
+const inLot=(x,y)=>!!PSL&&PSL.inL(x,y);
+
+// piante degli edifici tenuti, per gli urti (Mat 27/12: contro le case si sbatte)
 // ── edifici veri (pianta OSM, altezza vera se c'è): finestre accese di notte ──
 // Mat 27/12 "le case come nella realtà": stessa pianta e posto veri, ma intonaco a colori, piani da 3,1 m,
 // finestre con persiane una ogni 3,2 m, tetto a padiglione in coppi per le case, tetto piano per i palazzi grandi
@@ -695,6 +871,7 @@ function instanced(geo,mat,list){
   const ROOFC=[0xb5654a,0xa4553a,0x9a5a45,0xb97a5a].map(c=>new THREE.Color(c));
   const W4=[0,1,2,3].map(()=>({p:[],u:[],c:[],cp:[]})), rp=[], ru=[], rc=[], rcp=[], fp=[];
   let seed=7; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
+  let BSKIP=0; window.CR_BSKIP=()=>BSKIP;
   for(const b of R.B){
     const n=(b.length-1)>>1; if(n<3) continue;
     const xs=[], ys=[]; let mx=0,my=0, A=0;
@@ -702,19 +879,25 @@ function instanced(geo,mat,list){
     for(let i=0;i<n;i++){ const j=(i+1)%n; A+=xs[i]*ys[j]-xs[j]*ys[i]; } A=Math.abs(A)/2;
     const r1=rnd(), r2=rnd(), r3=rnd();
     if(Math.hypot(mx-PS_POS.cx,my-PS_POS.cy)<16) continue;
-    { const ne=nearestEdge(mx,my,5); if(ne.d<EW(ne.k)/2+1) continue; }   // con le strade più larghe: niente case sull'asfalto
+    if(inLot(mx,my)||xs.some((x,i)=>inLot(x,ys[i]))) continue;   // il piazzale del PS resta libero
+    { let bad=roadClear(mx,my)<1?99:0; for(let i=0;i<n&&!bad;i++) if(roadClear(xs[i],ys[i])<-1.5) bad++; if(bad){ BSKIP++; continue; } }   // niente case sull'asfalto
     // altezza: quella vera, altrimenti dai piani tipici per la grandezza della pianta (A < 40 m²: garage/baracca)
+    { const bp={xs:Float32Array.from(xs),ys:Float32Array.from(ys),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}, id=BPOLY.length; BPOLY.push(bp);
+      for(let a=Math.floor((bp.x0-2)/BC);a<=Math.floor((bp.x1+2)/BC);a++) for(let c=Math.floor((bp.y0-2)/BC);c<=Math.floor((bp.y1+2)/BC);c++){ const kk=a*100003+c; let l=BGRID.get(kk); if(!l) BGRID.set(kk,l=[]); l.push(id); } }
     const fl=b[0]>0?Math.max(1,Math.round(b[0]/10/FH)):A<40?1:A<160?2+(r1<.4?1:0):A<500?3+(r1<.5?1:0):4+Math.floor(r1*2);
     const h=b[0]>0?b[0]/10:fl*FH+0.4;
     const col=A<40?WALLC[7]:WALLC[Math.floor(r2*7)], dk=0.9+r3*0.12;
     const old=Math.hypot(mx-cx0,my-cy0)<550;
     const ft=old?(r1<.75?3:0):A<160?(r2<.55?0:1):A<600?[0,1,2][Math.floor(r2*3)]:2, Wt=W4[ft], pk=0.88+r3*0.17;
     let per=Math.floor(r1*4)*FW;
+    // in salita: la casa sta alla quota media del terreno e i muri scendono fino al punto più basso
+    let bz=0, bmin=1e9; for(let i=0;i<n;i++){ const g=GH(xs[i],ys[i]); bz+=g; bmin=Math.min(bmin,g); } bz/=n; const BOT=Math.min(-0.6,bmin-bz-0.6), vb=BOT/(FH*4);
+    const L0=W4.map(w=>w.p.length), Lr=rp.length, Lf=fp.length;
     for(let i=0;i<n;i++){
       const j=(i+1)%n, x0=xs[i], y0=ys[i], x1=xs[j], y1=ys[j], l=Math.hypot(x1-x0,y1-y0);
       const u0=per/(FW*4), u1=(per+l)/(FW*4), v1=h/(FH*4); per+=l;
-      Wt.p.push(x0,0,-y0, x1,0,-y1, x1,h,-y1, x0,0,-y0, x1,h,-y1, x0,h,-y0);
-      Wt.u.push(u0,0, u1,0, u1,v1, u0,0, u1,v1, u0,v1);
+      Wt.p.push(x0,BOT,-y0, x1,BOT,-y1, x1,h,-y1, x0,BOT,-y0, x1,h,-y1, x0,h,-y0);
+      Wt.u.push(u0,vb, u1,vb, u1,v1, u0,vb, u1,v1, u0,v1);
       for(let k=0;k<6;k++){ Wt.c.push(col.r*dk,col.g*dk,col.b*dk); Wt.cp.push(pk,pk,pk*0.98); }
     }
     // tetto: a padiglione (coppi) per le case fino a ~450 m², piano con cornice per i palazzi grandi
@@ -732,6 +915,7 @@ function instanced(geo,mat,list){
       for(const t of tri) for(const i of t) fp.push(xs[i],h,-ys[i]);
       for(let i=0;i<n;i++){ const j=(i+1)%n; fp.push(xs[i],h,-ys[i], xs[j],h,-ys[j], xs[j],h+0.7,-ys[j], xs[i],h,-ys[i], xs[j],h+0.7,-ys[j], xs[i],h+0.7,-ys[i]); }
     }
+    W4.forEach((w,i)=>{ for(let q=L0[i]+1;q<w.p.length;q+=3) w.p[q]+=bz; }); for(let q=Lr+1;q<rp.length;q+=3) rp[q]+=bz; for(let q=Lf+1;q<fp.length;q+=3) fp[q]+=bz;
   }
   const geo=(p,u,c)=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); if(u) g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); if(c) g.setAttribute('color',new THREE.Float32BufferAttribute(c,3)); g.computeVertexNormals(); return g; };
   W4.forEach((w,i)=>{ if(!w.p.length) return; const g=geo(w.p,w.u,w.c); g.userData.cd=new Float32Array(w.c); g.userData.cp=new Float32Array(w.cp); wms[i].userData.geo=g;
@@ -744,19 +928,24 @@ function instanced(geo,mat,list){
 // ── prato, alberi e lampioni lungo le strade vere ──
 {
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(let i=0;i<NN;i++){ x0=Math.min(x0,NX[i]); x1=Math.max(x1,NX[i]); y0=Math.min(y0,NY[i]); y1=Math.max(y1,NY[i]); }
-  const W=x1-x0+1600, H=y1-y0+1600;
-  grassTex.repeat.set(W/14,H/14);
-  // prato a quadrotti da ~150 m: un solo rettangolo enorme sballa la profondità e copre le strade
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(W,H,Math.ceil(W/150),Math.ceil(H/150)), new THREE.MeshLambertMaterial({map:grassTex})); DN.ground=ground.material;
-  ground.rotation.x=-PI/2; ground.position.set((x0+x1)/2,-0.05,-(y0+y1)/2); scene.add(ground);
+  grassTex.repeat.set(1,1);
+  // prato con le salite vere, a pezzi da 20×20 celle (500 m): ognuno si disegna solo se è nell'inquadratura
+  const gm=groundMat; DN.ground=gm;
+  const G=GQ, CH=20;
+  for(let cj=0;cj<G.h-1;cj+=CH) for(let ci=0;ci<G.w-1;ci+=CH){
+    const nw=Math.min(CH,G.w-1-ci), nh=Math.min(CH,G.h-1-cj), pos=[], uv=[], idx=[];
+    for(let j=0;j<=nh;j++) for(let i=0;i<=nw;i++){ const x=G.x0+(ci+i)*G.d, y=G.y1-(cj+j)*G.d; pos.push(x,G.z[(cj+j)*G.w+ci+i]-0.02,-y); uv.push(x/14,y/14); }
+    for(let j=0;j<nh;j++) for(let i=0;i<nw;i++){ const a=j*(nw+1)+i, b=a+1, c=a+nw+1, d=c+1; idx.push(a,c,b, b,c,d); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+    scene.add(new THREE.Mesh(g,gm)); }
   const pines=[], bushes=[], poles=[], heads=[], pools=[]; const o={};
   let seed=11; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
   for(let k=0;k<EN;k++){
     const c=ECLS[k], L=ELEN[k], hw=EW(k)/2;
     if(c<=3){ for(let s=12,i=0;s<L-6;s+=38,i++){ at(2*k,s,o); const sd=i%2?1:-1, d=hw+1.2;
-      const x=o.x+o.hy*d*sd, y=o.y-o.hx*d*sd; poles.push({x,y:3.6,z:-y}); heads.push({x:x-o.hy*1.1*sd,y:7.2,z:-(y+o.hx*1.1*sd)}); pools.push({x:x-o.hy*2.6*sd,y:0.08,z:-(y+o.hx*2.6*sd)}); } }
+      const x=o.x+o.hy*d*sd, y=o.y-o.hx*d*sd; if(roadClear(x,y)<0.8||inLot(x,y)) continue; const gz=Math.min(GH(x,y),o.z); poles.push({x,y:gz+3.6,z:-y}); heads.push({x:x-o.hy*1.1*sd,y:gz+7.2,z:-(y+o.hx*1.1*sd)}); pools.push({x:x-o.hy*2.6*sd,y:o.z+0.12,z:-(y+o.hx*2.6*sd)}); } }
     if(c>=2){ for(let s=rnd()*30;s<L;s+=26+rnd()*48){ at(2*k,s,o); const sd=rnd()<.5?1:-1, d=hw+3+rnd()*16;
-      const t={x:o.x+o.hy*d*sd, z:-(o.y-o.hx*d*sd), s:.8+rnd()*1.1, r:rnd()*6}; if(Math.hypot(t.x-PS_POS.cx,-t.z-PS_POS.cy)<22) continue; (rnd()<.65?pines:bushes).push(t); } }
+      const t={x:o.x+o.hy*d*sd, z:-(o.y-o.hx*d*sd), s:.8+rnd()*1.1, r:rnd()*6}; if(Math.hypot(t.x-PS_POS.cx,-t.z-PS_POS.cy)<22||roadClear(t.x,-t.z)<1.5+1.5*t.s||inLot(t.x,-t.z)) continue; t.y=GH(t.x,-t.z); (rnd()<.65?pines:bushes).push(t); } }
   }
   const cone=new THREE.ConeGeometry(1.5,5,7); cone.translate(0,3.6,0);
   const trunk=new THREE.CylinderGeometry(.18,.26,1.2,4,1,true); trunk.translate(0,.6,0);
@@ -768,6 +957,33 @@ function instanced(geo,mat,list){
   DN.pools=new THREE.MeshBasicMaterial({map:poolTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.45});
   scene.add(instanced(pg,DN.pools,pools));
 }
+
+// ── targhe con il nome della via (Mat 27/12): su un palo all'inizio di ogni via, agli incroci dove il nome cambia.
+// Sono migliaia: se ne disegnano solo le 16 più vicine (riciclate mentre guidi) ──
+const VIE=(()=>{ const out=[], seen=new Set(), o={};
+  for(let k=0;k<EN;k++){ if(ENM[k]<0) continue; const nm=R.names[ENM[k]];
+    for(const end of [0,1]){ const v=end?EB[k]:EA[k], deg=OUT[v].length+INC[v].length; if(deg<3) continue;
+      let other=false; for(const d of OUT[v].concat(INC[v])){ const kk=d>>1; if(kk!==k&&ENM[kk]!==ENM[k]) other=true; } if(!other) continue;
+      const key=v+'|'+ENM[k]; if(seen.has(key)) continue; seen.add(key);
+      const de=end?2*k+1:2*k, L=ELEN[k]; if(L<14) continue; at(de,Math.min(9,L*0.4),o); const hw=EW(k)/2+1.1;
+      const x=o.x+o.hy*hw, y=o.y-o.hx*hw; if(roadClear(x,y)<0.5) continue;
+      out.push({x,y,yaw:Math.atan2(-o.hx,o.hy),nm}); } }
+  return out; })();
+const vieSigns=(()=>{ const pool=[], poleG=new THREE.CylinderGeometry(.05,.05,3.2,6), plateG=new THREE.PlaneGeometry(2.8,0.7), back=lam(0x9a9ea6);
+  for(let i=0;i<16;i++){ const g=new THREE.Group(); const pole=new THREE.Mesh(poleG,back); pole.position.y=1.6; g.add(pole);
+    const cvs=document.createElement('canvas'); cvs.width=512; cvs.height=128; const tx=new THREE.CanvasTexture(cvs); tx.colorSpace=THREE.SRGBColorSpace; tx.anisotropy=maxAniso;
+    const mat=new THREE.MeshLambertMaterial({map:tx}); for(const r of [0,PI]){ const pl=new THREE.Mesh(plateG,mat); pl.position.set(0,3.0,0); pl.rotation.y=-PI/4+r; g.add(pl); }  // due facce: la scritta non è mai a specchio   // di sbieco: si legge da tutte e due le strade
+    g.visible=false; scene.add(g); pool.push({g,cvs,tx,nm:null,id:-1}); }
+  function draw(p,nm){ const c=p.cvs.getContext('2d'); c.fillStyle='#f5f4ef'; c.fillRect(0,0,512,128); c.strokeStyle='#1d2a5a'; c.lineWidth=8; c.strokeRect(10,10,492,108);
+    c.fillStyle='#1d2a5a'; let px=58; c.font=FONT(800,px); while(c.measureText(nm).width>460&&px>24){ px-=2; c.font=FONT(800,px); } c.textAlign='center'; c.textBaseline='middle'; c.fillText(nm,256,68); p.tx.needsUpdate=true; }
+  let t=0;
+  return function(dt){ if((t-=dt)>0) return; t=0.5;
+    const near=[]; for(let i=0;i<VIE.length;i++){ const v=VIE[i], d=Math.abs(v.x-P.x)+Math.abs(v.y-P.y); if(d<220) near.push([d,i]); }
+    near.sort((a,b)=>a[0]-b[0]); const want=new Set(near.slice(0,pool.length).map(n=>n[1]));
+    const free=pool.filter(p=>!want.has(p.id)); for(const p of pool) if(want.has(p.id)) want.delete(p.id);
+    for(const p of free){ p.g.visible=false; p.id=-1; }
+    for(const id of want){ const p=free.pop(); if(!p) break; const v=VIE[id]; p.id=id; if(p.nm!==v.nm){ p.nm=v.nm; draw(p,v.nm); }
+      p.g.position.set(v.x,v.z??(v.z=surfZ(v.x,v.y)),-v.y); p.g.rotation.set(0,v.yaw,0); p.g.visible=true; } }; })();
 // cielo: luna e stelle seguono la telecamera
 const sky=new THREE.Group(); scene.add(sky);
 {
@@ -802,7 +1018,7 @@ const rain=(function(){
   m.frustumCulled=false; m.visible=false; scene.add(m);
   return {m,pos,sp,n,
     step(dt,cx,cz){ if(!m.visible) return; const p=pos; for(let i=0;i<n;i++){ const o=i*6; let y=p[o+1]-sp[i]*dt; if(y<0) y+=30; p[o+1]=y; p[o+4]=y-0.9; }
-      m.position.set(cx,0,cz); g.attributes.position.needsUpdate=true; }};
+      m.position.set(cx,(P.zs||0)-6,cz); g.attributes.position.needsUpdate=true; }};
 })();
 function setWeather(k){
   W.kind=k; rain.m.visible=k==='pioggia'; DN.d=undefined; applyDayNight();
@@ -1033,7 +1249,7 @@ const gantry=(function(){
   function place(x,y,hx,hy,w){
     const W=clamp(w+1.6,9,17); pl.position.x=-W/2; pr.position.x=W/2; beam.scale.x=W+0.4;
     const sw=Math.min(W-0.8,13); sign.scale.set(sw,sw*222/1024,1); sign.position.y=7.35-sign.scale.y/2;
-    g.position.set(x,0,-y); g.rotation.y=Math.atan2(-hx,hy); g.visible=true;
+    g.position.set(x,surfZ(x,y),-y); g.rotation.y=Math.atan2(-hx,hy); g.visible=true;
   }
   return {g,place};
 })();
@@ -1071,7 +1287,7 @@ const landmarks=[];
     const mt=new THREE.MeshLambertMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.55});
     const f=mesh(new THREE.PlaneGeometry(W,Hh),mt,0,top,0.12,g); const b=mesh(new THREE.PlaneGeometry(W,Hh),mt,0,top,-0.12,g); b.rotation.y=PI;
     mesh(boxG(W+0.2,Hh+0.2,0.2),lam(0x2a2d34),0,top,0,g);
-    g.position.set(x,0,-y); g.rotation.y=Math.atan2(-o.hx,o.hy);   // il pannello guarda chi arriva
+    g.position.set(x,surfZ(x,y),-y); g.rotation.y=Math.atan2(-o.hx,o.hy);   // il pannello guarda chi arriva
     scene.add(g); landmarks.push({name,k,x,y,mt});
   }
 }
@@ -1110,7 +1326,7 @@ function prop(kind){
 }
 function buildScene(sc,x,y,hx,hy){
   clearScene();
-  const g=new THREE.Group(); g.position.set(x,0,-y); g.rotation.y=Math.atan2(-hx,hy); sceneG.add(g);
+  const g=new THREE.Group(); g.position.set(x,surfZ(x,y),-y); g.rotation.y=Math.atan2(-hx,hy); sceneG.add(g);
   const add=(p,px,pz,ry)=>{ p.g.position.set(px,0,pz); if(ry) p.g.rotation.y=ry; g.add(p.g); SC.people.push(p); return p; };
   let pat, by;
   if(sc.id==='nonna'){ pat=add(makePerson({top:0x7a4a6a,leg:0x3a3030,hair:0xd8d8d8,skin:0xe8c0a0}),0,0,PI/2); const pd=prop('piadina'); pd.position.set(0,-0.62,0.05); pat.aR.add(pd); pat.aR.rotation.x=-1.2;
@@ -1131,7 +1347,7 @@ function buildScene(sc,x,y,hx,hy){
 }
 function clearScene(){ while(sceneG.children.length) sceneG.remove(sceneG.children[0]); SC.people=[]; SC.pat=SC.by=SC.g=null; }
 // infermiere del Pronto Soccorso sotto la pensilina (Via Scialoja)
-const psNurse=(function(){
+const psNurse=PSL?psBuild():(function(){
   const g=new THREE.Group(); const n=makePerson({top:0xf4f4f0,leg:0xf4f4f0,hair:0x3a2a1e}); mesh(boxG(0.53,0.08,0.29),lam(0x1f5fd0),0,1.46,0,n.g); g.add(n.g);
   const can=new THREE.Group(); g.add(can);
   const red=lam(0xc8202c); mesh(boxG(7,0.35,3.2),red,0,3.3,-0.6,can);
@@ -1140,10 +1356,65 @@ const psNurse=(function(){
   const tp=mesh(new THREE.PlaneGeometry(6.8,0.34),new THREE.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.6}),0,3.3,-2.21,can); tp.rotation.y=PI;
   mesh(boxG(7.2,3.2,0.3),lam(0xe6e2d8),0,1.6,1.1,can); mesh(boxG(2.4,2.4,0.05),GLASS,0,1.2,0.94,can);
   // la pensilina guarda la strada; l'infermiere aspetta sul bordo
-  const P0=PS_POS; g.position.set(P0.cx,0,-P0.cy); g.rotation.y=Math.atan2(-P0.hx,P0.hy)+(P0.sd>0?PI/2:-PI/2);
+  const P0=PS_POS; g.position.set(P0.cx,surfZ(P0.cx,P0.cy),-P0.cy); g.rotation.y=Math.atan2(-P0.hx,P0.hy)+(P0.sd>0?PI/2:-PI/2);
   n.g.position.set(0,0,-2.2);
   scene.add(g); return {g,p:n,x:P0.x,y:P0.y};
 })();
+
+// Pronto Soccorso nuovo: piazzale, piazzole, ambulanze parcheggiate, edificio con il passaggio coperto e l'infermiere dentro
+function psBuild(){
+  const {B,ux,uy,nx,ny,bays,parked,BW}=PSL, sN=nx*(-uy)+ny*ux;
+  // piazzale d'asfalto (celle da 1 m alla quota del terreno)
+  { const pos=[], uv=[], idx=[], {ok,ox,oy,X0,Y0,NXc,NYc}=PSL, vid=new Map();
+    const V=(i,j)=>{ const k=j*(NXc+1)+i; let v=vid.get(k); if(v===undefined){ const x=ox+X0+i, y=oy+Y0+j; v=pos.length/3; pos.push(x,surfZ(x,y)+0.07,-y); uv.push(x/6,y/6); vid.set(k,v); } return v; };
+    for(let j=0;j<NYc;j++) for(let i=0;i<NXc;i++) if(ok[j*NXc+i]===1){ const a=V(i,j), b=V(i+1,j), c=V(i,j+1), d=V(i+1,j+1); idx.push(a,b,c, b,d,c); }
+    const gg=new THREE.BufferGeometry(); gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); gg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); gg.setIndex(idx); gg.computeVertexNormals();
+    const t=ctex(cv(256,256,(x,w,h)=>asphalt(x,w,h))); t.wrapS=t.wrapT=THREE.RepeatWrapping; roadRedraw.push(()=>{ asphalt(t.image.getContext('2d'),256,256); t.needsUpdate=true; });
+    scene.add(new THREE.Mesh(gg,new THREE.MeshLambertMaterial({map:t,color:0xd6d6d6,side:THREE.DoubleSide}))); }
+  // righe bianche delle piazzole
+  { const pos=[]; const seg=(x0,y0,x1,y1,w)=>{ const l=Math.hypot(x1-x0,y1-y0)||1, px=-(y1-y0)/l*w/2, py=(x1-x0)/l*w/2, z0=surfZ(x0,y0)+0.11, z1=surfZ(x1,y1)+0.11;
+      pos.push(x0-px,z0,-(y0-py), x1-px,z1,-(y1-py), x1+px,z1,-(y1+py), x0-px,z0,-(y0-py), x1+px,z1,-(y1+py), x0+px,z0,-(y0+py)); };
+    for(const b of bays.concat(parked)){ const tx=b.hy, ty=-b.hx;   // riquadro della piazzola
+      for(const sd of [-1,1]){ seg(b.x+tx*1.75*sd-b.hx*3.8,b.y+ty*1.75*sd-b.hy*3.8,b.x+tx*1.75*sd+b.hx*3.8,b.y+ty*1.75*sd+b.hy*3.8,0.14);
+        seg(b.x-tx*1.75+b.hx*3.8*sd,b.y-ty*1.75+b.hy*3.8*sd,b.x+tx*1.75+b.hx*3.8*sd,b.y+ty*1.75+b.hy*3.8*sd,0.14); } }
+    const gg=new THREE.BufferGeometry(); gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); gg.computeVertexNormals();
+    scene.add(new THREE.Mesh(gg,new THREE.MeshBasicMaterial({color:0xf2f2ec,side:THREE.DoubleSide}))); }
+  // quote sotto l'edificio
+  let zmin=1e9, zmax=-1e9; for(let a=-B.L/2;a<=B.L/2;a+=2) for(let b=-B.W/2;b<=B.W/2;b+=2){ const z=surfZ(B.x+ux*a+nx*b,B.y+uy*a+ny*b); zmin=Math.min(zmin,z); zmax=Math.max(zmax,z); }
+  const g=new THREE.Group(); g.position.set(B.x,zmin,-B.y); g.rotation.y=Math.atan2(uy,ux); scene.add(g);
+  const P2=(a,h,b)=>[a,h,-b*sN];
+  const top=zmax-zmin, ceil=top+4.7, roof=top+8.2, base=-2;
+  const wallT=ctex(cv(256,256,(x,w,h)=>{ x.fillStyle='#ece8df'; x.fillRect(0,0,w,h); x.fillStyle='#c8202c'; x.fillRect(0,h*0.06,w,h*0.07);
+    for(let c=0;c<4;c++){ x.fillStyle='#2b3442'; x.fillRect(c*64+12,h*0.32,40,h*0.22); x.fillStyle='rgba(255,255,255,.25)'; x.fillRect(c*64+14,h*0.33,8,h*0.2); } }));
+  wallT.wrapS=wallT.wrapT=THREE.RepeatWrapping;
+  const wallM=new THREE.MeshLambertMaterial({map:wallT}), whiteM=lam(0xece8df), redM=lam(0xc8202c), inM=lam(0xd9dde2), floorM=lam(0x8f949b);
+  const box=(L,H,W,a,h,b,m)=>{ const bx=new THREE.Mesh(new THREE.BoxGeometry(L,H,W),m); bx.position.set(...P2(a,h,b)); g.add(bx); return bx; };
+  // due blocchi ai lati del passaggio (urti in PSL) e il tetto sopra il passaggio
+  for(const sd of [1,-1]){ const w=B.W/2-BW, bc=(B.W/2+BW)/2*sd; const m=box(B.L,roof-base,w,0,(roof+base)/2,bc,wallM);
+    m.geometry.attributes.uv.array.forEach((v,i,a)=>{ a[i]=i%2?v*(roof-base)/8:v*B.L/8; }); m.geometry.attributes.uv.needsUpdate=true;
+    box(B.L+0.3,0.5,w+0.3,0,roof+0.25,bc,whiteM); }
+  box(B.L,roof-ceil,BW*2,0,(roof+ceil)/2,0,whiteM); box(B.L+0.3,0.5,BW*2+0.1,0,roof+0.25,0,whiteM);
+  box(B.L+0.1,0.9,B.W+0.4,0,ceil+0.45,0,redM);                                     // fascia rossa
+  box(B.L-0.2,0.05,BW*2-0.1,0,ceil-0.03,0,inM);                                     // soffitto chiaro
+  // luci del soffitto e porta a vetri verso il passaggio
+  const lm=new THREE.MeshBasicMaterial({color:0xfdfcf4});
+  for(let a=-B.L/2+3;a<B.L/2-2;a+=4.5) box(1.6,0.06,0.5,a,ceil-0.08,0,lm);
+  for(const sd of [1,-1]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(4,3),GLASS); p.position.set(...P2(0,1.6+(surfZ(B.x,B.y)-zmin),(BW-0.02)*sd)); p.rotation.y=(sd*sN>0)?PI:0; g.add(p); }
+  // scritta PRONTO SOCCORSO e croce sopra i due ingressi
+  const st=ctex(cv(1024,128,(c,w,h)=>{ c.fillStyle='#c8202c'; c.fillRect(0,0,w,h); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font=FONT(800,96); c.fillText('PRONTO SOCCORSO',w/2,h*0.56); }));
+  const sm=new THREE.MeshLambertMaterial({map:st,emissive:0xffffff,emissiveMap:st,emissiveIntensity:.7});
+  for(const sd of [1,-1]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(11,B.W-1),1.3),sm); p.position.set(sd*(B.L/2+0.06),ceil+1.9,0); p.rotation.y=sd>0?PI/2:-PI/2; g.add(p); }
+  // ambulanze parcheggiate nelle piazzole in più
+  for(let i=0;i<parked.length;i++){ const b=parked[i], c=amb.g.clone(true), rm=[]; c.traverse(o=>{ if(o.isLight) o.visible=false; if(o.userData.myTag) rm.push(o); }); rm.forEach(o=>o.parent.remove(o));
+    c.position.set(b.x,surfZ(b.x,b.y)+0.06,-b.y); c.rotation.y=Math.atan2(-b.hx,b.hy); scene.add(c);
+    const xs=[], ys=[]; for(const [p,q] of [[-1.2,-3.1],[1.2,-3.1],[1.2,3.1],[-1.2,3.1]]){ xs.push(b.x+b.hy*p+b.hx*q); ys.push(b.y-b.hx*p+b.hy*q); }
+    const bp={xs:Float32Array.from(xs),ys:Float32Array.from(ys),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}, k=BPOLY.length; BPOLY.push(bp);
+    const kk=bkey((bp.x0+bp.x1)/2,(bp.y0+bp.y1)/2); let l=BGRID.get(kk); if(!l) BGRID.set(kk,l=[]); l.push(k); }
+  // l'infermiere aspetta dentro, accanto alla porta a vetri
+  const n=makePerson({top:0xf4f4f0,leg:0xf4f4f0,hair:0x3a2a1e}); mesh(boxG(0.53,0.08,0.29),lam(0x1f5fd0),0,1.46,0,n.g);
+  const nx0=B.x+nx*(BW-0.7), ny0=B.y+ny*(BW-0.7); n.g.position.set(nx0,surfZ(nx0,ny0)+0.07,-ny0); n.g.rotation.y=Math.atan2(nx,-ny)+PI; scene.add(n.g);
+  return {g,p:n,x:B.x,y:B.y,inside:true};
+}
 
 const cars=[];
 for(let i=0;i<22;i++) cars.push(makeCar('car'));   // Mat 27/12: più traffico
@@ -1203,9 +1474,9 @@ const patrols=[makePatrol('gend'),makePatrol('pc')]; patrols.forEach(p=>cars.pus
 const sparkMat=new THREE.MeshBasicMaterial({color:0xffb347,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
 const sparks=[]; for(let i=0;i<80;i++){ const m=mesh(boxG(0.09,0.09,0.32),sparkMat,0,-10,0,scene); m.visible=false; sparks.push({m,life:0,max:1,vx:0,vy:0,vz:0}); }
 function emit(x,y,z,n,spread){
-  spread=spread||1; let k=0;
+  spread=spread||1; let k=0; const fl=P.zs||0; y+=fl;
   for(const s of sparks){ if(k>=n) break; if(s.life>0) continue;
-    s.m.position.set(x,y,z); s.vx=rand(-6,6)*spread; s.vy=rand(2,8); s.vz=rand(-4,4)*spread; s.max=s.life=rand(.3,.75); s.m.visible=true; k++; }
+    s.fl=fl; s.m.position.set(x,y,z); s.vx=rand(-6,6)*spread; s.vy=rand(2,8); s.vz=rand(-4,4)*spread; s.max=s.life=rand(.3,.75); s.m.visible=true; k++; }
 }
 
 const AVG=14;   // m/s medi per il tempo concesso a ogni chiamata
@@ -1365,7 +1636,7 @@ function judgePass(J,de){
 function setTarget(T){
   G.tgt=T; G.remMax=0;
   if(G.jn&&!G.jn.dead) evalJ(G.jn);
-  if(T){ beacon.g.position.set(T.x,0,-T.y); beacon.g.visible=AID.beacon(); const col=T.kind==='hosp'?0x3d8bff:0xff2f3c; beacon.mat.color.setHex(col); beacon.sm.color.setHex(col); }
+  if(T){ beacon.g.position.set(T.x,surfZ(T.x,T.y),-T.y); beacon.g.visible=AID.beacon(); const col=T.kind==='hosp'?0x3d8bff:0xff2f3c; beacon.mat.color.setHex(col); beacon.sm.color.setHex(col); }
   else beacon.g.visible=false;
 }
 function pickStreet(){
@@ -1387,7 +1658,7 @@ function newCall(rc){
   G.phase='pick'; G.callK=lk; G.callD=null; setTarget({edges:new Set(st.edges),D:r.D,x:T3.x,y:T3.y,kind:'pick'});
   const b=Math.ceil(r.d/AVG)+8; G.time+=b;
   let sc=pick(SCENES); if(G.lastSc&&sc.id===G.lastSc&&SCENES.length>1) sc=SCENES[(SCENES.indexOf(sc)+1)%SCENES.length]; if(rc) sc=SCENES.find(x=>x.id===rc.sc)||sc; G.lastSc=sc.id; G.sc=sc;
-  { const hw=EW(lk)/2+1.7; buildScene(sc,T3.x+T3.hy*hw,T3.y-T3.hx*hw,T3.hx,T3.hy); G.tgt.x=T3.x+T3.hy*(hw-2.5); G.tgt.y=T3.y-T3.hx*(hw-2.5); beacon.g.position.set(G.tgt.x,0,-G.tgt.y); }
+  { const hw=EW(lk)/2+1.7; buildScene(sc,T3.x+T3.hy*hw,T3.y-T3.hx*hw,T3.hx,T3.hy); G.tgt.x=T3.x+T3.hy*(hw-2.5); G.tgt.y=T3.y-T3.hx*(hw-2.5); beacon.g.position.set(G.tgt.x,surfZ(G.tgt.x,G.tgt.y),-G.tgt.y); }
   G.ms={t0:G.t,budget:b,hits:P.damage,off:0,wrong:G.wrong,contro:0};
   if(rc){ G.time=999; radio('SFIDA: '+sc.call); } else radio(sc.call+' (+'+b+' s)');
 }
@@ -1560,7 +1831,7 @@ function spawnPiece(pc){
   const near=SPOTS.filter(s=>{ const d=Math.hypot(s.x-P.x,s.y-P.y); return d>250&&d<1600&&!pieces.some(o=>o.on&&o.spot===s); });
   if(!near.length) return false;
   const sp=pick(near), cats=Object.keys(PARTS).filter(k=>!GAR||GAR.lv[k]<3), cat=cats.length?pick(cats):pick(Object.keys(PARTS)), gold=Math.random()<0.15;
-  Object.assign(pc,{on:true,spot:sp,cat,gold}); pc.g.position.set(sp.x,0,-sp.y); pc.g.visible=true;
+  Object.assign(pc,{on:true,spot:sp,cat,gold}); pc.g.position.set(sp.x,surfZ(sp.x,sp.y),-sp.y); pc.g.visible=true;
   pc.sp.material.map=gold?PIECE_TEX.g:PIECE_TEX.n; pc.beam.material.color.setHex(gold?0xffd54a:0x7be09a); pc.box.material=lam(gold?0xc99400:0x2a2d34);
   return true;
 }
@@ -1622,14 +1893,14 @@ function netStep(dt){
   }
   let n=0, names=[];
   for(const id in NET.others){ const o=NET.others[id], d=o.d;
-    if(o.bot){ o.g.visible=true; o.g.position.set(o.x,0,-o.y); o.g.rotation.set(0,Math.atan2(-Math.cos(o.vh),Math.sin(o.vh)),0); continue; }
+    if(o.bot){ o.g.visible=true; o.g.position.set(o.x,surfZ(o.x,o.y),-o.y); o.g.rotation.set(0,Math.atan2(-Math.cos(o.vh),Math.sin(o.vh)),0); continue; }
     const age=(Date.now()-d.at)/1000;
     if(!d.at||age>12){ o.g.visible=false; continue; }
     n++; names.push(String(d.k||d.n||'').toUpperCase());
     // stima: dove dovrebbe essere adesso, poi ci arriva morbido
     const t=Math.min(age,RACE.run?1.5:4), hh=d.h+d.yr*t, ex=d.x+(Math.abs(d.yr)>1e-3?(Math.sin(hh)-Math.sin(d.h))*d.v/d.yr:Math.cos(d.h)*d.v*t), ey=d.y+(Math.abs(d.yr)>1e-3?(Math.cos(d.h)-Math.cos(hh))*d.v/d.yr:Math.sin(d.h)*d.v*t);
     const k=Math.min(1,dt*(RACE.run?6:2.5)); o.x+=(ex-o.x)*k; o.y+=(ey-o.y)*k; o.h+=angWrap(hh-o.h)*k;
-    o.g.visible=true; o.g.position.set(o.x,0,-o.y); o.g.rotation.set(0,Math.atan2(-Math.cos(o.h),Math.sin(o.h)),0); o.lab.visible=Math.hypot(o.x-camera.position.x,-o.y-camera.position.z)<300;
+    o.g.visible=true; o.g.position.set(o.x,surfZ(o.x,o.y),-o.y); o.g.rotation.set(0,Math.atan2(-Math.cos(o.h),Math.sin(o.h)),0); o.lab.visible=Math.hypot(o.x-camera.position.x,-o.y-camera.position.z)<300;
   }
   const txt=n?'ONLINE CON TE: '+names.slice(0,5).join(', ')+(n>5?' e altri '+(n-5):''):'';
   if(txt!==NET.txt){ NET.txt=txt; $('crOnline').textContent=txt; $('crOnline').hidden=!txt; }
@@ -1731,7 +2002,7 @@ function raceTick(dt){
   // speronata: sbatti contro chi ha il paziente e glielo rubi
   if(d&&d.holder&&d.holder!==me&&!d.win&&G.state==='play'&&!G.hold){
     const o=NET.others[d.holder];
-    if(o&&o.g.visible&&Math.hypot(o.x-P.x,o.y-P.y)<5.2&&Math.abs(P.speed)>2&&now-RACE.stealT>2500&&now-(d.hAt||0)>4000){
+    if(o&&o.g.visible&&Math.hypot(o.x-P.x,o.y-P.y)<6.4&&(Math.abs(P.speed)>2||G.t-(P.ambT||-9)<0.5)&&now-RACE.stealT>2500&&now-(d.hAt||0)>4000){
       RACE.stealT=now; const hv=d.holder, hn=d.hN||0;
       G.shake=1; noiseHit(.5,900,.55); blip(160,60,.3,'square',.2); flashHit(); crashVoice(); P.speed*=0.6;
       raceClaim(x=>x.id===RACE.id&&x.holder===hv&&(x.hN||0)===hn&&!x.win,{holder:me,hAt:Date.now(),hN:hn+1});
@@ -1852,7 +2123,7 @@ function botStep(dt){
     if(d.holder===me&&now-(d.hAt||0)>2500&&dist<(o.free?R*1.6:R)){
       o.free=true; const a=Math.atan2(P.y-o.y,P.x-o.x); o.vh+=angWrap(a-o.vh)*Math.min(1,dt*3.5);
       o.v+=clamp(sp*1.08-o.v,-8*dt,4*dt); o.x+=Math.cos(o.vh)*o.v*dt; o.y+=Math.sin(o.vh)*o.v*dt;
-      if(dist<5.2&&now-(d.hAt||0)>4000&&now-o.stealT>2500&&G.state==='play'&&!G.hold){
+      if(dist<6.4&&now-(d.hAt||0)>4000&&now-o.stealT>2500&&G.state==='play'&&!G.hold){
         o.stealT=now; const hn=d.hN||0;
         G.shake=1; noiseHit(.5,900,.55); blip(160,60,.3,'square',.2); flashHit(); crashVoice(); P.speed*=0.5;
         raceClaim(x=>x.holder===me&&(x.hN||0)===hn&&!x.win,{holder:o.id,hAt:now,hN:hn+1});
@@ -1879,12 +2150,12 @@ function botStep(dt){
     at(o.de,Math.min(o.s,deLen(o.de)),T5); const off=ONEW(o.de>>1)?0:EW(o.de>>1)/4;
     o.x=T5.x+T5.hy*off; o.y=T5.y-T5.hx*off; o.vh+=angWrap(Math.atan2(T5.hy,T5.hx)-o.vh)*Math.min(1,dt*6);
   }
-  for(const o of BOTS){ o.g.visible=true; o.g.position.set(o.x,0,-o.y); o.lab.visible=Math.hypot(o.x-camera.position.x,-o.y-camera.position.z)<300; o.g.rotation.set(0,Math.atan2(-Math.cos(o.vh),Math.sin(o.vh)),0); }
+  for(const o of BOTS){ o.g.visible=true; o.g.position.set(o.x,surfZ(o.x,o.y),-o.y); o.lab.visible=Math.hypot(o.x-camera.position.x,-o.y-camera.position.z)<300; o.g.rotation.set(0,Math.atan2(-Math.cos(o.vh),Math.sin(o.vh)),0); }
 }
 
 // ── traffico sulle strade vere ──
-function carPose(c){ at(c.de,c.s,T4); c.x=T4.x+T4.hy*c.off; c.y=T4.y-T4.hx*c.off; const a=c.skew||0, ca=Math.cos(a), sa=Math.sin(a); c.hx=T4.hx*ca-T4.hy*sa; c.hy=T4.hx*sa+T4.hy*ca; }
-function baseOff(c){ const k=c.de>>1, cl=ECLS[k]; if(ONEW(k)||(EFL[k]&2)) return c.fast?-0.9:0.9; return cl===0?(c.fast?1.9:5.2):WID[cl]/4; }
+function carPose(c){ at(c.de,c.s,T4); c.x=T4.x+T4.hy*c.off; c.y=T4.y-T4.hx*c.off; c.z=T4.z+0.06; c.gz=T4.gz; const a=c.skew||0, ca=Math.cos(a), sa=Math.sin(a); c.hx=T4.hx*ca-T4.hy*sa; c.hy=T4.hx*sa+T4.hy*ca; }
+function baseOff(c){ const k=c.de>>1, cl=ECLS[k]; if(ONEW(k)||(EFL[k]&2)) return c.fast?-0.9:0.9; return cl===0?WID[0]*(c.fast?0.125:0.375):WID[cl]/4; }
 function spawnCar(){
   const r=Math.random(), want=r<0.04?'tractor':r<0.72?'car':r<0.9?'van':'truck';
   const c=cars.find(k=>!k.active&&k.type===want)||cars.find(k=>!k.active&&!k.special&&k.type!=='tractor'); if(!c) return;
@@ -1916,7 +2187,7 @@ function spawnTow(){
   const hw=EW(k)/2, side=Math.random()<.5?1:-1;
   tow.active=true; tow.state='drive'; tow.parked=true; tow.de=P.de; tow.s=P.s+rand(120,Math.min(200,L-25)); tow.speed=tow.cruise=0;
   tow.off=side*(hw*0.38); tow.skew=side*(ECLS[k]<=1?0.55:0.35); tow.lonPrev=null; tow.yieldT=0;
-  carPose(tow); tow.yaw=Math.atan2(-tow.hx,tow.hy); tow.g.rotation.set(0,tow.yaw,0); tow.g.position.set(tow.x,0,-tow.y); tow.g.visible=true;
+  carPose(tow); tow.yaw=Math.atan2(-tow.hx,tow.hy); tow.g.rotation.set(Math.atan(tow.gz),tow.yaw,0,'YXZ'); tow.g.position.set(tow.x,tow.z,-tow.y); tow.g.visible=true;
   const nm=roadName(k)||'questa strada';
   radio('Menicucci di traverso in '+nm+': passa '+(side>0?'a sinistra':'a destra')+'.');
   return true;
@@ -1928,7 +2199,7 @@ function spawnPatrol(){
   const L=deLen(P.de); if(L-P.s<120) return false;
   c.active=true; c.state='drive'; c.parked=false; c.skew=0; c.de=P.de^1; c.s=L-Math.min(L-5,P.s+rand(110,260)); c.fast=false; c.off=baseOff(c); c.yieldT=0; c.lonPrev=null;
   c.cruise=c.speed=Math.max(24,SPD[ECLS[k]]*1.25); c.patrol=true;
-  carPose(c); c.yaw=Math.atan2(-c.hx,c.hy); c.g.rotation.set(0,c.yaw,0); c.g.position.set(c.x,0,-c.y); c.g.visible=true;
+  carPose(c); c.yaw=Math.atan2(-c.hx,c.hy); c.g.rotation.set(Math.atan(c.gz),c.yaw,0,'YXZ'); c.g.position.set(c.x,c.z,-c.y); c.g.visible=true;
   toast(c.type==='gend'?'🚓 GENDARMERIA!':'🚓 POLIZIA CIVILE!','small');
   return true;
 }
@@ -1942,7 +2213,7 @@ function hit(c){
   }
   P.damage++; P.inv=1.6; G.shake=1.1; G.combo=1; G.comboT=0;
   c.state='crashed'; c.vy=rand(5,8); const sp=P.speed*0.8+4; c.vx=P.hx*sp+rand(-3,3); c.vz=-P.hy*sp+rand(-3,3); c.spin=rand(-5,5); c.spinX=rand(-2,2);
-  c.wx=c.x; c.wz=-c.y; c.wy=0; c.crT=G.t;
+  c.wx=c.x; c.wz=-c.y; c.wy=0; c.wy0=c.z||0; c.crT=G.t;
   c.blink.forEach(b=>b.material=BLINK_OFF);
   P.speed*=0.45;
   emit((c.x+P.x)/2,0.9,-(c.y+P.y)/2,28,1.3);
@@ -2033,6 +2304,9 @@ function placeStart(){
   P.s=P.de&1?ELEN[HOSP.k]-HOSP.s:HOSP.s; P.prev=-1; P.off=ONEW(HOSP.k)?0:EW(HOSP.k)/4;
   at(P.de,P.s,T3); P.hx=T3.hx; P.hy=T3.hy; P.h=Math.atan2(P.hy,P.hx); P.x=T3.x+P.hy*P.off; P.y=T3.y-P.hx*P.off;
   P.wheel=0; P.steer=0; P.rev=0; P.pend=null; P.road=0; P.lat=P.off; P.contro=false; P.offT=-9; P.alat=0; P.acc=0;
+  // Mat 27/12: si parte dal parcheggio delle ambulanze del PS, in Via Scialoja (in sfida ognuno nella sua piazzola)
+  if(PSL&&PSL.bays.length){ let bi=0; try{ if(RACE.d&&RACE.d.p){ const ks=Object.keys(RACE.d.p).sort(); bi=Math.max(0,ks.indexOf(myKeyCR())); } }catch(e){}
+    const b=PSL.bays[bi%PSL.bays.length]; P.x=b.x; P.y=b.y; P.hx=b.hx; P.hy=b.hy; P.h=Math.atan2(P.hy,P.hx); P.wasLot=true; P.inLot=true; }
   G.jn=junction(P.de); G.camYaw=Math.atan2(-P.hx,P.hy); trackRoad();
 }
 function reset(){
@@ -2056,6 +2330,9 @@ function projEdge(k,x,y){   // distanza dal centro del tratto k e posizione lung
 }
 // su quale tratto sei: il più vicino tra il tuo e quelli che partono dai suoi due incroci
 function trackRoad(){
+  if(inLot(P.x,P.y)){ P.inLot=P.wasLot=true; P.road=0; P.contro=false; return; }   // sul piazzale del PS: asfalto, nessuna via
+  P.inLot=false;
+  if(P.wasLot){ P.wasLot=false; const ne=nearestEdge(P.x,P.y,5); if(ne&&ne.k>=0){ at(2*ne.k,ne.s,T4); const dt0=T4.hx*P.hx+T4.hy*P.hy; P.de=2*ne.k+(dt0<0&&twoWay(ne.k)?1:0); P.s=P.de&1?ELEN[ne.k]-ne.s:ne.s; P.pend=null; G.jn=junction(P.de); } }
   const k0=P.de>>1, cand=new Set([k0]);
   for(const v of [EA[k0],EB[k0]]){ for(const d of OUT[v]) cand.add(d>>1); for(const d of INC[v]) cand.add(d>>1); }
   let bk=k0, bd=1e9, bs=0, braw=1e9;
@@ -2094,6 +2371,51 @@ function pose(){
 }
 const angWrap=a=>{ while(a>PI) a-=2*PI; while(a<-PI) a+=2*PI; return a; };
 
+// ── urti (Mat 27/12): contro le case e contro le altre ambulanze si sbatte davvero ──
+// il mezzo è due cerchi (muso e coda, raggio 1,3 m); si spinge fuori e si perde velocità
+const CR_R=1.3, CR_F=1.6;
+function inBuild(cx,cy){ const l=BGRID.get(bkey(cx,cy)); if(!l) return false;
+  for(const id of l){ const b=BPOLY[id]; if(cx<b.x0||cx>b.x1||cy<b.y0||cy>b.y1) continue; const xs=b.xs, ys=b.ys; let inside=false;
+    for(let i=0,j=xs.length-1;i<xs.length;j=i++){ if(((ys[i]>cy)!==(ys[j]>cy))&&(cx<(xs[j]-xs[i])*(cy-ys[i])/(ys[j]-ys[i])+xs[i])) inside=!inside; } if(inside) return true; }
+  return false; }
+function pushOutB(cx,cy){   // spinta per uscire dalle case vicine a (cx,cy)
+  const l=BGRID.get(bkey(cx,cy)); if(!l) return null; let ox=0, oy=0, hit=false;
+  for(const id of l){ const b=BPOLY[id]; if(cx<b.x0-CR_R||cx>b.x1+CR_R||cy<b.y0-CR_R||cy>b.y1+CR_R) continue;
+    const xs=b.xs, ys=b.ys, n=xs.length; let inside=false, best=1e9, bx=0, by=0;
+    for(let i=0,j=n-1;i<n;j=i++){ const xi=xs[i],yi=ys[i],xj=xs[j],yj=ys[j];
+      if(((yi>cy)!==(yj>cy))&&(cx<(xj-xi)*(cy-yi)/(yj-yi)+xi)) inside=!inside;
+      const dx=xj-xi, dy=yj-yi, l2=dx*dx+dy*dy||1e-9, t=clamp(((cx-xi)*dx+(cy-yi)*dy)/l2,0,1), px=xi+dx*t, py=yi+dy*t, d=Math.hypot(cx-px,cy-py);
+      if(d<best){ best=d; bx=px; by=py; } }
+    const pen=inside?best+CR_R:CR_R-best; if(pen<=0) continue;
+    let nx=cx-bx, ny=cy-by; const nl=Math.hypot(nx,ny)||1e-6; nx/=nl; ny/=nl; if(inside){ nx=-nx; ny=-ny; }
+    ox+=nx*pen; oy+=ny*pen; hit=true; }
+  return hit?[ox,oy]:null;
+}
+function bump(nx,ny,what){   // effetto dell'urto: velocità contro la parete
+  const vn=P.speed*(P.hx*nx+P.hy*ny); if(vn>=-0.3) return;
+  const imp=-vn; P.speed=imp>4?-P.speed*0.2:P.speed*0.35;
+  if(imp>3&&G.t-(P.bumpT||-9)>0.6){ P.bumpT=G.t; G.shake=Math.max(G.shake,Math.min(1.3,imp/10)); noiseHit(.35+imp/60,500+imp*20,Math.min(.6,.15+imp/40)); blip(120,50,.25,'square',.15);
+    emit(P.x+P.hx*CR_F,1.0,-(P.y+P.hy*CR_F),Math.min(30,4+imp*2),1);
+    if(imp>7){ flashHit(); crashVoice(); }
+    if(imp>11&&P.inv<=0){ P.damage++; P.inv=1.6; G.combo=1; G.comboT=0;
+      if(P.damage>=3&&RACE.run) P.damage=2; else if(P.damage>=3){ endGame('wreck'); setTimeout(()=>radio('Falco 31, contro un muro?! Mandiamo il carro attrezzi…'),300); return; }
+      toast(what,'red'); } } }
+function collideWorld(){
+  // case
+  let tx=0, ty=0, hb=false;
+  for(const f of [CR_F,-CR_F]){ const o=pushOutB(P.x+P.hx*f,P.y+P.hy*f); if(o){ tx+=o[0]; ty+=o[1]; hb=true; } }
+  if(hb){ P.x+=tx; P.y+=ty; const l=Math.hypot(tx,ty)||1; bump(tx/l,ty/l,'CONTRO UN EDIFICIO!'); }
+  // altre ambulanze (avversari del computer e colleghi online)
+  for(const id in NET.others){ const o=NET.others[id]; if(!o.g.visible) continue;
+    const oh=o.bot?o.vh:o.h, ohx=Math.cos(oh), ohy=Math.sin(oh); let best=1e9, dx=0, dy=0;
+    for(const f of [CR_F,-CR_F]) for(const g of [CR_F,-CR_F]){ const ax=P.x+P.hx*f, ay=P.y+P.hy*f, bx=o.x+ohx*g, by=o.y+ohy*g, d=Math.hypot(ax-bx,ay-by); if(d<best){ best=d; dx=ax-bx; dy=ay-by; } }
+    const pen=2*CR_R-best; if(pen<=0) continue;
+    const l=Math.hypot(dx,dy)||1e-6, nx=dx/l, ny=dy/l;
+    if(o.bot){ P.x+=nx*pen*0.5; P.y+=ny*pen*0.5; o.x-=nx*pen*0.5; o.y-=ny*pen*0.5; o.v*=0.4; } else { P.x+=nx*pen; P.y+=ny*pen; }
+    if(P.speed*(P.hx*nx+P.hy*ny)<-1) P.ambT=G.t;
+    bump(nx,ny,'CONTRO UN\'AMBULANZA!'); }
+}
+
 // ── guida da simulatore: gas, freno/retromarcia, volante ──
 // TUNE: livelli 0-3 del garage (motore, scarico, gomme, sospensioni)
 const WB=3.66, STEER_MAX=0.62, V_REV=7;
@@ -2101,6 +2423,18 @@ const TUNE={mot:0,sca:0,gom:0,sos:0};
 const vMax=()=>44+3*TUNE.mot+1.5*TUNE.sca;
 const aLat=()=>(10.5+0.8*TUNE.gom+0.6*TUNE.sos)*(W.kind==='pioggia'?0.8:1);
 function steerLimit(v){ v=Math.abs(v); if(v<2) return STEER_MAX; return Math.min(STEER_MAX,Math.atan(WB*aLat()/(v*v))*1.12); }
+// quota e pendenza sotto l'ambulanza (Mat 27/12: salite e discese vere): sull'asfalto il profilo della via, fuori il prato
+const TZ={};
+function elevP(){
+  let zr=null, gr=0;
+  if(P.inLot){ P.zt=surfZ(P.x,P.y)+0.07; P.gz=(surfZ(P.x+P.hx*2.5,P.y+P.hy*2.5)-surfZ(P.x-P.hx*2.5,P.y-P.hy*2.5))/5; if(P.zs==null||Math.abs(P.zs-P.zt)>6) P.zs=P.zt; return; }
+  if(P.de!=null&&P.de>=0&&(P.road||0)<40){ at(P.de,P.s,TZ); zr=TZ.z+0.06; gr=TZ.gz*((TZ.hx*P.hx+TZ.hy*P.hy)<0?-1:1); }
+  let zg=GH(P.x,P.y), gg=(GH(P.x+P.hx*2.5,P.y+P.hy*2.5)-GH(P.x-P.hx*2.5,P.y-P.hy*2.5))/5;
+  if(zr!==null&&zr-(P.road||0)>zg){ zg=zr-(P.road||0); gg=gr; }   // sulla scarpata della strada
+  const w=zr===null?1:clamp((P.road||0)/1.5,0,1);
+  P.zt=zr===null?zg:zr+(zg-zr)*w; P.gz=zr===null?gg:gr+(gg-gr)*w;
+  if(P.zs==null||Math.abs(P.zs-P.zt)>6) P.zs=P.zt;
+}
 function drive(dt){
   const v=P.speed, off=P.road>0.4;
   G.sirenT=G.sirenOn?1:0;   // sirena accesa: le auto davanti accostano
@@ -2123,8 +2457,10 @@ function drive(dt){
   if(off){ a-=Math.sign(v)*(1.8-0.35*TUNE.sos+Math.abs(v)*(0.2-0.03*TUNE.sos)); if(Math.abs(v)>4&&Math.random()<dt*8) G.shake=Math.max(G.shake,0.18);
     // Mat 27/12: sull'erba il mezzo rallenta davvero: oltre ~30 km/h (+5 per livello sospensioni) frena forte
     const om=8.5+1.4*TUNE.sos; if(Math.abs(v)>om) a-=Math.sign(v)*(Math.abs(v)-om)*2.2; }
+  a-=9.81*0.8*clamp(P.gz||0,-0.35,0.35);   // in salita rallenta, in discesa prende velocità
   let nv=v+a*dt;
   if(!input.gas&&!input.brake&&v!==0&&Math.sign(nv)!==Math.sign(v)) nv=0;
+  if(!input.gas&&!input.brake&&Math.abs(v)<0.05) nv=0;   // da fermo non scivola (freno a mano)
   if(input.brake&&v>0&&nv<0) nv=0;
   if(input.gas&&v<0&&nv>0) nv=0;
   P.speed=clamp(nv,-V_REV,VM); P.acc=a;
@@ -2228,17 +2564,18 @@ function update(dtReal){
     const yr=P.speed*Math.tan(P.steer)/WB; P.h+=yr*dt; P.alat=P.speed*yr;
     P.hx=Math.cos(P.h); P.hy=Math.sin(P.h);
     P.x+=P.hx*P.speed*dt; P.y+=P.hy*P.speed*dt; if(playing) G.dist+=Math.abs(P.speed*dt);
+    if(playing) collideWorld();
     trackRoad();
   }
   if(playing&&G.tgt&&!G.hold){
-    const T=G.tgt, dT=Math.hypot(T.x-P.x,T.y-P.y), R0=G.phase==='hosp'?16:14;
+    const T=G.tgt, dT=Math.hypot(T.x-P.x,T.y-P.y), R0=G.phase==='hosp'?(psNurse.inside?6:16):14;
     if(dT<R0){
       if(Math.abs(P.speed)<1.5){ if(G.phase==='pick') startLoad(); else arrive(); }
-      else if(G.t-(G.slowT||-9)>4){ G.slowT=G.t; toast(G.phase==='hosp'?'FERMATI DAVANTI AL PRONTO SOCCORSO':'FERMATI ACCANTO AL PAZIENTE','small'); }
-    } else if(dT<60&&G.t-(G.nearT||-9)>8){ G.nearT=G.t; toast(G.phase==='hosp'?'PRONTO SOCCORSO: FERMATI SOTTO LA PENSILINA':'IL PAZIENTE È LÌ: ACCOSTA E FERMATI','small'); }
+      else if(G.t-(G.slowT||-9)>4){ G.slowT=G.t; toast(G.phase==='hosp'?(psNurse.inside?'FERMATI DENTRO IL PRONTO SOCCORSO':'FERMATI DAVANTI AL PRONTO SOCCORSO'):'FERMATI ACCANTO AL PAZIENTE','small'); }
+    } else if(dT<60&&G.t-(G.nearT||-9)>8){ G.nearT=G.t; toast(G.phase==='hosp'?(psNurse.inside?'PRONTO SOCCORSO: ENTRA NEL PASSAGGIO COPERTO':'PRONTO SOCCORSO: FERMATI SOTTO LA PENSILINA'):'IL PAZIENTE È LÌ: ACCOSTA E FERMATI','small'); }
   }
   if(G.hold==='load') stepLoad(dt);
-  stepPieces(dt); netStep(dtReal); raceTick(dtReal);
+  stepPieces(dt); netStep(dtReal); raceTick(dtReal); vieSigns(dtReal);
   // statistiche della missione per la pagella
   if(playing&&G.ms&&!G.hold){ if(P.road>0.4) G.ms.off+=dt; if(P.contro&&Math.abs(P.speed)>3) G.ms.contro+=dt; }
   // il parente saluta, il paziente si lamenta
@@ -2273,12 +2610,13 @@ function update(dtReal){
       c.speed=approach(c.speed,lim,7*dt); c.off+=(toff-c.off)*Math.min(1,2*dt);
       c.s+=c.speed*dt;
       let gd=0; while(c.s>deLen(c.de)&&gd++<3){ c.s-=deLen(c.de);
-        let o=OUT[deTo(c.de)].filter(x=>x!==(c.de^1)&&ECLS[x>>1]<=4); if(!o.length) o=OUT[deTo(c.de)].filter(x=>x!==(c.de^1)); if(!o.length) o=[c.de^1];
+        let o=OUT[deTo(c.de)].filter(x=>x!==(c.de^1)&&ECLS[x>>1]<=4); if(!o.length) o=OUT[deTo(c.de)].filter(x=>x!==(c.de^1)); if(!o.length){ if(OUT[deTo(c.de)].includes(c.de^1)) o=[c.de^1]; else { retire(c); break; } }
         let tot=0; const w=o.map(x=>{ const v=1/(1+ECLS[x>>1]*1.5); tot+=v; return v; }); let r=Math.random()*tot, i=0; while(i<o.length-1&&(r-=w[i])>0) i++;
         c.de=o[i]; }
+      if(!c.active) continue;
       carPose(c);
       const yaw=Math.atan2(-c.hx,c.hy); c.yaw+=angWrap(yaw-c.yaw)*Math.min(1,6*dt);
-      c.g.position.set(c.x,0,-c.y); c.g.rotation.set(0,c.yaw,0);
+      c.g.position.set(c.x,c.z,-c.y); c.g.rotation.set(Math.atan(c.gz),c.yaw,0,'YXZ');
       if(c.type==='tractor'){ const on=Math.floor(G.t*3)%2===0; c.blink[0].material=on?BLINK_ON:BLINK_OFF; }
       else if(c.blinkT>0){ c.blinkT-=dt; const on=Math.floor(c.blinkT*5)%2===0; c.blink[1].material=on?BLINK_ON:BLINK_OFF; if(c.blinkT<=0) c.blink.forEach(b=>b.material=BLINK_OFF); }
       if(dp>480){ retire(c); continue; }
@@ -2298,7 +2636,7 @@ function update(dtReal){
     } else {
       c.vy-=22*dt; c.wy+=c.vy*dt; if(c.wy<0){ c.wy=0; c.vy*=-0.3; c.vx*=0.6; c.vz*=0.6; c.spin*=0.6; c.spinX*=0.5; }
       c.wx+=c.vx*dt; c.wz+=c.vz*dt; c.vx*=1-dt*0.8; c.vz*=1-dt*0.8;
-      c.g.position.set(c.wx,c.wy,c.wz); c.g.rotation.y+=c.spin*dt; c.g.rotation.z+=c.spinX*dt*0.6;
+      c.g.position.set(c.wx,c.wy0+c.wy,c.wz); c.g.rotation.y+=c.spin*dt; c.g.rotation.z+=c.spinX*dt*0.6;
       if(Math.hypot(c.wx-P.x,-c.wz-P.y)>300||G.t-c.crT>8) retire(c);
     }
   }
@@ -2306,7 +2644,7 @@ function update(dtReal){
   for(const s of sparks){
     if(s.life<=0) continue;
     s.life-=dtReal; if(s.life<=0){ s.m.visible=false; continue; }
-    s.vy-=18*dtReal; s.m.position.x+=s.vx*dtReal; s.m.position.y=Math.max(0.05,s.m.position.y+s.vy*dtReal); s.m.position.z+=s.vz*dtReal;
+    s.vy-=18*dtReal; s.m.position.x+=s.vx*dtReal; s.m.position.y=Math.max((s.fl||0)+0.05,s.m.position.y+s.vy*dtReal); s.m.position.z+=s.vz*dtReal;
     s.m.scale.setScalar(s.life/s.max);
   }
   if(gantry.g.visible&&(!G.jn||!G.jn.prompted)) gantry.g.visible=false;
@@ -2314,12 +2652,13 @@ function update(dtReal){
 
   // ambulanza
   const yaw=Math.atan2(-P.hx,P.hy);
-  amb.g.position.set(P.x,((P.damage>0&&playing)?Math.abs(Math.sin(G.t*30))*0.02*P.damage:0)-(amb.g.userData.low||0),-P.y);
+  elevP(); P.zs+=(P.zt-P.zs)*Math.min(1,25*dtReal);
+  amb.g.position.set(P.x,P.zs+((P.damage>0&&playing)?Math.abs(Math.sin(G.t*30))*0.02*P.damage:0)-(amb.g.userData.low||0),-P.y);
   // fiammata quando molli il gas ad alta velocità (scarico al livello 3)
   if(amb.g.userData.fire){ if(playing&&!input.gas&&P.wasGas&&P.speed>14) P.fireT=0.35; P.wasGas=input.gas; P.fireT=(P.fireT||0)-dtReal; amb.fire.visible=P.fireT>0&&Math.random()<0.8; if(amb.fire.visible&&Math.random()<0.3) noiseHit(.08,500,.18); } else amb.fire.visible=false;
   P.roll=approach(P.roll||0,playing?-clamp(P.alat*0.007,-0.07,0.07):0,0.25*dtReal);
   P.pitch=approach(P.pitch||0,playing?clamp(P.acc*0.0045,-0.05,0.03):0,0.2*dtReal);
-  amb.g.rotation.set(P.pitch,yaw,P.roll);
+  amb.g.rotation.set(P.pitch+Math.atan(P.gz||0),yaw,P.roll,'YXZ');
   amb.fw.forEach(w=>w.rotation.y=P.steer||0);
   amb.revL.opacity=playing&&P.speed<-0.1?0.9:0;
   amb.g.visible=P.inv>0&&playing?Math.floor(G.t*16)%2===0:true;
@@ -2336,12 +2675,16 @@ function update(dtReal){
   if(G.state==='menu'){
     const a=G.t*0.18; if(G.gar){   // garage: dal lato opposto alla pensilina del PS, oscillando
       const b=Math.atan2(P.y-PS_POS.cy,P.x-PS_POS.cx)+Math.sin(G.t*0.45)*0.95, r=13;
-      tmpV.set(P.x+Math.cos(b)*r,3.6+kk*1.2,-(P.y+Math.sin(b)*r)); tmpL.set(P.x,-0.5-kk*1.0,-P.y); fov=50+16*kk; }
-    else { tmpV.set(P.x+Math.sin(a)*11,4.2+kk*1.5,-P.y+Math.cos(a)*11); tmpL.set(P.x,1.4,-P.y); fov=55+20*kk; }
+      tmpV.set(P.x+Math.cos(b)*r,P.zs+3.6+kk*1.2,-(P.y+Math.sin(b)*r)); tmpL.set(P.x,P.zs-0.5-kk*1.0,-P.y); fov=50+16*kk; }
+    else { tmpV.set(P.x+Math.sin(a)*11,P.zs+4.2+kk*1.5,-P.y+Math.cos(a)*11); tmpL.set(P.x,P.zs+1.4,-P.y); fov=55+20*kk; }
   } else {
-    const back=9.5+2.5*kk, up=4.3+1.6*kk;
-    tmpV.set(P.x-fx*back,up,-P.y-fz*back); tmpL.set(P.x+fx*14,1.3,-P.y+fz*14);
+    const back=9.5+2.5*kk, up=4.3+1.6*kk, gz=clamp(P.gz||0,-0.3,0.3);
+    tmpV.set(P.x-fx*back,P.zs+up-gz*back*0.8,-P.y-fz*back); tmpL.set(P.x+fx*14,P.zs+1.3+gz*14,-P.y+fz*14);
   }
+  { const gc=GH(tmpV.x,-tmpV.z)+1.6; if(tmpV.y<gc) tmpV.y=gc; }
+  // dietro c'è un muro (PS, case): la telecamera si avvicina e sale un po' invece di finirci dentro
+  if(G.state!=='menu'){ const ax=P.x, ay=P.y, bx=tmpV.x, by=-tmpV.z; let f=1; for(let q=1;q<=6;q++){ const t=q/6; if(inBuild(ax+(bx-ax)*t,ay+(by-ay)*t)){ f=Math.max(0.25,(q-1)/6); break; } }
+    if(f<1){ tmpV.x=ax+(bx-ax)*f; tmpV.z=-(ay+(by-ay)*f); tmpV.y+=1.5*(1-f); } }   // la telecamera non entra mai nella collina
   if(!camInit){ camPos.copy(tmpV); camLook.copy(tmpL); camInit=true; }
   const lr=Math.min(1,(G.state==='menu'?2:7)*dtReal);
   camPos.lerp(tmpV,lr); camLook.lerp(tmpL,Math.min(1,lr*1.4));
@@ -2402,7 +2745,7 @@ return {
   enter(){ running=true; garLoad(); resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ raceLeave(); raceStopListen(); netStop(); running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
+  _t:{PS_POS,HOSP,ENM,names:R.names,EPT,BPOLY2:()=>BPOLY,GH,HT,surfZ,elevP,EZ,NZ,EA,EB,OUT,INC,VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }
