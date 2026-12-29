@@ -106,7 +106,10 @@ const CSS = `
 #cr.ps3 .cr-pad.brake{background:radial-gradient(circle at 50% 26%,rgba(255,190,190,.40),rgba(104,18,26,.68) 64%);border-color:rgba(255,150,155,.85);color:#fff}
 #cr.ps3 .cr-pad.on{transform:scale(.93);filter:brightness(1.4)}
 #cr.ps3 .cr-map{background:linear-gradient(180deg,rgba(18,28,42,.72),rgba(8,13,22,.8));border-color:rgba(255,255,255,.28);box-shadow:0 5px 18px rgba(0,0,0,.4)}
-#cr.ps3 .cr-kmh{font-size:46px;line-height:.86}
+#cr.ps3 .cr-kmh{font-size:42px;line-height:.86}
+#cr.ps3 .cr-speedo small.r{letter-spacing:0;padding:0 2px;font-size:9px;opacity:1}
+@media (max-width:400px) and (orientation:portrait){#cr.ps3 .cr-pads,#cr.ps3 .cr-pg{gap:5px} #cr.ps3 .cr-pad{width:60px;height:60px} #cr.ps3 .cr-pad.gas{width:72px;height:72px} #cr.ps3 .cr-kmh{font-size:34px}}
+#cr.ps3 .cr-racetag{bottom:calc(env(safe-area-inset-bottom,0px) + 250px)}
 #cr.ps3 .cr-toast{font-family:var(--hud);font-weight:800;letter-spacing:.05em}
 #cr.ps3 .cr-wheel{display:none}
 #cr.ps3.dentro .cr-speedo{visibility:hidden}
@@ -131,6 +134,7 @@ const CSS = `
   #cr.ps3.dentro .cr-map{visibility:hidden}
   #cr.ps3.dentro .cr-routetxt{display:none} #cr.ps3.dentro .cr-radio{top:14px}
   #cr.ps3 .cr-junc{left:172px;right:184px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+  #cr.ps3 .cr-racetag{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
   #cr.ps3 .cr-osm{left:50%;transform:translateX(-50%)}
 }
 #cr .cr-keys{display:none}
@@ -436,11 +440,11 @@ function build() {
 function fail(msg) { const e = $('crErr'); e.querySelector('p').textContent = msg; e.hidden = false; $('crMenu').hidden = true; }
 
 // grafica PS3 (Mat 29/12): file a parte con le immagini di PSRally; se non arriva si gioca con quella leggera
-let ps3P = null;
+let ps3P = null, OSPM = null;
 function ps3Load() {
     if(PS3TX) return Promise.resolve(true);
     return ps3P || (ps3P = (async () => {
-        try { const m = await import('./cr/ps3.js?v=1'); PS3TX = await m.carica(THREE, 8); PS3M = m; return true; }
+        try { const m = await import('./cr/ps3.js?v=2'); PS3TX = await m.carica(THREE, 8); PS3M = m; return true; }
         catch(e) { console.warn('ps3', e); ps3P = null; return false; }
     })());
 }
@@ -455,6 +459,8 @@ async function open() {
     // motore grafico "PlayStation 1" (file a parte): se non arriva si gioca con la grafica moderna
     const gfx3 = (() => { try { return (localStorage.getItem('derby118_cr_gfx3') || 'ps3') === 'ps3'; } catch(e) { return true; } })();
     const carico3 = gfx3 && !inited ? ps3Load() : null;   // si scarica insieme alle strade
+    // l'Ospedale di Stato com'è davvero (foto di Mat 29/12): se il file non arriva resta la pianta semplice
+    if(!OSPM) { try { OSPM = await import('./cr/ospedale.js?v=1'); } catch(e) { console.warn('ospedale', e); OSPM = {}; } }
     if(!PS1M) { try { PS1M = await import('./cr/ps1.js?v=2'); } catch(e) { console.warn('ps1', e); PS1M = {}; } }
     // le strade vere di San Marino (OpenStreetMap), scaricate una volta
     if(!ROADS) {
@@ -1055,7 +1061,13 @@ const PSL=(()=>{ const ox=PS_POS.cx, oy=PS_POS.cy, X0=-90, Y0=-4, NXc=120, NYc=1
     for(let a=Math.floor((bp.x0-2)/BC);a<=Math.floor((bp.x1+2)/BC);a++) for(let c=Math.floor((bp.y0-2)/BC);c<=Math.floor((bp.y1+2)/BC);c++){ const kk=a*100003+c; let l=BGRID.get(kk); if(!l) BGRID.set(kk,l=[]); l.push(k); } }
   return {ok,ox,oy,X0,Y0,NXc,NYc,inL,B,ux,uy,nx,ny,bays,parked,BW};
 })();
-const inLot=(x,y)=>!!PSL&&PSL.inL(x,y);
+// Ospedale di Stato (cr/ospedale.js): il piazzale davanti alla pensilina è asfalto, le sagome servono per gli urti
+const OSP=(()=>{ try{ if(!OSPM||!OSPM.zona||Math.hypot(R.H[0]/10+302.2,R.H[1]/10-1133)>5) return null; const z=OSPM.zona({roadClear});
+  for(const l of z.sagome){ const xs=l.map(p=>p[0]), ys=l.map(p=>p[1]), bp={xs:Float32Array.from(xs),ys:Float32Array.from(ys),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}, k=BPOLY.length; BPOLY.push(bp);
+    for(let a=Math.floor((bp.x0-2)/BC);a<=Math.floor((bp.x1+2)/BC);a++) for(let c=Math.floor((bp.y0-2)/BC);c<=Math.floor((bp.y1+2)/BC);c++){ const kk=a*100003+c; let q=BGRID.get(kk); if(!q) BGRID.set(kk,q=[]); q.push(k); } }
+  return z; }catch(e){ console.warn('ospedale',e); return null; } })();
+let OSPG=null;
+const inLot=(x,y)=>(!!PSL&&PSL.inL(x,y))||(!!OSP&&OSP.inL(x,y));
 
 // piante degli edifici tenuti, per gli urti (Mat 27/12: contro le case si sbatte)
 // ── edifici veri (pianta OSM, altezza vera se c'è): finestre accese di notte ──
@@ -1100,6 +1112,7 @@ const inLot=(x,y)=>!!PSL&&PSL.inL(x,y);
     for(let i=0;i<n;i++){ xs.push(b[1+2*i]/10); ys.push(b[2+2*i]/10); mx+=xs[i]; my+=ys[i]; } mx/=n; my/=n;
     for(let i=0;i<n;i++){ const j=(i+1)%n; A+=xs[i]*ys[j]-xs[j]*ys[i]; } A=Math.abs(A)/2;
     const r1=rnd(), r2=rnd(), r3=rnd();
+    if(OSP&&A>5000&&Math.hypot(mx+350,my-1135)<60) continue;   // l'ospedale lo disegna cr/ospedale.js
     if(Math.hypot(mx-PS_POS.cx,my-PS_POS.cy)<16) continue;
     if(inLot(mx,my)||xs.some((x,i)=>inLot(x,ys[i]))) continue;   // il piazzale del PS resta libero
     { let bad=roadClear(mx,my)<1?99:0; for(let i=0;i<n&&!bad;i++) if(roadClear(xs[i],ys[i])<-1.5) bad++; if(bad){ BSKIP++; continue; } }   // niente case sull'asfalto
@@ -1272,7 +1285,7 @@ function applyDayNight(){
   else moonLight.position.set(-30,60,20);
   DN.sun.visible=deg>-3&&!wet&&!fogW; { const r=560, e=Math.max(el,0.03); DN.sun.position.set(r*Math.cos(e)*Math.sin(az),r*Math.sin(e),-r*Math.cos(e)*Math.cos(az)); DN.sun.material.color.copy(mixC(0xffa060,0xfff4d6,clamp(deg/15,0,1))); }
   DN.moon.visible=d<0.6&&!wet&&!fogW; DN.moon.material.opacity=1-d/0.6; DN.moon.material.transparent=true; DN.stars.opacity=0.75*(1-d)*(1-d);
-  DN.wins.forEach(m=>m.emissiveIntensity=0.06+0.94*(1-d)); DN.pools.opacity=0.45*(1-d); DN.heads.color.copy(mixC(0xffe2b0,0x8a8d94,d));
+  DN.wins.forEach(m=>m.emissiveIntensity=0.06+0.94*(1-d)); if(DN.insegne) DN.insegne.forEach(m=>m.emissiveIntensity=0.12+0.6*(1-d)); DN.pools.opacity=0.45*(1-d); DN.heads.color.copy(mixC(0xffe2b0,0x8a8d94,d));
   DN.ground.color.copy(mixC(0x4d4d4d,0xffffff,d));
   if(DN.spot) DN.spot.intensity=60*(1-d*0.9);
   if(PS3&&PS3.on) PS3.clima(deg,az,W.kind);
@@ -1573,6 +1586,9 @@ function buildScene(sc,x,y,hx,hy){
 }
 function clearScene(){ while(sceneG.children.length) sceneG.remove(sceneG.children[0]); SC.people=[]; SC.pat=SC.by=SC.g=null; }
 // infermiere del Pronto Soccorso sotto la pensilina (Via Scialoja)
+if(OSP) try{ const t=ctex(cv(256,256,(x,w,h)=>asphalt(x,w,h))); t.wrapS=t.wrapT=THREE.RepeatWrapping; roadRedraw.push(()=>{ asphalt(t.image.getContext('2d'),256,256); t.needsUpdate=true; });
+  const am=new THREE.MeshLambertMaterial({map:t,color:0xd6d6d6,side:THREE.DoubleSide}); am.userData.ps3='incrocio';
+  OSPG=OSPM.monta(THREE,OSP,{GH,lotZ,roadClear,asfalto:am,aniso:maxAniso}); scene.add(OSPG.g); DN.wins.push(OSPG.muro); DN.insegne=OSPG.insegne.map(m=>m.material); }catch(e){ console.warn('ospedale',e); }
 const psNurse=PSL?psBuild():(function(){
   const g=new THREE.Group(); const n=makePerson({top:0xf4f4f0,leg:0xf4f4f0,hair:0x3a2a1e}); mesh(boxG(0.53,0.08,0.29),lam(0x1f5fd0),0,1.46,0,n.g); g.add(n.g);
   const can=new THREE.Group(); g.add(can);
@@ -1610,14 +1626,14 @@ function psBuild(){
   const g=new THREE.Group(); g.position.set(B.x,zmin,-B.y); g.rotation.y=Math.atan2(uy,ux); scene.add(g);
   const P2=(a,h,b)=>[a,h,-b*sN];
   const top=zmax-zmin, ceil=top+4.7, roof=top+8.2, base=-2;
-  const wallT=ctex(cv(256,256,(x,w,h)=>{ x.fillStyle='#ece8df'; x.fillRect(0,0,w,h); x.fillStyle='#c8202c'; x.fillRect(0,h*0.06,w,h*0.07);
+  const wallT=ctex(cv(256,256,(x,w,h)=>{ x.fillStyle=OSPG?'#b58570':'#ece8df'; x.fillRect(0,0,w,h); x.fillStyle=OSPG?'#e9e8e4':'#c8202c'; x.fillRect(0,h*0.06,w,h*0.1); if(OSPG){ x.fillRect(0,0,14,h); x.fillRect(128,0,14,h); }
     for(let c=0;c<4;c++){ x.fillStyle='#2b3442'; x.fillRect(c*64+12,h*0.32,40,h*0.22); x.fillStyle='rgba(255,255,255,.25)'; x.fillRect(c*64+14,h*0.33,8,h*0.2); } }));
   wallT.wrapS=wallT.wrapT=THREE.RepeatWrapping;
   const wallM=new THREE.MeshLambertMaterial({map:wallT}), whiteM=lam(0xece8df), redM=lam(0xc8202c), inM=lam(0xd9dde2), floorM=lam(0x8f949b);
   const box=(L,H,W,a,h,b,m)=>{ const bx=new THREE.Mesh(new THREE.BoxGeometry(L,H,W),m); bx.position.set(...P2(a,h,b)); g.add(bx); return bx; };
   // due blocchi ai lati del passaggio (urti in PSL) e il tetto sopra il passaggio
   for(const sd of [1,-1]){ const w=B.W/2-BW, bc=(B.W/2+BW)/2*sd; const m=box(B.L,roof-base,w,0,(roof+base)/2,bc,wallM);
-    m.geometry.attributes.uv.array.forEach((v,i,a)=>{ a[i]=i%2?v*(roof-base)/8:v*B.L/8; }); m.geometry.attributes.uv.needsUpdate=true;
+    m.geometry.attributes.uv.array.forEach((v,i,a)=>{ a[i]=i%2?v*(roof-base)/8:v*(i<16?w:B.L)/8; }); m.geometry.attributes.uv.needsUpdate=true;
     box(B.L+0.3,0.5,w+0.3,0,roof+0.25,bc,whiteM); }
   box(B.L,roof-ceil,BW*2,0,(roof+ceil)/2,0,whiteM); box(B.L+0.3,0.5,BW*2+0.1,0,roof+0.25,0,whiteM);
   box(B.L+0.1,0.9,B.W+0.4,0,ceil+0.45,0,redM);                                     // fascia rossa
@@ -2963,7 +2979,7 @@ const PSX=PS1M&&PS1M.ps1Install?PS1M.ps1Install(THREE,{renderer,scene,camera,can
 // monta la grafica PS3 (una volta sola)
 function ps3Monta(){ if(PS3||!PS3M) return !!PS3;
   try{ PS3=PS3M.ps3Install(THREE,PS3TX,{renderer,scene,camera,canvas:$('crC'),cars,amb,P,G,W,DN,hemi,sun:moonLight,sky,rain,GH,roadClear,surfZ,floorAt,inLot,NET,LOOK,input,aLat,at,EN,ELEN,PS_POS,ZB,addTiles,BLINK_ON,
-    inBuild:(x,y,m)=>inBuild(x,y)||(m?inBuild(x+m,y)||inBuild(x-m,y)||inBuild(x,y+m)||inBuild(x,y-m):false), QUOTE:QZ, bordi:BORDI, vecchi:VERDE, ...ARREDO, parcheggiate:FERME, inCab:()=>VISTA===1, nav:navText, mappa:$('crMap')}); BORDI=null; }
+    inBuild:(x,y,m)=>inBuild(x,y)||(m?inBuild(x+m,y)||inBuild(x-m,y)||inBuild(x,y+m)||inBuild(x,y-m):false), QUOTE:QZ, bordi:BORDI, vecchi:OSPG?VERDE.concat(OSPG.semplici):VERDE, soste:OSPG?OSPG.soste:[], ...ARREDO, parcheggiate:FERME, inCab:()=>VISTA===1, nav:navText, mappa:$('crMap')}); BORDI=null; }
   catch(e){ console.warn('ps3',e); PS3M=null; PS3=null; }
   return !!PS3; }
 // schermo del navigatore nell'abitacolo: dove devi andare e quanto manca (la strada la sai tu)
