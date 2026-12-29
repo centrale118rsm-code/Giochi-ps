@@ -3,9 +3,9 @@
 // Cielo con nuvole e sole veri, ombre, asfalto e prato rifatti, alberi veri, auto con carrozzeria e riflessi,
 // panorama fino al Titano, ambulanza e abitacolo di PSRally, bagliori e scia di velocità (lente.js).
 // Si accende e si spegne al volo: i pezzi vecchi restano al loro posto, solo nascosti (layers), per PS1 e grafica leggera.
-import { lente } from '../rally/lente.js?v=6';
-import { officina, MEZZI } from '../rally/mezzo.js?v=6';
-import { effetti } from '../rally/effetti.js?v=6';
+import { lente } from '../rally/lente.js?v=10';
+import { officina, MEZZI } from '../rally/mezzo.js?v=10';
+import { effetti } from '../rally/effetti.js?v=10';
 
 const PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, r = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v); return lerp(lerp(r(i, j), r(i + 1, j), su), lerp(r(i, j + 1), r(i + 1, j + 1), su), sv); };
@@ -57,19 +57,20 @@ export function ps3Install(THREE, TX, C) {
   // rilievo ricavato dal disegno, solo da vicino
   const RILIEVO = k => `#include <normal_fragment_maps>
     { float hh=dot(diffuseColor.rgb,vec3(.33)), vic=clamp(1.-length(vViewPosition)/38.,0.,1.); vec3 pp=-vViewPosition, dx=dFdx(pp), dy=dFdy(pp), r1=cross(dy,normal), r2=cross(normal,dx); float dt=dot(dx,r1); vec2 dh=clamp(vec2(dFdx(hh),dFdy(hh))*${k}*vic,-.02,.02); normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2)); }`;
+  const morbido = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{ float lm=max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b)); if(lm>.45) outgoingLight*=(.45+(lm-.45)/(1.+(lm-.45)*2.2))/lm; }\n#include <opaque_fragment>'); };
   const uscita = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight+=lucido;\n#include <opaque_fragment>'); };
   const FAB = {
     strada: riga => { const m = new THREE.MeshLambertMaterial({ map: TX.asfalto, side: riga ? THREE.FrontSide : THREE.DoubleSide }); m.defines = { RIGA: riga ? 1 : 0 };
-      m.onBeforeCompile = s => { Object.assign(s.uniforms, U, { tA: { value: TX.asfalto }, tB: { value: TX.ghiaia }, tC: { value: TX.roccia } }); POS_V(s);
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', TESTA).replace('#include <map_fragment>', `
+      m.onBeforeCompile = s => { Object.assign(s.uniforms, U, { tA: { value: TX.asfalto }, tB: { value: TX.ghiaia }, tC: { value: TX.roccia } }); POS_V(s); if(riga) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aCop; varying float vCop;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCop=aCop;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', TESTA + (riga ? '\nvarying float vCop;' : '')).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n{ vec3 su=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); if(dot(normal,su)<0.) normal=-normal; normal=normalize(normal+su*.25); }').replace('#include <map_fragment>', `
           vec2 w=vP.xz; float n1=texture2D(uNuv,w*.021).r, n2=texture2D(uNuv,w*.13+.4).r, n4=texture2D(uNuv,w*.55).r, nm=smoothstep(.35,.6,n1);
-          vec3 a=du(tA,w*.23,nm*.6); float l=dot(a,vec3(.33)); a=mix(vec3(l),a,.35)*vec3(1.16,1.13,1.08); a*=.74+.52*n1; a*=.88+.24*n2;
+          vec3 a=du(tA,w*.23,nm*.6); float l=dot(a,vec3(.33)); a=mix(vec3(l),a,.15)*vec3(1.62,1.52,1.38); a*=.80+.40*n1; a*=.88+.24*n2;
           a=mix(a,a*.62,smoothstep(.53,.57,texture2D(uNuv,w*vec2(.031,.043)+.7).r)*.55);
           float cr=1.-smoothstep(.004,.016,abs(texture2D(uNuv,w*.085+.2).r-.44)); a*=1.-.55*cr*smoothstep(.45,.6,n1);
           float m=0.;
           #if RIGA==1
-            vec4 t=texture2D(map,vMapUv); m=smoothstep(.42,.62,min(t.r,min(t.g,t.b))); m*=.55+.45*smoothstep(.28,.5,n4);
-            float e=min(vMapUv.x,1.-vMapUv.x); float sp=1.-smoothstep(.0,.055,e+(n2-.5)*.06); a=mix(a,du(tB,w*.33,nm)*vec3(.62,.58,.52),sp*.75);
+            vec4 t=texture2D(map,vMapUv); m=smoothstep(.42,.62,min(t.r,min(t.g,t.b))); m*=.55+.45*smoothstep(.28,.5,n4); float cop=1.-smoothstep(.25,.6,vCop); m*=cop;
+            float e=min(vMapUv.x,1.-vMapUv.x); float sp=1.-smoothstep(.0,.055,e+(n2-.5)*.06); a=mix(a,du(tB,w*.33,nm)*vec3(.62,.58,.52),sp*.75*cop);
             float ru=abs(abs(vMapUv.x-.5)*4.-1.); a*=1.-.13*smoothstep(.62,.3,abs(ru-.42)*2.);
           #endif
           vec3 co=mix(a,vec3(.80,.79,.74)*(.8+.3*n2),m);
@@ -78,12 +79,15 @@ export function ps3Install(THREE, TX, C) {
           lucido=ciel(rf)*(bg*(fr*.80+.04)+(1.-uBag)*fr*.10);
           diffuseColor.rgb=co;`).replace('#include <normal_fragment_maps>', RILIEVO('.16')); uscita(s); }; return m; },
     prato: () => { const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-      m.onBeforeCompile = s => { Object.assign(s.uniforms, U, { tA: { value: TX.prato }, tB: { value: TX.roccia }, tC: { value: TX.ghiaia } }); POS_V(s);
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', TESTA).replace('#include <map_fragment>', `
+      m.onBeforeCompile = s => { Object.assign(s.uniforms, U, { uRect: C.TER ? C.TER.rect : { value: new THREE.Vector4() }, tA: { value: TX.prato }, tB: { value: TX.roccia }, tC: { value: TX.ghiaia } }); POS_V(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aB; varying vec2 vB;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvB=aB;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', TESTA + '\nuniform vec4 uRect; varying vec2 vB;').replace('#include <map_fragment>', `
+          if(vB.y<.5&&vP.x>uRect.x&&vP.z>uRect.y&&vP.x<uRect.z&&vP.z<uRect.w) discard;
           vec2 w=vP.xz; float n1=texture2D(uNuv,w*.021).r, n2=texture2D(uNuv,w*.13+.4).r, n3=texture2D(uNuv,w*.0043).r, nm=smoothstep(.35,.6,n1);
           vec3 er=du(tA,w*.16,nm)*vec3(.92,.97,.72); er=mix(er,er.ggg*vec3(1.42,1.16,.62),.30*smoothstep(.25,.7,n3)+.07*n2); er*=.72+.62*n3;
-          float rip=1.-abs(normalize(vNN).y); vec3 ro=du(tB,vec2(w.x+w.y,vP.y)*.13,nm)*vec3(.95,.9,.8);
-          diffuseColor.rgb=mix(er,ro,smoothstep(.20,.40,rip+(n2-.5)*.12))*(1.-.24*uPio);`).replace('#include <normal_fragment_maps>', RILIEVO('.20')); uscita(s); }; return m; },
+          float rip=1.-abs(normalize(vNN).y); vec3 ro=du(tB,vec2(abs(vNN.x)>abs(vNN.z)?w.y:w.x,vP.y*1.4)*.13,nm)*vec3(.95,.9,.8);
+          vec3 co=mix(er,ro,smoothstep(.24,.44,rip+(n2-.5)*.12));
+          if(vB.y>.5){ float n4=texture2D(uNuv,w*.6).r; float bo=1.-smoothstep(.10,.95,vB.x+(n2-.5)*1.5+(n4-.5)*.9); vec3 gh=mix(du(tC,w*.42,.3)*vec3(.62,.56,.46),vec3(.20,.165,.115),.45)*(.8+.4*n1); co=mix(co,gh,bo*.8); co*=1.-.22*(1.-smoothstep(0.,.5,abs(vB.x))); }
+          diffuseColor.rgb=co*(1.-.24*uPio);`).replace('#include <normal_fragment_maps>', RILIEVO('.20')); uscita(s); }; return m; },
     banchina: () => { const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: TX.ghiaia });
       m.onBeforeCompile = s => { Object.assign(s.uniforms, U, { tA: { value: TX.ghiaia }, tB: { value: TX.prato }, tC: { value: TX.roccia } }); POS_V(s);
         s.fragmentShader = s.fragmentShader.replace('#include <common>', TESTA).replace('#include <map_fragment>', `
@@ -94,16 +98,17 @@ export function ps3Install(THREE, TX, C) {
         s.fragmentShader = s.fragmentShader.replace('#include <common>', TESTA).replace('#include <color_fragment>', `#include <color_fragment>
           float n1=texture2D(uNuv,vec2(vP.x+vP.z,vP.y)*vec2(.05,.09)).r; float sc=dot(diffuseColor.rgb,vec3(.33)); diffuseColor.rgb*=.80+.40*n1;
           { vec3 V=normalize(vP-cameraPosition), N=normalize(vNN); if(dot(N,V)>0.) N=-N; vec3 rf=reflect(V,N); float ve=smoothstep(.055,.018,sc); float fr=.10+.65*pow(1.-max(dot(-V,N),0.),3.); lucido=ciel(rf)*ve*fr*.75; }`)
-          .replace('#include <emissivemap_fragment>', `{ vec2 q=vMapUv*4., qi=floor(q), qf=fract(q); float hs=fract(sin(dot(qi+floor(vP.xz/18.),vec2(12.98,78.23)))*43758.5); float fi=smoothstep(.34,.38,qf.x)*smoothstep(.70,.66,qf.x)*smoothstep(.26,.30,qf.y)*smoothstep(.76,.72,qf.y); totalEmissiveRadiance=mix(vec3(1.,.62,.26),vec3(.75,.85,1.),step(.93,hs))*fi*step(.60,hs)*(.35+hs*.65)*uFin; }`); uscita(s); }; return m; },
+          .replace('#include <emissivemap_fragment>', `{ vec2 q=vMapUv*4., qi=floor(q), qf=fract(q); float hs=fract(sin(dot(qi+floor(vP.xz/18.),vec2(12.98,78.23)))*43758.5); float fi=smoothstep(.34,.38,qf.x)*smoothstep(.70,.66,qf.x)*smoothstep(.26,.30,qf.y)*smoothstep(.76,.72,qf.y); totalEmissiveRadiance=mix(vec3(1.,.62,.26),vec3(.75,.85,1.),step(.93,hs))*fi*step(.60,hs)*(.35+hs*.65)*uFin; }`); uscita(s); if(C.DN) morbido(s); }; return m; },
     tetto: o => { const m = new THREE.MeshLambertMaterial({ map: o.map, vertexColors: true, side: THREE.DoubleSide });
       m.onBeforeCompile = s => { Object.assign(s.uniforms, U, { tA: { value: TX.nuvole }, tB: { value: TX.nuvole }, tC: { value: TX.nuvole } }); POS_V(s);
         s.fragmentShader = s.fragmentShader.replace('#include <common>', TESTA).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=(.62+.75*texture2D(uNuv,vP.xz*.045).r)*(1.-.25*uPio);').replace('#include <normal_fragment_maps>', RILIEVO('.18')); uscita(s); }; return m; },
   };
   // ogni pezzo di mondo segnato in codice.js (userData.ps3) prende il suo materiale nuovo; quello vecchio resta da parte
-  const NUOVI = new Map(), PEZZI = [], TESS = [], QUANTO = { r: 950, j: 950, s: 950, g: 1000, b: 420, c: 1500 };
+  const COP = new Map(), NUOVI = new Map(), PEZZI = [], TESS = [], QUANTO = { r: 950, j: 950, s: 950, g: 1000, b: 420, c: 1500 };
   function materiali() {
     scene.traverse(o => { if(!o.isMesh || o.userData.ps3m) return; const v = o.material, k = v && v.userData && v.userData.ps3; if(!k) return;
       if(!NUOVI.has(v)) NUOVI.set(v, k === 'strada' ? FAB.strada(true) : k === 'incrocio' ? FAB.strada(false) : FAB[k](v));
+      if(k === 'strada' && !o.geometry.attributes.aCop) { const q = o.geometry.attributes.position; if(!COP.has(q)) { const a = new Float32Array(q.count); for(let i = 0; i < q.count; i++) a[i] = roadClear(q.getX(i), -q.getZ(i)) < -.45 ? 1 : 0; COP.set(q, new THREE.BufferAttribute(a, 1)); } o.geometry.setAttribute('aCop', COP.get(q)); }   // bordo dentro un'altra strada: niente riga
       o.userData.ps3m = { v, n: NUOVI.get(v) }; PEZZI.push(o); if(o.userData.kind) TESS.push(o); if(!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); });
   }
   const mappe = () => NUOVI.forEach((n, v) => { const k = v.userData.ps3; if((k === 'strada' || k === 'muro' || k === 'tetto') && n.map !== v.map) { n.map = v.map; n.needsUpdate = true; } });
@@ -138,7 +143,8 @@ export function ps3Install(THREE, TX, C) {
     const pm = new THREE.MeshLambertMaterial({ map: TX.roccia, color: 0xe8dcc4 }); pm.onBeforeCompile = s => { s.uniforms.uFin = U.uFin; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFin;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.66,.3)*uFin*.7;'); }; gruppo.add(new THREE.Mesh(tg, pm)); }
 
   // ══ banchina di terra e ghiaia tra asfalto e prato ══
-  { const S = C.bordi, p = [], u = [], ix = []; for(let q = 0, prima = [-1, -1]; q < S.length; q += 8) { const i = S[q], x = S[q + 1], y = S[q + 2], mx = S[q + 3], my = S[q + 4], hw = S[q + 5], z = S[q + 6]; if(!i) prima = [-1, -1];
+  for(const m of C.bordiM || []) TESS.push(m);
+  if(!C.TER) { const S = C.bordi, p = [], u = [], ix = []; for(let q = 0, prima = [-1, -1]; q < S.length; q += 8) { const i = S[q], x = S[q + 1], y = S[q + 2], mx = S[q + 3], my = S[q + 4], hw = S[q + 5], z = S[q + 6]; if(!i) prima = [-1, -1];
       [-1, 1].forEach((sd, k) => { const D = hw + 1.5, X = x + mx * D * sd, Y = y + my * D * sd; if(S[q + 7] || roadClear(X, Y) < .9) { prima[k] = -1; return; } const n = p.length / 3, g = Math.max(GH(X, Y) + .03, z - 1.0); if(g > z + .5) { prima[k] = -1; return; } p.push(x + mx * (hw - .15) * sd, z + .012, -(y + my * (hw - .15) * sd), X, g, -Y); u.push(0, 0, 1, 0); if(prima[k] >= 0) { const a = prima[k]; if(sd > 0) ix.push(a, a + 1, n, n, a + 1, n + 1); else ix.push(a, n, a + 1, n, n + 1, a + 1); } prima[k] = n; }); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(ix); g.computeVertexNormals();
     C.addTiles(g, FAB.banchina(), 'b', gruppo).forEach(m => { m.receiveShadow = true; TESS.push(m); }); }
@@ -164,7 +170,7 @@ export function ps3Install(THREE, TX, C) {
     const g = new THREE.InstancedBufferGeometry(); g.index = pg.index; g.setAttribute('position', pg.attributes.position); const aP = new THREE.InstancedBufferAttribute(p, 4), aQ = new THREE.InstancedBufferAttribute(q, 3); g.setAttribute('aP', aP); g.setAttribute('aQ', aQ); g.instanceCount = n;
     const e = new THREE.Mesh(g, sagomaM(TA, 4, 1, { vento: .12, forza: '1.05', taglio: '.5' })); e.frustumCulled = false; gruppo.add(e);
     return { e, passo(X, Y) { const a0 = Math.floor(X / 16), b0 = Math.floor(Y / 16); let nuove = 0; for(let b = b0 - 3; b <= b0 + 3; b++) for(let a = a0 - 3; a <= a0 + 3; a++) { const c = ((b % N + N) % N) * N + (a % N + N) % N, k = a + '_' + b; if(ho[c] === k) continue; if(nuove >= 6 && ho[c] !== '' && Math.hypot(a - a0, b - b0) > 1.5) continue; ho[c] = k; nuove++; let s = Math.abs(a * 7919 + b * 104729) % 2147483646 + 1; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-        for(let i = 0; i < K; i++) { const x = (a + r()) * 16, y = (b + r()) * 16, d = roadClear(x, y), o = c * K + i, h = d > .55 && !(d > 14 && r() < .6) && !inLot(x, y) && !inBuild(x, y, .2) ? .26 + r() * .5 : 0; p.set([x, h ? surfZ(x, y) - .05 : -999, -y, h * 1.5], o * 4); q.set([h, r() < .3 ? 2 + (r() * 2 | 0) : r() * 2 | 0, .75 + r() * .4], o * 3); } } if(nuove) aP.needsUpdate = aQ.needsUpdate = true; } }; })();
+        for(let i = 0; i < K; i++) { const x = (a + r()) * 16, y = (b + r()) * 16, d = roadClear(x, y), o = c * K + i, h = d > 1.95 && !(d > 14 && r() < .6) && !inLot(x, y) && !inBuild(x, y, .2) ? .26 + r() * .5 : 0; p.set([x, h ? surfZ(x, y) - .05 : -999, -y, h * 1.5], o * 4); q.set([h, r() < .3 ? 2 + (r() * 2 | 0) : r() * 2 | 0, .75 + r() * .4], o * 3); } } if(nuove) aP.needsUpdate = aQ.needsUpdate = true; } }; })();
 
   // ══ lampioni accesi ══
   { const n = C.heads.length, e = new THREE.InstancedMesh(new THREE.BoxGeometry(1.25, .07, .09), new THREE.MeshLambertMaterial({ color: 0x6a6f78 }), n), o = new THREE.Object3D(); C.heads.forEach((h, i) => { o.position.set((h.x + h.px) / 2, h.y + .02, (h.z + h.pz) / 2); o.rotation.y = -Math.atan2(h.z - h.pz, h.x - h.px); o.updateMatrix(); e.setMatrixAt(i, o.matrix); }); e.frustumCulled = false; gruppo.add(e); }
@@ -227,6 +233,10 @@ export function ps3Install(THREE, TX, C) {
     if(c.bA) for(const [s, M] of [[-1, c.bA], [1, c.bB]]) { const e = new THREE.Mesh(new THREE.CapsuleGeometry(.08, .34, 4, 10), M); e.rotation.z = PI / 2; e.position.set(s * .32, S.alt + .09, .1); g.add(e); }
     g.userData.ps3 = true; g.traverse(o => { o.userData.ps3 = true; }); c.g.add(g); return { g, m, rim, ruote, fr, luci }; }
   const AUTO = cars.map(vestiAuto);
+  // auto in sosta davanti all'ospedale: stesse carrozzerie, una mesh per tipo e colore
+  { const Q = new Map(), o = new THREE.Object3D(), K = new THREE.Matrix4(); for(const q of C.soste || []) { const k = q.t + q.c; (Q.get(k) || (Q.set(k, []), Q.get(k))).push(q); } const pos = q => { o.position.set(q.x, q.z, -q.y); o.rotation.set(q.rx, q.ry, 0, 'YXZ'); o.updateMatrix(); return o.matrix; }, fila = (geo, mat, l, f) => { const m = new THREE.InstancedMesh(geo, mat, l.length); l.forEach((q, i) => m.setMatrixAt(i, f(q))); m.computeBoundingSphere(); m.castShadow = m.receiveShadow = true; m.userData.ps3 = true; gruppo.add(m); }, RT = [];
+    for(const l of Q.values()) { const t = l[0].t; fila(geoDi(t), vernice(FOG[t] || (FOG[t] = foglio(SAG[t], RU[t])), l[0].c), l, pos); for(const q of l) for(const [z, r] of RU[t]) for(const s of [-1, 1]) RT.push({ q, s, z, r, x: SAG[t].W[7] - .11 }); }
+    const su = (e, d) => K.copy(pos(e.q)).multiply(new THREE.Matrix4().makeTranslation(e.s * (e.x + d), e.r, e.z)).multiply(new THREE.Matrix4().makeRotationY(d ? e.s * PI / 2 : 0)).multiply(new THREE.Matrix4().makeScale(e.r / .34, e.r / .34, e.r / .34)); if(RT.length) { const G = ruota(.34, .24); fila(G.l, gomma, RT, e => su(e, 0)); fila(G.d, cerchio, RT, e => su(e, .112)); } }
 
   // ══ l'ambulanza e quelle degli altri: i modelli di PSRally ══
   const OFF = officina(THREE, TX, { basso }), io = OFF.crea('f31', { abitacolo: true, cielo: U }); gruppo.add(io.root); amb.g.traverse(o => { if(o.isMesh || (o.isSprite && !o.userData.myTag)) o.userData.vecchio = true; }); amb.fire.userData.vecchio = false;
@@ -253,7 +263,7 @@ export function ps3Install(THREE, TX, C) {
     U.uNebD.value = n('nebD') + p * .0022 + f * .0125; NEB.color.copy(U.uNeb.value); NEB.density = U.uNebD.value; U.uCop.value = clamp(n('nuv') + p * .5 + f * .3, 0, 1.05); U.uNotte.value = notte; U.uFin.value = 1 - ss(-3, 5, deg - cop * 3); U.uBag.value = p; U.uPio.value = p;
     const li = n('solI') * (1 - cop * .86); sun.color.copy(c('sole')); grigio(sun.color, cop * .9); sun.intensity = li; U.uSoleC.value.copy(sun.color).multiplyScalar(li / 3); hemi.color.copy(c('amb')); grigio(hemi.color, cop * .5); hemi.groundColor.copy(c('terra')); hemi.intensity = n('ambI') * 1.25 * (1 + cop * .25); U.uLuce.value.copy(sun.color).lerp(hemi.color, .45 + cop * .4).multiplyScalar(n('luce') * (1 - cop * .28));
     const el = (notte > .5 ? 38 : Math.max(deg, 4)) * PI / 180, a = notte > .5 ? 140 * PI / 180 : az; U.uSole.value.set(Math.sin(a) * Math.cos(el), Math.sin(el), -Math.cos(a) * Math.cos(el));
-    pio.m.visible = !!p; lamp.visible = U.uFin.value > .1; lamp.material.opacity = U.uFin.value; faroM.opacity = .07 + .78 * U.uFin.value; codaM.opacity = .7 * U.uFin.value; spotI = 800 * U.uFin.value; DN.pools.opacity = .55 * U.uFin.value; DN.heads.color.setHex(0x9a9da4).lerp(Cb.setHex(0xffe0b0).multiplyScalar(1.6), U.uFin.value); cab.luce(notte);
+    pio.m.visible = !!p; lamp.visible = U.uFin.value > .1; lamp.material.opacity = U.uFin.value; faroM.opacity = .07 + .78 * U.uFin.value; codaM.opacity = .7 * U.uFin.value; spotI = 620 * U.uFin.value; DN.pools.opacity = .55 * U.uFin.value; DN.heads.color.setHex(0x9a9da4).lerp(Cb.setHex(0xffe0b0).multiplyScalar(1.6), U.uFin.value); cab.luce(notte);
     for(const m of io.guscio.children) if(m.material && m.material.emissive && m.material.isMeshPhongMaterial && m.material.map) { m.material.emissive.setHex(0xffffff); m.material.emissiveMap = m.material.map; m.material.emissiveIntensity = .12 * notte; } }
 
   // ══ telecamera dentro l'abitacolo ══
@@ -274,7 +284,7 @@ export function ps3Install(THREE, TX, C) {
     if(!basso) ERBA.passo(P.x, P.y); const X = P.x, Z = -P.y, Y = P.zs || 0, s = U.uSole.value;
     // il centro delle ombre va a scatti di un punto della mappa, così i bordi non tremano
     const f = 9, q = 68 / 2048 * 4, ox = Math.round((X + P.hx * f) / q) * q, oz = Math.round((Z - P.hy * f) / q) * q; sun.target.position.set(ox, Y, oz); sun.position.set(ox + s.x * 95, Y + s.y * 95, oz + s.z * 95);
-    if(DN.spot) { DN.spot.intensity = spotI; DN.spot.angle = .62; DN.spot.penumbra = .9; DN.spot.distance = 110; DN.spot.decay = 1.3; DN.spot.position.set(0, 2.3, -2.7); }
+    if(DN.spot) { DN.spot.intensity = spotI; DN.spot.angle = .72; DN.spot.penumbra = 1; DN.spot.distance = 110; DN.spot.decay = 1.3; DN.spot.position.set(0, 2.3, -2.7); }
     U.uFaro.value.set(X + P.hx * 2.7, Y + 1.4, Z - P.hy * 2.7); U.uFaroD.value.set(P.hx, -.05, -P.hy).normalize();
     // la mia ambulanza
     const low = amb.g.userData.low || 0; io.root.visible = amb.g.visible; io.root.position.copy(amb.g.position); io.root.position.y += low; io.guscio.position.y = -low; io.root.rotation.copy(amb.g.rotation);

@@ -40,6 +40,9 @@ export function ps1Install(THREE, { renderer, scene, camera, canvas }) {
           .replace('#include <dithering_fragment>', `#include <dithering_fragment>
             if (uPS1 > 0.5) gl_FragColor.rgb = floor(clamp(gl_FragColor.rgb, 0.0, 1.0) * 31.0 + 0.5 + (psBayer(gl_FragCoord.xy) - 0.5) * 0.6) / 31.0;`);
     };
+    // three.js riconosce gli shader dal testo di onBeforeCompile: qui è uguale per tutti, quindi va aggiunto quello di prima,
+    // altrimenti due materiali diversi finiscono con lo stesso disegno (banchine a righe nella grafica PS3)
+    const chiave = prev ? prev.toString() + (m.defines ? JSON.stringify(m.defines) : '') : ''; m.customProgramCacheKey = () => 'ps1' + chiave;
     m.needsUpdate = true;
   }
   function tex(t) {
