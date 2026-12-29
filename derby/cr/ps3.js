@@ -3,9 +3,9 @@
 // Cielo con nuvole e sole veri, ombre, asfalto e prato rifatti, alberi veri, auto con carrozzeria e riflessi,
 // panorama fino al Titano, ambulanza e abitacolo di PSRally, bagliori e scia di velocità (lente.js).
 // Si accende e si spegne al volo: i pezzi vecchi restano al loro posto, solo nascosti (layers), per PS1 e grafica leggera.
-import { lente } from '../rally/lente.js?v=5';
-import { officina, MEZZI } from '../rally/mezzo.js?v=5';
-import { effetti } from '../rally/effetti.js?v=5';
+import { lente } from '../rally/lente.js?v=6';
+import { officina, MEZZI } from '../rally/mezzo.js?v=6';
+import { effetti } from '../rally/effetti.js?v=6';
 
 const PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, r = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v); return lerp(lerp(r(i, j), r(i + 1, j), su), lerp(r(i, j + 1), r(i + 1, j + 1), su), sv); };
@@ -260,7 +260,7 @@ export function ps3Install(THREE, TX, C) {
   let dentro = false, giri = .2, marcia = 'N', tf = 0, danni = 0, spor = 0, vT = 0, vX = 1e9, vZ = 0, sc = 0, navT = 0;
   const E = new THREE.Euler(0, 0, 0, 'YXZ'), V3 = new THREE.Vector3(), VMAR = [0, 7, 14, 22, 31, 40, 60];
   function cambio(v, dt) { const a = Math.abs(v) * 1; if(v < -.2) marcia = 'R'; else if(a < .4) marcia = C.input.gas ? '1' : 'N'; else { let m = 1; while(m < 6 && a > VMAR[m]) m++; const k = +marcia || 1; marcia = String(m < k && a > VMAR[m] * .86 ? k : m); } const k = +marcia || 1, r = marcia === 'N' ? .16 : clamp(.22 + .7 * (a - VMAR[k - 1] * .55) / (VMAR[k] - VMAR[k - 1] * .55), .16, .98); giri += (r - giri) * Math.min(1, dt * 6); }
-  function tergi(dt, piove) { const p0 = tf, on_ = piove || tf > .02; if(on_) tf = (p0 + dt * 1.15) % 1; if(tf < p0 && !piove) tf = 0; const f = Math.sin(tf * PI), g = Math.sin(p0 * PI), an = q => { const o = -1.42 + q * 1.75; return Math.atan2(-Math.cos(o), -Math.sin(o)); }; cab.terg.forEach(t => { t.rotation.z = -1.42 + f * 1.75; if(on_) cab.v2.spazzola((t.position.x - (cab.mid - cab.larg * .51)) / (cab.larg * 1.02) * cab.vc.width, cab.vc.height, 30, cab.vc.height * .78, an(g), an(f)); }); }
+  function tergi(dt, piove) { const p0 = tf, on_ = piove || tf > .02; if(on_) tf = (p0 + dt * 1.15) % 1; if(tf < p0 && !piove) tf = 0; const f = Math.sin(tf * PI), g = Math.sin(p0 * PI), an = q => { const o = -1.42 + q * 1.75; return Math.atan2(-Math.cos(o), -Math.sin(o)); }; cab.terg.forEach(t => { t.visible = !!on_; t.rotation.z = -1.42 + f * 1.75; if(on_) cab.v2.spazzola((t.position.x - (cab.mid - cab.larg * .51)) / (cab.larg * 1.02) * cab.vc.width, cab.vc.height, 30, cab.vc.height * .78, an(g), an(f)); }); }
 
   // lo schermo del cruscotto fa da navigatore: la mappa del gioco, la meta e i chilometri
   let tN = null, visto = false; function naviga(a) { if(!visto) { visto = true; cab.nota([], ''); io.root.traverse(o => { for(const m of o.material ? [].concat(o.material) : []) { const c = m.map && m.map.image; if(c && c.width === 412 && c.height === 232) tN = m.map; } }); } if(!tN) return; const mp = C.mappa && C.mappa.style.display !== 'none';
