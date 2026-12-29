@@ -16,6 +16,7 @@ export function monta(THREE, C) {
   const palo = (e, d) => { const tx = -e.ny * .06, ty = e.nx * .06, P = (o, s, h) => [e.x + e.nx * (d + o) + tx * s, e.z + h, -(e.y + e.ny * (d + o) + ty * s)]; quad(GU, P(.06, -1, -.7), P(.06, 1, -.7), P(.06, 1, .74), P(.06, -1, .74)); quad(GU, P(.18, -1, -.7), P(.18, 1, -.7), P(.18, 1, .74), P(.18, -1, .74)); quad(GU, P(.06, 1, -.7), P(.18, 1, -.7), P(.18, 1, .74), P(.06, 1, .74)); quad(GU, P(.06, -1, -.7), P(.18, -1, -.7), P(.18, -1, .74), P(.06, -1, .74)); };
   const abitato = (x, y, nx, ny) => { for(const d of [2.4, 5, 8, 11, 14]) if(inBuild(x + nx * d, y + ny * d)) return true; return false; };
   const chiudi = (v, buco, minimo, S) => { const n = v.length; for(let i = 0; i < n;) { if(v[i]) { i++; continue; } let j = i; while(j < n && !v[j]) j++; if(i > 0 && j < n && S[j] - S[i - 1] <= buco) for(let q = i; q < j; q++) v[q] = 1; i = j; } for(let i = 0; i < n;) { if(!v[i]) { i++; continue; } let j = i; while(j < n && v[j]) j++; if(S[j - 1] - S[i] < minimo && !(i === 0 && j === n)) for(let q = i; q < j; q++) v[q] = 0; i = j; } };
+  const VIALI = [], BORDO = [], ALBERI = [], TE = nuovo(); let sem = 29; const caso = () => (sem = sem * 16807 % 2147483647) / 2147483647;   // percorsi per chi passeggia, alberi di viale
   // ── lungo le vie ──
   const citta = new Uint8Array(EN * 2);
   for(let q0 = 0, k = -1; q0 < BORDI.length;) { k++; let q1 = q0 + 8; while(q1 < BORDI.length && BORDI[q1] !== 0) q1 += 8;
@@ -28,6 +29,11 @@ export function monta(THREE, C) {
       const buono = E.map(e => { if(e.s < j0 - .01 || e.s > L - j1 + .01 || inDeck(k, e.s)) return 0; const x = e.x + e.nx * 1.6, y = e.y + e.ny * 1.6; return roadClear(x, y) > 1.2 && !inLot(x, y) && !inLot(e.x + e.nx * .3, e.y + e.ny * .3) ? 1 : 0; });
       const ma = E.map((e, i) => ECLS[k] > 0 && buono[i] && abitato(e.x, e.y, e.nx, e.ny) ? 1 : 0); chiudi(ma, 34, 16, S); for(let i = 0; i < ma.length; i++) if(!buono[i]) ma[i] = 0;
       const n = E.length; for(let i = 0; i + 1 < n; i++) if(ma[i] && ma[i + 1]) { marcia(E[i], E[i + 1]); if(!i || !ma[i - 1]) if(E[i].s > j0 + .1) testa(E[i]); if(i + 2 >= n || !ma[i + 2]) if(E[i + 1].s < L - j1 - .1) testa(E[i + 1]); }
+      // chi passeggia (0,65 m dal cordolo) e alberi del viale, uno ogni 9-11 metri con la sua aiuola quadrata
+      for(let i = 0; i < n;) { if(!buono[i]) { i++; continue; } const t = ma[i]; let j = i; while(j + 1 < n && buono[j + 1] && ma[j + 1] === t) j++; if(S[j] - S[i] > 14 && (t || ECLS[k] < 5)) { const d = t ? .62 : .95; (t ? VIALI : BORDO).push(E.slice(i, j + 1).map(e => [e.x + e.nx * d, e.y + e.ny * d]));
+          const passo = t ? 9 + caso() * 2 : 8 + caso() * 3, filare = t ? caso() < .72 : caso() < .3, tipo = t ? [1, 2, 7, 1][caso() * 4 | 0] : [4, 4, 1, 3, 0][caso() * 5 | 0]; if(filare) { let q = i; for(let a = S[i] + 5 + caso() * 3; a < S[j] - 5; a += passo) { while(S[q + 1] < a) q++; const f = (a - S[q]) / (S[q + 1] - S[q]), m = w => E[q][w] + (E[q + 1][w] - E[q][w]) * f, D = t ? 1.33 : tipo === 4 ? 2.6 : 4.4, x = m('x') + m('nx') * D, y = m('y') + m('ny') * D; if(roadClear(x, y) < D - .35 || inLot(x, y) || inBuild(x + m('nx') * 1.6, y + m('ny') * 1.6) || inBuild(x, y) || caso() < .06) continue;
+              if(!t) { const z = GH(x, y); if(Math.abs(z - m('z')) > 2.2) continue; ALBERI.push({ x, y, z, t: tipo, k: tipo === 4 ? .78 + caso() * .3 : .72 + caso() * .25 }); continue; }
+              const z = m('z') + H, nx = m('nx'), ny = m('ny'), c = (u, v) => [x + nx * u - ny * v, z + .006, -(y + ny * u + nx * v)]; quad(TE, c(-.36, -.5), c(.36, -.5), c(.36, .5), c(-.36, .5)); ALBERI.push({ x, y, z, t: tipo, k: .60 + caso() * .16 }); } } } i = j + 1; }
       const primo = E.findIndex((e, i) => buono[i]); let ult = n - 1; while(ult > 0 && !buono[ult]) ult--; if(primo >= 0) { if(ma[primo] && E[primo].s < j0 + 3) citta[2 * k] |= 1 << si; if(ma[ult] && E[ult].s > L - j1 - 3) citta[2 * k + 1] |= 1 << si; }
       // guardrail: dove si scende di più di un metro e mezzo appena fuori
       const gu = E.map((e, i) => { if(!buono[i]) return 0; const g = d => e.z - GH(e.x + e.nx * d, e.y + e.ny * d); return g(5) > 1.5 || g(8.5) > 2.6 ? 1 : 0; }); chiudi(gu, 20, 14, S); for(let i = 0; i < n; i++) if(!buono[i] || (ma[i] && inBuild(E[i].x + E[i].nx * 3, E[i].y + E[i].ny * 3))) gu[i] = 0;
@@ -54,5 +60,6 @@ export function monta(THREE, C) {
   const su = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n{ vec3 su=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); if(dot(normal,su)<-.2) normal=-normal; }'); }; return m; };
   fai(MA, su(new THREE.MeshLambertMaterial({ map: mat, ...DS })), false, 1.3); fai(CO, su(new THREE.MeshLambertMaterial({ map: cor, ...DS })), false, 1); fai(GU, new THREE.MeshLambertMaterial({ color: 0x83898d, ...DS }), true);
   fai(RI, su(new THREE.MeshLambertMaterial({ color: 0xc9c7be, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, ...DS })), false);
-  return { fogli, guard, solidi: [[MA.p, MA.ix, -2], [CO.p, CO.ix, -2]], conta: { marciapiede: MA.ix.length / 3, guard: GU.ix.length / 3, righe: RI.ix.length / 3 } };
+  fai(TE, su(new THREE.MeshLambertMaterial({ color: 0x4a3b2b, ...DS })), false);
+  return { viali: VIALI, bordo: BORDO, alberi: ALBERI, fogli, guard, solidi: [[MA.p, MA.ix, -2], [CO.p, CO.ix, -2]], conta: { marciapiede: MA.ix.length / 3, guard: GU.ix.length / 3, righe: RI.ix.length / 3 } };
 }

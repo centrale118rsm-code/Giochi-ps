@@ -440,11 +440,11 @@ function build() {
 function fail(msg) { const e = $('crErr'); e.querySelector('p').textContent = msg; e.hidden = false; $('crMenu').hidden = true; }
 
 // grafica PS3 (Mat 29/12): file a parte con le immagini di PSRally; se non arriva si gioca con quella leggera
-let ps3P = null, OSPM = null, BORM = null;
+let ps3P = null, OSPM = null, BORM = null, GENM = null;
 function ps3Load() {
     if(PS3TX) return Promise.resolve(true);
     return ps3P || (ps3P = (async () => {
-        try { const m = await import('./cr/ps3.js?v=2'); PS3TX = await m.carica(THREE, 8); PS3M = m; return true; }
+        try { const m = await import('./cr/ps3.js?v=3'); PS3TX = await m.carica(THREE, 8); PS3M = m; return true; }
         catch(e) { console.warn('ps3', e); ps3P = null; return false; }
     })());
 }
@@ -461,7 +461,8 @@ async function open() {
     const carico3 = gfx3 && !inited ? ps3Load() : null;   // si scarica insieme alle strade
     // l'Ospedale di Stato com'è davvero (foto di Mat 29/12): se il file non arriva resta la pianta semplice
     if(!OSPM) { try { OSPM = await import('./cr/ospedale.js?v=2'); } catch(e) { console.warn('ospedale', e); OSPM = {}; } }
-    if(!BORM) { try { BORM = await import('./cr/bordi.js?v=1'); } catch(e) { console.warn('bordi', e); BORM = {}; } }
+    if(!BORM) { try { BORM = await import('./cr/bordi.js?v=2'); } catch(e) { console.warn('bordi', e); BORM = {}; } }
+    if(!GENM) { try { GENM = await import('./cr/gente.js?v=1'); } catch(e) { console.warn('gente', e); GENM = {}; } }
     if(!PS1M) { try { PS1M = await import('./cr/ps1.js?v=3'); } catch(e) { console.warn('ps1', e); PS1M = {}; } }
     // le strade vere di San Marino (OpenStreetMap), scaricate una volta
     if(!ROADS) {
@@ -1659,6 +1660,8 @@ const psNurse=PSL&&PSL.nuovo?psNuovo():PSL?psBuild():(function(){
 })();
 
 // Pronto Soccorso nuovo: piazzale, piazzole, ambulanze parcheggiate, edificio con il passaggio coperto e l'infermiere dentro
+// gente che passeggia (cr/gente.js)
+let GENTE=null;
 function piazzaleM(){
   // piazzale d'asfalto (celle da 1 m alla quota del terreno)
   { const pos=[], uv=[], idx=[], {ok,ox,oy,X0,Y0,NXc,NYc}=PSL, vid=new Map();
@@ -2866,6 +2869,7 @@ const camPos=new THREE.Vector3(), camLook=new THREE.Vector3(), tmpV=new THREE.Ve
 let camInit=false;
 function update(dtReal){
   if(TER) TER.passo(P.x,P.y);
+  if(GENTE) GENTE.passo(dtReal);
   if(G.state==='over'){ G.overT+=dtReal; G.slow=approach(G.slow,0.22,dtReal*2.2); if(G.overT>1.5&&$('crOver').hidden) showOver(); }
   const dt=dtReal*G.slow; G.t+=dt;
   const playing=G.state==='play';
@@ -3057,10 +3061,11 @@ function frame(now){
 }
 function resize(){ const w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); if(PS3&&PS3.on) PS3.misura(); else if(PSX) PSX.resize(); }
 const PSX=PS1M&&PS1M.ps1Install?PS1M.ps1Install(THREE,{renderer,scene,camera,canvas:$('crC')}):null;
+if(BORM_&&GENM&&GENM.monta) try{ GENTE=GENM.monta(THREE,{viali:BORM_.viali,bordo:BORM_.bordo,floorAt,P,G,W,ora:()=>window.CR_ORA!=null?+window.CR_ORA:new Date().getHours()}); scene.add(GENTE.g); }catch(e){ console.warn('gente',e); }
 // monta la grafica PS3 (una volta sola)
 function ps3Monta(){ if(PS3||!PS3M) return !!PS3;
   try{ PS3=PS3M.ps3Install(THREE,PS3TX,{renderer,scene,camera,canvas:$('crC'),cars,amb,P,G,W,DN,hemi,sun:moonLight,sky,rain,GH,roadClear,surfZ,floorAt,inLot,NET,LOOK,input,aLat,at,EN,ELEN,PS_POS,TER,ZB,addTiles,BLINK_ON,
-    inBuild:(x,y,m)=>inBuild(x,y)||(m?inBuild(x+m,y)||inBuild(x-m,y)||inBuild(x,y+m)||inBuild(x,y-m):false), QUOTE:QZ, bordi:BORDI, bordiM:BORM_?BORM_.fogli:[], vecchi:OSPG?VERDE.concat(OSPG.semplici):VERDE, soste:OSPG?OSPG.soste:[], ...ARREDO, parcheggiate:FERME, inCab:()=>VISTA===1, nav:navText, mappa:$('crMap')}); BORDI=null; }
+    inBuild:(x,y,m)=>inBuild(x,y)||(m?inBuild(x+m,y)||inBuild(x-m,y)||inBuild(x,y+m)||inBuild(x,y-m):false), QUOTE:QZ, bordi:BORDI, bordiM:BORM_?BORM_.fogli:[], viali:(BORM_?BORM_.alberi:[]).concat(OSP&&OSP.VERDI?OSP.VERDI.map((q,i)=>({x:q[0],y:q[1],z:lotZ(q[0],q[1])+0.3,t:[1,7,2][i%3],k:.68})):[]), vecchi:OSPG?VERDE.concat(OSPG.semplici):VERDE, soste:OSPG?OSPG.soste:[], ...ARREDO, parcheggiate:FERME, inCab:()=>VISTA===1, nav:navText, mappa:$('crMap')}); BORDI=null; }
   catch(e){ console.warn('ps3',e); PS3M=null; PS3=null; }
   return !!PS3; }
 // schermo del navigatore nell'abitacolo: dove devi andare e quanto manca (la strada la sai tu)
@@ -3139,7 +3144,7 @@ return {
   enter(){ running=true; garLoad(); resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ tiltVia(); raceLeave(); raceStopListen(); netStop(); running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{trackRoad,floorAt,roadClear,GQ,TER,BOR:()=>BORM_,LOOK,DECK,at2:at,PSX,setGfx,PS_POS,HOSP,ENM,names:R.names,EPT,BPOLY2:()=>BPOLY,GH,HT,surfZ,elevP,EZ,NZ,EA,EB,OUT,INC,VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); if(PS3&&PS3.on){ PS3.passo(ms/1000); PS3.scatta(); } else renderer.render(scene,camera); }, get PS3(){ return PS3; }, setVista, cambiaGfx, TILT, tiltSet, tiltApri,
+  _t:{trackRoad,floorAt,roadClear,GQ,TER,GENTE:()=>GENTE,BOR:()=>BORM_,LOOK,DECK,at2:at,PSX,setGfx,PS_POS,HOSP,ENM,names:R.names,EPT,BPOLY2:()=>BPOLY,GH,HT,surfZ,elevP,EZ,NZ,EA,EB,OUT,INC,VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); if(PS3&&PS3.on){ PS3.passo(ms/1000); PS3.scatta(); } else renderer.render(scene,camera); }, get PS3(){ return PS3; }, setVista, cambiaGfx, TILT, tiltSet, tiltApri,
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }
