@@ -1,0 +1,24 @@
+<!doctype html><body style="margin:0"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as T from 'three'; import {Tree,TreePreset} from '/node_modules/@dgreenheck/ez-tree/build/ez-tree.es.js';
+const R=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true}); R.toneMapping=T.NoToneMapping; document.body.append(R.domElement);
+const rig=s=>{ s.add(new T.HemisphereLight(0xdfeaff,0x8a7a58,kindTree?3.4:2.0)); const d=new T.DirectionalLight(0xfff0d8,kindTree?5.2:3.0); d.position.set(-3,6,5); s.add(d); };
+let kindTree=false; window.shot=async(kind,W,H)=>{ kindTree=!!(kind.tree||kind.cyp); const s=new T.Scene(); rig(s); let o, box;
+  if(kind.tree){ const t=new Tree(); t.loadPreset(kind.tree); t.options.seed=kind.seed||t.options.seed; if(kind.tint!=null) t.options.leaves.tint=kind.tint; if(kind.f) kind.f.forEach(([p,v])=>{ const k=p.split('.'); let q=t.options; for(let i=0;i<k.length-1;i++) q=q[k[i]]; q[k.at(-1)]=v; }); t.generate(); o=t; }
+  else if(kind.cyp){ o=new T.Group(); let r=1; const rnd=()=>{ r=(r*16807)%2147483647; return r/2147483647; }; const g=new T.PlaneGeometry(.34,.62); const cols=[0x2f4a26,0x3a5a2c,0x26401f,0x47662f]; const ms=cols.map(c=>new T.MeshLambertMaterial({color:c,side:2}));
+    for(let i=0;i<7000;i++){ const y=rnd(), rad=(.95*Math.pow(1-y,.62)*Math.min(1,y*9+.35))*(.72+.36*rnd()), a=rnd()*6.283, m=new T.Mesh(g,ms[i%4]); m.position.set(Math.cos(a)*rad,y*8.6+.3,Math.sin(a)*rad); m.rotation.set(-.25-rnd()*.5,-a+1.57+rnd()*1.2,rnd()*.9-.45); o.add(m);} const tr=new T.Mesh(new T.CylinderGeometry(.13,.18,1),new T.MeshLambertMaterial({color:0x5a4634})); tr.position.y=.3; o.add(tr); }
+  else o=person(kind);
+  s.add(o); await new Promise(r=>setTimeout(r,kind.tree?900:0)); box=new T.Box3().setFromObject(o); const h=box.max.y-Math.min(0,box.min.y), w=Math.max(Math.abs(box.min.x),box.max.x)*2; const asp=W/H; let hh=h*1.01, ww=hh*asp; if(ww<w*1.0&&!kind.crop){ ww=w; hh=ww/asp; }
+  const c=new T.OrthographicCamera(-ww/2,ww/2,hh,0,-200,400); c.position.set(0,0,100); R.setSize(W,H); R.setClearColor(0,0); R.render(s,c); return {url:R.domElement.toDataURL('image/png'),ww,hh}; };
+function person(k){ const g=new T.Group(), M=(c)=>new T.MeshStandardMaterial({color:c,roughness:.85}); const cap=(r,l,c,x,y,z,rx=0,rz=0,sx=1)=>{ const m=new T.Mesh(new T.CapsuleGeometry(r,l,6,14),M(c)); m.position.set(x,y,z); m.rotation.set(rx,0,rz); m.scale.z=.85; m.scale.x=sx; g.add(m); return m; };
+  const sk=k.skin, b=k.build||1; cap(.085*b,.62,k.pants,-.1,.44,0,0,.03); cap(.085*b,.62,k.pants,.1,.44,.03,0,-.03); for(const s of[-1,1]){ const f=cap(.055,.14,0x2a2624,s*.11,.05,.06,1.57); }
+  cap(.165*b,.34,k.top,0,1.12,0,0,0,1.15); { const m=new T.Mesh(new T.CylinderGeometry(.165*b,.15*b,.2,18),M(k.pants)); m.position.y=.86; m.scale.z=.8; g.add(m); }
+  // braccia
+  const arm=(s,up)=>{ const a=new T.Group(); a.position.set(s*.215*b,1.36,0); const u=new T.Mesh(new T.CapsuleGeometry(.055*b,.24,4,10),M(k.top)); u.position.y=-.15; a.add(u); const e=new T.Group(); e.position.y=-.3; const f=new T.Mesh(new T.CapsuleGeometry(.043,.22,4,10),M(k.sleeve||sk)); f.position.y=-.13; e.add(f); const h=new T.Mesh(new T.SphereGeometry(.052,10,8),M(sk)); h.position.y=-.29; e.add(h); a.add(e);
+    if(up==1){ a.rotation.set(0,0,s*2.65); e.rotation.z=s*.35; } else if(up==2){ a.rotation.set(-.75,0,s*.35); e.rotation.set(-1.75,0,-s*.55); const p=new T.Mesh(new T.BoxGeometry(.09,.16,.012),M(0x15171c)); p.position.set(0,-.33,.03); e.add(p);} else { a.rotation.z=s*.14; e.rotation.x=-.25; } g.add(a); };
+  arm(-1,k.L); arm(1,k.R); const n=new T.Mesh(new T.CylinderGeometry(.052,.06,.12,10),M(sk)); n.position.y=1.49; g.add(n); const hd=new T.Mesh(new T.SphereGeometry(.112,20,16),M(sk)); hd.scale.set(.88,1.13,.98); hd.position.y=1.64; g.add(hd);
+  const hr=new T.Mesh(new T.SphereGeometry(.12,20,14,0,6.3,0,1.75),M(k.hair)); hr.scale.set(.92,1.08,1.02); hr.position.set(0,1.665,-.022); hr.rotation.x=-.42; g.add(hr); if(k.long){ cap(.09,.2,k.hair,0,1.55,-.07); }
+  if(k.cap){ const c=new T.Mesh(new T.SphereGeometry(.126,18,10,0,6.3,0,1.5),M(k.cap)); c.position.y=1.675; c.scale.set(.92,1,1); g.add(c); const v=new T.Mesh(new T.CylinderGeometry(.09,.09,.012,16),M(k.cap)); v.position.set(0,1.685,.105); g.add(v);} for(const s of[-1,1]){ const e=new T.Mesh(new T.SphereGeometry(.012,8,6),M(0x1a1412)); e.position.set(s*.038,1.655,.103); g.add(e);} const no=new T.Mesh(new T.SphereGeometry(.017,8,6),M(sk)); no.position.set(0,1.625,.112); g.add(no);
+  g.rotation.y=k.ry||0; return g; }
+window.ready=1;
+</script>

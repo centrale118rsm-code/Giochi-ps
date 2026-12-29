@@ -38,10 +38,16 @@ const SCENE = {
         X.fillStyle = '#3a3d3a'; X.beginPath(); X.moveTo(74, 52); X.lineTo(86, 52); X.lineTo(178, 100); X.lineTo(-18, 100); X.fill(); for(let i = 0; i < 6; i++) { const z = ((i + t * 1.8) % 6) / 6, y = 52 + 48 * z * z, w = 1 + 7 * z * z; R('#f4f4ea', 80 - w / 2, y, w, 1 + 8 * z * z); }
         const s = Math.sin(t * 9) * .5; R('#fbfbf4', 60, 58 + s, 40, 30); R('#222', 64, 62 + s, 32, 10); R('#1d1d1d', 60, 76 + s, 40, 3); R('#555', 62, 88, 8, 6); R('#555', 90, 88, 8, 6); R('#d33', 61, 81 + s, 5, 4); R('#d33', 94, 81 + s, 5, 4); R(Math.floor(t * 3) % 2 ? '#fff' : '#445', 64, 54 + s, 12, 4); R(Math.floor(t * 3) % 2 ? '#445' : '#fff', 84, 54 + s, 12, 4); X.fillStyle = '#222'; X.font = '800 6px Arial'; X.textAlign = 'center'; X.fillText('118', 80, 85 + s);
     },
+    g7(t) {   // l'ambulanza di traverso nel fango, tra gli schizzi, con le Tre Torri dietro
+        const g = X.createLinearGradient(0, 0, 0, 50); g.addColorStop(0, '#9aa892'); g.addColorStop(1, '#f6f6ea'); X.fillStyle = g; X.fillRect(0, 0, AW, 52); X.fillStyle = '#75836c'; X.beginPath(); X.moveTo(0, 50); [[24, 40], [52, 34], [84, 22], [96, 14], [104, 20], [114, 11], [122, 21], [132, 17], [146, 32], [160, 40], [160, 54], [0, 54]].forEach(p => X.lineTo(...p)); X.fill(); R('#333', 95, 7, 4, 8); R('#333', 112, 4, 4, 8); R('#333', 130, 10, 3, 8); R('#a9b68c', 0, 48, AW, 52); X.fillStyle = '#5c5140'; X.beginPath(); X.moveTo(0, 62); X.lineTo(160, 54); X.lineTo(160, 100); X.lineTo(0, 100); X.fill(); for(let i = 0; i < 9; i++) R('#3b3428', 170 - ((i * 23 + t * 120) % 190), 70 + (i * 7) % 26, 16, 2);
+        const b = im('amb/left.webp?v=2'), y = Math.sin(t * 11) * .8; X.imageSmoothingEnabled = true; X.save(); X.translate(76, 66 + y); X.rotate(-.05 + Math.sin(t * 2.3) * .025); if(b) X.drawImage(b, -48, -28, 96, 44); else R('#fbfbf4', -44, -26, 88, 34); X.restore();
+        for(let i = 0; i < 34; i++) { const u = (t * 1.5 + i * .137) % 1, k = (i * 37 % 11) / 11, s = i % 2 ? 46 : 108; X.fillStyle = i % 3 ? '#2d261b' : '#efeee0'; X.beginPath(); X.arc(s + 8 + u * (30 + k * 34), 82 - Math.sin(u * 3) * (10 + k * 26), 2.8 * (1 - u) + .7, 0, 7); X.fill(); }
+        R(Math.floor(t * 3) % 2 ? '#fff' : '#445', 56, 34 + y, 7, 3);
+    },
     boot(t) { const b = im('mps/piazzale.webp'); if(b) X.drawImage(b, 60 + Math.sin(t * .15) * 60, 30, 1104, 690, 0, 0, AW, AH); else R('#8a9', 0, 0, AW, AH); R('rgba(255,255,255,.1)', 0, 0, AW, AH); }
 };
-const DES = { g1: 'Acchiappa le facce che sbucano dal calendario. Attento ai bordi rossi!', g2: 'Tocca i gruppi di turni uguali e falli esplodere in catena.', g3: 'Combattimento vero tra colleghi: guardia, fiato, colpi alti e bassi.', g6: 'Al volante dell’ambulanza: arcade o sulle strade vere di San Marino.' };
-const TIT = { g1: 'ACCHIAPPA IL COLLEGA', g2: 'TURNI IN FRANTUMI', g3: 'MORTAL PS', g6: 'CODICE ROSSO' };
+const DES = { g1: 'Acchiappa le facce che sbucano dal calendario. Attento ai bordi rossi!', g2: 'Tocca i gruppi di turni uguali e falli esplodere in catena.', g3: 'Combattimento vero tra colleghi: guardia, fiato, colpi alti e bassi.', g6: 'Al volante dell’ambulanza: arcade o sulle strade vere di San Marino.', g7: 'Rally tra fango, guadi e tornanti: 4 tappe a San Marino, anche online.' };
+const TIT = { g1: 'ACCHIAPPA IL COLLEGA', g2: 'TURNI IN FRANTUMI', g3: 'MORTAL PS', g6: 'CODICE ROSSO', g7: 'PSRally' };
 // ── struttura delle cartucce ──
 const ul = document.getElementById('menu'); let cur = 0;
 games().forEach(li => { const g = li.dataset.go, best = li.querySelector('small[id^="best"]'), pt = li.querySelector('small.pt'); li.textContent = '';
