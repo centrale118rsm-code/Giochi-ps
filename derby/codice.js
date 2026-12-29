@@ -1,4 +1,4 @@
-// CODICE ROSSO — guida l'ambulanza in 3D sulla superstrada di San Marino (gioco 6 del Derby, 20/12)
+// RUBATO IL PAZIENTE — l'ambulanza in 3D sulle strade vere di San Marino (gioco 8 del Derby; fino al 29/12 era il «Simulatore» di Codice Rosso, gioco 6)
 // Nato dal vecchio "Codice Rosso" di Mat; ora con chiamate della Centrale (facce dei colleghi), paesi veri,
 // prima prendi il paziente e poi lo porti all'Ospedale di Stato, punti nella sfida autisti contro infermieri.
 (function(){
@@ -131,6 +131,7 @@ const CSS = `
   #cr.ps3 #crMenu .cr-row{order:1;gap:8px} #cr.ps3 #crMenu .cr-best{order:2} #cr.ps3 #crMenu .cr-lede,#cr.ps3 #crMenu .cr-howto{order:3;font-size:14px}
   #cr.ps3 #crMenu .cr-go{font-size:24px;padding:9px 26px 10px;flex-basis:100%} #cr.ps3 #crMenu .cr-ghost{font-size:14px;padding:9px 12px;letter-spacing:.05em}
 }
+@media (orientation:portrait){#cr.ps3 #crMenu{background:linear-gradient(rgba(6,10,18,.8),rgba(6,10,18,.62) 70%,rgba(6,10,18,.8))}}
 @media (orientation:landscape){
   #cr.ps3 .cr-route{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);width:min(340px,40vw)}
   #cr.ps3 .cr-ui::before{height:84px}
@@ -279,9 +280,9 @@ const HTML = `
 <div class="cr-ov" id="crMenu">
   <div class="cr-panel">
     <div class="cr-lightbar" aria-hidden="true"><i></i><i></i></div>
-    <span class="cr-eyebrow">118 · SAN MARINO · SIMULATORE · STRADE VERE</span>
-    <h1>Codice <span>Rosso</span></h1>
-    <p class="cr-lede">Le vie vere di San Marino, con incroci e rotonde. La Centrale ti dà via e castello: parti dall'Ospedale di Stato e trovi la strada da solo, guardando i cartelli. Strada sbagliata = secondi persi. Poi riporta il paziente al Pronto Soccorso.</p>
+    <span class="cr-eyebrow">118 · SAN MARINO · STRADE VERE</span>
+    <h1>Rubato il <span>paziente</span></h1>
+    <p class="cr-lede">Una chiamata sola per tutte le ambulanze, sulle vie vere di San Marino. Carica il paziente per primo e portalo al Pronto Soccorso: se un'altra ambulanza ti raggiunge, te lo ruba. E tu puoi rubarlo a lei.</p>
     <dl class="cr-howto">
       <span class="cr-touch" style="display:contents">
         <dt>GAS</dt><dd>Tieni premuto per accelerare</dd>
@@ -399,7 +400,7 @@ const HTML = `
 </div>
 <div class="cr-ov" id="crRace" hidden>
   <div class="cr-panel">
-    <span class="cr-eyebrow">SFIDA ONLINE · CODICE ROSSO</span>
+    <span class="cr-eyebrow">SFIDA ONLINE · RUBATO IL PAZIENTE</span>
     <h2>Chi arriva prima?</h2>
     <p class="cr-cnurse">Tutti partite dal Pronto Soccorso verso la stessa chiamata. Il primo che si ferma accanto al paziente lo carica; vince chi lo porta al Pronto Soccorso. Gli altri possono <b>rubargli il paziente speronandolo</b>.</p>
     <div class="cr-racelist" id="crRaceList"></div>
@@ -2400,7 +2401,7 @@ function soloGo(){
 }
 function soloSave(){
   const sc=Math.floor(G.score); if(sc>best){ best=sc; try{ localStorage.setItem('derby118_cr_best',String(best)); }catch(e){} }
-  try{ const ok=!isOver()&&(!window.DC||DC.counts(6)); saveGame(6,Math.min(sc,MAX_SCORE[6]||60000),ok); }catch(e){}
+  try{ const ok=!isOver()&&(!window.DC||DC.counts(8)); saveGame(8,Math.min(sc,MAX_SCORE[8]||60000),ok); }catch(e){}
 }
 function botsClear(){ for(const o of BOTS){ scene.remove(o.g); delete NET.others[o.id]; } BOTS.length=0; }
 function botsMake(names){
@@ -2816,7 +2817,7 @@ function startGame(again,rc){
   $('crMenu').hidden=true; $('crOver').hidden=true; $('crPause').hidden=true; $('crUi').hidden=false;
   if(document.activeElement) document.activeElement.blur();
   try { fsOn(); } catch(e) {}
-  toast('CODICE ROSSO','red');
+  toast('RUBATO IL PAZIENTE','red');
   { const r=Math.random(); setWeather(rc?'sereno':r<0.62?'sereno':r<0.82?'pioggia':'nebbia'); }
   newCall(rc);
   blip(440,880,.25,'triangle',.15);
@@ -2843,7 +2844,7 @@ function showOver(){
   // punti nella sfida autisti contro infermieri
   let msg='';
   if(!G.saved&&sc>0){ G.saved=true;
-    try { const ok=!isOver()&&(!window.DC||DC.counts(6)); saveGame(6, Math.min(sc, MAX_SCORE[6]||60000), ok); const me=crew().me; msg=ok&&me?'+'+sc.toLocaleString('it-IT')+' punti per '+(me.t==='A'?'gli AUTISTI':'gli INFERMIERI'):''; } catch(e) {}
+    try { const ok=!isOver()&&(!window.DC||DC.counts(8)); saveGame(8, Math.min(sc, MAX_SCORE[8]||60000), ok); const me=crew().me; msg=ok&&me?'+'+sc.toLocaleString('it-IT')+' punti per '+(me.t==='A'?'gli AUTISTI':'gli INFERMIERI'):''; } catch(e) {}
   }
   $('crDerbyMsg').textContent=msg;
   $('crUi').hidden=true; $('crOver').hidden=false;
