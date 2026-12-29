@@ -918,7 +918,7 @@ html,body,#home{background:#26262b}
             <li data-go="g1">ACCHIAPPA IL COLLEGA<small id="best1">RECORD: —</small><small class="pt">PUNTI CON GETTONE ORO</small></li>
             <li data-go="g2">TURNI IN FRANTUMI<small id="best2">RECORD: —</small><small class="pt">PUNTI CON GETTONE ORO</small></li>
             <li data-go="g3">MORTAL PS<small id="best3">RECORD: —</small><small class="pt">PUNTI SOLO ONLINE, CON ORO</small></li>
-            <li data-go="g7">PSRally<small id="best7">RECORD: —</small><small class="pt nopt">SOLO PER GIOCARE · NIENTE PUNTI</small></li>
+            <li data-go="g7">PSRally<small id="best7">4 PROVE</small><small class="pt nopt">CLASSIFICA DEI TEMPI</small></li>
             <li data-go="g6">CODICE ROSSO<small id="best6">RECORD: —</small><small class="pt nopt">SOLO PER GIOCARE · NIENTE PUNTI</small></li>
             <!-- 20/12 Mat: Lupo (g4) e Nascondino (g5) tolti dal menu; i file restano (lupo.js, nasc.js) -->
             <li data-go="scores">CLASSIFICHE</li>
@@ -933,7 +933,7 @@ html,body,#home{background:#26262b}
         <!-- classifica -->
         <section class="scr hide" id="scrScores">
           <h2 class="blink-slow">CLASSIFICHE</h2>
-          <div class="tabs" id="tabsK"><button class="on" data-k="1" onclick="setRankK(this)">ACCHIAPPA</button><button data-k="2" onclick="setRankK(this)">FRANTUMI</button><button data-k="3" onclick="setRankK(this)">MORTAL</button><button data-k="6" onclick="setRankK(this)">CODICE</button><button data-k="7" onclick="setRankK(this)">RALLY</button></div>
+          <div class="tabs" id="tabsK"><button class="on" data-k="1" onclick="setRankK(this)">ACCHIAPPA</button><button data-k="2" onclick="setRankK(this)">FRANTUMI</button><button data-k="3" onclick="setRankK(this)">MORTAL</button><button data-k="6" onclick="setRankK(this)">CODICE</button></div>
           <div class="tabs" id="tabsF"><button class="on" data-f="" onclick="setRankF(this)">TUTTI</button><button data-f="A" onclick="setRankF(this)">AUTISTI</button><button data-f="I" onclick="setRankF(this)">INFERM.</button></div>
           <ol class="rank" id="rank"><li class="muted">ANCORA NESSUNA PARTITA</li></ol>
           <div class="hint">◀▶ CLASSIFICA · Ⓐ SQUADRA · ▲▼ SCORRI · Ⓑ INDIETRO</div>
@@ -1121,7 +1121,7 @@ function renderMe() {
     $('meTeam').textContent = 'Squadra ' + TEAM[ME.t].up; $('meTeam').style.color = TEAM[ME.t].color;
     $('meAv').src = faceSrc(ME.n);
     const p = (DOC && DOC.p && DOC.p[pKey(ME.t, ME.n)]) || {}, loc = LS.get('derby118_best', {});
-    [1, 2, 3, 6, 7].forEach(g => { const b = Math.max(p['b' + g] || 0, loc[g] || 0); $('best' + g).textContent = 'RECORD ' + (b ? fmt(b) : '—'); });
+    [1, 2, 3, 6].forEach(g => { const b = Math.max(p['b' + g] || 0, loc[g] || 0); $('best' + g).textContent = 'RECORD ' + (b ? fmt(b) : '—'); });
 }
 function knownNames(t) {
     const set = new Set();
@@ -2109,7 +2109,7 @@ function crOpen() {
 // PSRally (29/12): ambulanze in gara sulle tappe del Rally Legend, file rally.js + cartella rally/
 function psrOpen() {
     if(window.PSR) { PSR.open(); return; }
-    const s = document.createElement('script'); s.src = 'rally.js?v=1';
+    const s = document.createElement('script'); s.src = 'rally.js?v=2';
     s.onload = () => PSR.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
