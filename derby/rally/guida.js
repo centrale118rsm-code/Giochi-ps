@@ -1,6 +1,6 @@
 // ═══ PSRally · LA GUIDA ═══ stessa fisica per chi gioca, per il computer e per gli aiuti.
 // yaw: davanti = (-sin, -cos); sterzo e curvature positivi = sinistra; d positivo = destra della strada.
-import { FONDI } from './mondo.js?v=13';
+import { FONDI } from './mondo.js?v=14';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, G = 9.81, PI = Math.PI;
 const giro = a => { while(a > PI) a -= 2 * PI; while(a < -PI) a += 2 * PI; return a; };
 export function limiti(W) {   // velocità giusta a ogni punto della strada, per aiuti e computer
@@ -36,8 +36,8 @@ export function passo(v, inp, dt, W, ev) {
     v.vx = -sn * u + cs * w; v.vz = -cs * u - sn * w;
   } else { v.slip = 0; v.yaw = giro(v.yaw + v.yr * dt * .5); v.alat *= .9; }
   v.x += v.vx * dt; v.z += v.vz * dt; urti(v, W, ev); const yg = W.alt(v.x, v.z), ist = (yg - v.y) / dt;
-  if(v.aria) { v.vy -= G * (v.gra || 1) * dt; v.y += v.vy * dt; v.volo += dt; v.pit += (clamp(Math.atan2(v.vy, Math.max(8, Math.abs(u))) * .8, -.3, .3) - v.pit) * dt * 2.2; if(v.y <= yg) { ev.atterra = clamp(ist < 0 ? 0 : -v.vy + 1, 0, 9); ev.volo = v.volo; v.y = yg; v.aria = false; v.vl = (W.alt(v.x + v.vx * .06, v.z + v.vz * .06) - W.alt(v.x - v.vx * .06, v.z - v.vz * .06)) / .12; v.gy = 0; v.vx *= .985; v.vz *= .985; } }
-  else { v.vl += (ist - v.vl) * .3; v.y = yg; if(!(v.gy > 0)) { v.gy = 0; v.gv = v.vl; } v.gv -= G * (v.gra || 1) * dt; v.gy += (v.gv - ist) * dt; if(v.gy <= 0) v.gy = 0; else if(v.gy > .09 && u > 9) { v.aria = true; v.volo = 0; v.vy = v.gv; v.y = yg + v.gy; v.gy = 0; } assetto(v, W, 1 - Math.exp(-dt * 14)); }
+  if(v.aria) { v.vy -= G * dt; v.y += v.vy * dt; v.volo += dt; v.pit += (clamp(Math.atan2(v.vy, Math.max(8, Math.abs(u))) * .8, -.3, .3) - v.pit) * dt * 2.2; if(v.y <= yg) { ev.atterra = clamp(ist < 0 ? 0 : -v.vy + 1, 0, 9); ev.volo = v.volo; v.y = yg; v.aria = false; v.vl = (W.alt(v.x + v.vx * .06, v.z + v.vz * .06) - W.alt(v.x - v.vx * .06, v.z - v.vz * .06)) / .12; v.gy = 0; v.vx *= .985; v.vz *= .985; } }
+  else { v.vl += (ist - v.vl) * .3; v.y = yg; if(!(v.gy > 0)) { v.gy = 0; v.gv = v.vl; } v.gv -= G * dt; v.gy += (v.gv - ist) * dt; if(v.gy <= 0) v.gy = 0; else if(v.gy > .09 && u > 9) { v.aria = true; v.volo = 0; v.vy = v.gv; v.y = yg + v.gy; v.gy = 0; } assetto(v, W, 1 - Math.exp(-dt * 14)); }
   v.u = u; v.w = w; v.ruA += u * dt / T.wr; const vel = Math.hypot(v.vx, v.vz); v.fuori = Math.abs(q.d) > W.HW + 15 ? v.fuori + dt : 0; v.fermo = vel < 1.1 && (inp.man ? inp.gas && v.mar && !(v.camb > 0) : inp.gas || inp.fr) ? v.fermo + dt : 0; if(!isFinite(v.x + v.y + v.z)) metti(v, W, Math.max(20, q.s || 20), 0);
 }
 function urti(v, W, ev) {
