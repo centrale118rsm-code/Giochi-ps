@@ -1,6 +1,6 @@
 // ═══ PSRally · LA GUIDA ═══ stessa fisica per chi gioca, per il computer e per gli aiuti.
 // yaw: davanti = (-sin, -cos); sterzo e curvature positivi = sinistra; d positivo = destra della strada.
-import { FONDI } from './mondo.js?v=11';
+import { FONDI } from './mondo.js?v=12';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, G = 9.81, PI = Math.PI;
 const giro = a => { while(a > PI) a -= 2 * PI; while(a < -PI) a += 2 * PI; return a; };
 export function limiti(W) {   // velocità giusta a ogni punto della strada, per aiuti e computer
@@ -21,9 +21,9 @@ export function passo(v, inp, dt, W, ev) {
   let sn = Math.sin(v.yaw), cs = Math.cos(v.yaw); let u = -v.vx * sn - v.vz * cs, w = v.vx * cs - v.vz * sn; const prima = v.acq.d; W.acqua(v.x, v.z, v.y, O); v.acq.d = O.d; v.acq.tp = O.tp; v.acq.pz = O.pz; if(O.d > .06 && prima <= .06) ev.tuffo = Math.abs(u);
   const k = v.st, tg = clamp(inp.st, -1, 1); v.st += clamp(tg - k, -dt * (Math.abs(tg) < Math.abs(k) || tg * k < 0 ? 10 : 6.5), dt * (Math.abs(tg) < Math.abs(k) || tg * k < 0 ? 10 : 6.5));
   if(!v.aria) {
-    const gf = (W.alt(v.x - sn * 1.5, v.z - cs * 1.5) - W.alt(v.x + sn * 1.5, v.z + cs * 1.5)) / 3, vm = F.vmax * v.vm; let a = inp.gas * F.acc * v.pot * (1 - Math.pow(clamp(u / vm, 0, 1.2), 3)) * (u < -.5 ? 1.8 : 1); const man = inp.man, hb = inp.hb && Math.abs(u) > 1.5 ? 1 : 0; let sgomma = 0;
+    const gf = (W.alt(v.x - sn * 1.5, v.z - cs * 1.5) - W.alt(v.x + sn * 1.5, v.z + cs * 1.5)) / 3, vm = F.vmax * v.vm; let a = inp.gas * F.acc * v.pot * (1 - Math.pow(clamp(u / vm, 0, 1.2), 3)) * (u < -.5 ? 1.8 : 1); const man = inp.man; if(v.scal > 0) v.scal = Math.max(0, v.scal - dt * .85); const hb = inp.hb && Math.abs(u) > 1.5 ? 1 : 0; let sgomma = 0;
     if(man) {   // cambio manuale: ogni marcia tira bene solo nel suo campo di giri; oltre il limitatore frena
-      const g = v.mar || 0, gi = Math.abs(u) / (g < 0 ? 7 : MARCE[g] || 99); if(v.camb > 0) { v.camb -= dt; a = 0; } else if(!g) a = 0; else if(g < 0) a = u > -7 ? -inp.gas * F.acc * .7 : 0; else { a *= gi > 1 ? 0 : gi > .92 ? lerp(1.1, .75, (gi - .92) / .08) : gi > .42 ? 1.1 : lerp(g === 1 ? .95 : .22, 1.1, gi / .42); if(gi > 1) a -= Math.min(6, (gi - 1) * 30); if(!inp.gas) a -= gi * lerp(1.9, .7, g / 6); if(inp.gas > .8 && g < 3 && gi > .45) sgomma = 1; }
+      const g = v.mar || 0, gi = Math.abs(u) / (g < 0 ? 7 : MARCE[g] || 99); if(v.camb > 0) { v.camb -= dt; a = 0; } else if(!g) a = 0; else if(g < 0) a = u > -7 ? -inp.gas * F.acc * .7 : 0; else { a *= gi > 1 ? 0 : gi > .92 ? lerp(1.1, .75, (gi - .92) / .08) : gi > .42 ? 1.1 : lerp(g === 1 ? .95 : .22, 1.1, gi / .42); if(gi > 1) a -= Math.min(6, (gi - 1) * 30); if(!inp.gas) a -= gi * lerp(3.8, 1.2, g / 6); if(v.scal > 0) a -= Math.min(gi, 1.1) * v.scal * lerp(8.8, 6.4, g / 6) * (inp.gas ? .35 : inp.fr ? .6 : 1) * Math.min(1, lat / 6.5); if(inp.gas > .8 && g < 3 && gi > .45) sgomma = 1; }
     }
     if(hb) a -= Math.sign(u) * lat * .42; if(inp.fr > 0 && man && u < .6) a = -u * 9; else if(inp.fr > 0) a -= u > .6 ? inp.fr * (lat * 1.05 + 1.8) : u > -6 ? inp.fr * 2.6 : 0; if(!inp.gas && !inp.fr) a -= clamp(u * .4, -1.4, 1.4) * (man ? .4 : 1);
     a -= u * (F.res + .006) + (O.d > .15 ? O.d * .62 * u : 0); a -= G * gf * .7; if(Math.abs(u) < .4 && !inp.gas && !inp.fr) a = -u * 6;

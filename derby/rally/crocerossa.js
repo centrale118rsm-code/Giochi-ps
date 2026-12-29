@@ -14,11 +14,11 @@ export function dipingi(THREE, TX, an) {
     testo(x, 'CROCE ROSSA', X(3.6), Y(2.40), w * .27, 27); testo(x, 'REPUBBLICA DI SAN MARINO', X(3.6), Y(2.215), w * .36, 15);
     x.fillStyle = '#fff'; x.beginPath(); x.arc(X(1.75), Y(1.09), 32, 0, 7); x.fill(); x.strokeStyle = ROS; x.lineWidth = 3; x.stroke(); x.beginPath(); x.arc(X(1.75), Y(1.09), 21, 0, 7); x.stroke(); croce(x, X(1.75), Y(1.09), 14);
     R(1.62, 4.2, .42, .62, NER); P([[-.1, .1], [-.1, .9], [.3, .98], [.62, .86], [.62, .1]], NER); R(5.25, 6.1, .1, .86, NER); R(-.1, 6.1, .1, .33, NER);
-    for(const a of [1.1, 4.73]) { x.fillStyle = NER; x.beginPath(); x.ellipse(X(a), Y(.40), w * .61 / 6, H * .58 / YM, 0, 0, 7); x.fill(); x.fillStyle = '#08090a'; x.beginPath(); x.ellipse(X(a), Y(.38), w * .47 / 6, H * .47 / YM, 0, 0, 7); x.fill(); }
+    for(const a of [.945, 4.6]) { x.fillStyle = NER; x.beginPath(); x.ellipse(X(a), Y(.40), w * .61 / 6, H * .58 / YM, 0, 0, 7); x.fill(); x.fillStyle = '#08090a'; x.beginPath(); x.ellipse(X(a), Y(.38), w * .47 / 6, H * .47 / YM, 0, 0, 7); x.fill(); }
     P([[.22, .98], [.3, 1.18], [.92, 1.3], [.7, 1.06]], '#cfd6da'); P([[.32, 1.03], [.38, 1.14], [.72, 1.22], [.6, 1.08]], '#f8fbff'); R(5.84, 5.97, .9, 1.45, '#a3090d');
     riga([[2.26, .64], [2.26, 2.3]]); riga([[4.05, .64], [4.05, 2.3]]); riga([[1.0, .95], [1.18, 1.3]]); riga([[4.2, 1.33], [5.7, 1.33]], GRI, 5); riga([[.9, 2.28], [5.9, 2.28]], '#cfd2d4'); R(2.0, 2.14, 1.08, 1.27, NER); R(2.4, 2.54, 1.08, 1.27, NER); };
   tela('ambLcrs', 1024, fianco(false, 2.75)); tela('ambRcrs', 1024, fianco(true, 2.64));
-  tela('ambFcrs', 512, (x, w, H) => { const X = a => w * (.5 + a / 2.57), Y = h => H * (1 - h / 2.75), P = (L, c) => poli(x, L.map(([a, h]) => [X(a), Y(h)]), c), R = (a, b, h0, h1, c) => P([[a, h0], [b, h0], [b, h1], [a, h1]], c);
+  tela('ambFcrs', 512, (x, w, H) => { const X = a => w * (.5 + a / 2.36), Y = h => H * (1 - h / 2.75), P = (L, c) => poli(x, L.map(([a, h]) => [X(a), Y(h)]), c), R = (a, b, h0, h1, c) => P([[a, h0], [b, h0], [b, h1], [a, h1]], c);
     R(-1.3, 1.3, 0, .86, NER); R(-1.3, 1.3, .86, .93, '#b9bdc1'); for(const s of [-1, 1]) { P([[s * .42, .95], [s * 1.0, 1.06], [s * 1.0, 1.36], [s * .56, 1.22]], '#c9d1d6'); P([[s * .56, 1.02], [s * .92, 1.1], [s * .92, 1.27], [s * .62, 1.17]], '#fafdff'); P([[s * .5, 1.24], [s * 1.02, 1.4], [s * 1.02, 1.52], [s * .5, 1.38]], ROS); }
     R(-.55, .55, .62, .93, '#0a0b0c'); for(let i = 0; i < 5; i++) R(-.52, .52, .65 + i * .055, .665 + i * .055, '#3a3d41'); R(-.27, .27, .42, .55, '#f2f2ee'); testo(x, 'CRS', X(0), Y(.485), 60, 15, '#c8191f');
     R(-.5, .5, 1.1, 1.36, ROS); x.save(); x.translate(X(0), Y(1.23)); x.scale(-1, 1); testo(x, 'AMBULANZA', 0, 0, 180, 24, '#fff'); x.restore();

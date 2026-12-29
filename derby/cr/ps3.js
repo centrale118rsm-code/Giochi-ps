@@ -4,7 +4,7 @@
 // panorama fino al Titano, ambulanza e abitacolo di PSRally, bagliori e scia di velocità (lente.js).
 // Si accende e si spegne al volo: i pezzi vecchi restano al loro posto, solo nascosti (layers), per PS1 e grafica leggera.
 import { lente } from '../rally/lente.js?v=11';
-import { officina, MEZZI } from '../rally/mezzo.js?v=11';
+import { officina, MEZZI } from '../rally/mezzo.js?v=12';
 import { effetti } from '../rally/effetti.js?v=11';
 
 const PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -16,7 +16,7 @@ export async function carica(THREE, aniso) {
   const TX = {}, L = new THREE.TextureLoader(), lin = { nuvole: 1 };
   const U = { prato: 'rally/prato', roccia: 'rally/roccia', ghiaia: 'rally/ghiaia', nuvole: 'rally/nuvole', alberi: 'rally/alberi', asfalto: 'cr/asfalto', abit: 'rally/abitacolo', volante: 'rally/volante', braccia: 'rally/braccia', leva: 'rally/leva', ambRu: 'rally/amb-ruota', ambL: 'amb/left', ambR: 'amb/right', ambF: 'amb/front', ambB: 'amb/rear' };
   await Promise.all(Object.entries(U).map(async ([k, u]) => {
-    const t = await L.loadAsync(u + '.webp?v=' + (u.startsWith('amb/') ? 2 : u.startsWith('cr/') ? 1 : 5)); TX[k] = t;
+    const t = await L.loadAsync(u + '.webp?v=' + (u.startsWith('amb/') ? 2 : u.startsWith('cr/') ? 1 : k === 'braccia' ? 12 : 5)); TX[k] = t;
     if(!lin[k]) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
     if(['prato', 'roccia', 'ghiaia', 'nuvole', 'asfalto'].includes(k)) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   }));
