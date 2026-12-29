@@ -1,4 +1,4 @@
-// RUBATO IL PAZIENTE — l'ambulanza in 3D sulle strade vere di San Marino (gioco 8 del Derby; fino al 29/12 era il «Simulatore» di Codice Rosso, gioco 6)
+// DAI DAI... — l'ambulanza in 3D sulle strade vere di San Marino (gioco 8 del Derby; fino al 29/12 era il «Simulatore» di Codice Rosso, gioco 6)
 // Nato dal vecchio "Codice Rosso" di Mat; ora con chiamate della Centrale (facce dei colleghi), paesi veri,
 // prima prendi il paziente e poi lo porti all'Ospedale di Stato, punti nella sfida autisti contro infermieri.
 (function(){
@@ -281,7 +281,7 @@ const HTML = `
   <div class="cr-panel">
     <div class="cr-lightbar" aria-hidden="true"><i></i><i></i></div>
     <span class="cr-eyebrow">118 · SAN MARINO · STRADE VERE</span>
-    <h1>Rubato il <span>paziente</span></h1>
+    <h1>Dai <span>Dai...</span></h1>
     <p class="cr-lede">Una chiamata sola per tutte le ambulanze, sulle vie vere di San Marino. Carica il paziente per primo e portalo al Pronto Soccorso: se un'altra ambulanza ti raggiunge, te lo ruba. E tu puoi rubarlo a lei.</p>
     <dl class="cr-howto">
       <span class="cr-touch" style="display:contents">
@@ -400,7 +400,7 @@ const HTML = `
 </div>
 <div class="cr-ov" id="crRace" hidden>
   <div class="cr-panel">
-    <span class="cr-eyebrow">SFIDA ONLINE · RUBATO IL PAZIENTE</span>
+    <span class="cr-eyebrow">SFIDA ONLINE · DAI DAI...</span>
     <h2>Chi arriva prima?</h2>
     <p class="cr-cnurse">Tutti partite dal Pronto Soccorso verso la stessa chiamata. Il primo che si ferma accanto al paziente lo carica; vince chi lo porta al Pronto Soccorso. Gli altri possono <b>rubargli il paziente speronandolo</b>.</p>
     <div class="cr-racelist" id="crRaceList"></div>
@@ -2817,7 +2817,7 @@ function startGame(again,rc){
   $('crMenu').hidden=true; $('crOver').hidden=true; $('crPause').hidden=true; $('crUi').hidden=false;
   if(document.activeElement) document.activeElement.blur();
   try { fsOn(); } catch(e) {}
-  toast('RUBATO IL PAZIENTE','red');
+  toast('DAI DAI...','red');
   { const r=Math.random(); setWeather(rc?'sereno':r<0.62?'sereno':r<0.82?'pioggia':'nebbia'); }
   newCall(rc);
   blip(440,880,.25,'triangle',.15);

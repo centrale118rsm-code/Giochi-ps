@@ -1,4 +1,4 @@
-// CODICE ROSSO — sulla superstrada dritta (gioco 6 del Derby). Dal 29/12 è l'unico Codice Rosso: le strade vere sono «Rubato il paziente», codice.js
+// CODICE ROSSO — sulla superstrada dritta (gioco 6 del Derby). Dal 29/12 è l'unico Codice Rosso: le strade vere sono «Dai Dai...», codice.js
 // Nato dal vecchio "Codice Rosso" di Mat; ora con chiamate della Centrale (facce dei colleghi), paesi veri,
 // prima prendi il paziente e poi lo porti all'Ospedale di Stato, punti nella sfida autisti contro infermieri.
 (function(){
