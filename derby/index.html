@@ -624,7 +624,7 @@ html,body{background:#000}
 
 
 /* ═══ GAME PS (19/12/2026, Mat: "la grafica della console, del Game Boy praticamente, professionale") ═══
-   Guscio grigio chiaro, schermo verde a 4 toni, croce scura, A/B rosso-magenta, START/SELECT inclinati, griglia altoparlante.
+   Guscio grigio chiaro, schermo verde a 4 toni, croce scura, A/B (dal 29/12 guscio semplice, senza START/SELECT).
    Testi a misura fissa: niente scritte tagliate o sovrapposte anche con il carattere del telefono ingrandito. */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{--gb0:#e3eac4;--gb1:#b7c48a;--gb2:#6f8a4a;--gb3:#2c4226;--gb4:#14220f;--shell:#d7d4cb;--shell2:#c3c0b6;--shell3:#a9a69c;--navy:#2b3a8f;--mag:#a3245c}
@@ -806,24 +806,24 @@ html,body,#home{background:#26262b}
 #scrMenu .hdr,#scrMenu .bar,#scrMenu .lead{display:none}
 #scrMenu{padding:8px 10px;display:flex;flex-direction:column}
 #scrMenu.hide{display:none}
-.menu{flex:1;min-height:0;margin:0;border:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:minmax(0,1fr) 12px auto auto;gap:5px}
-.menu li,.menu li.sel{border:0;background:none;color:var(--gb4);padding:0}.menu li.sel::before{display:none}
-.menu li[data-go^=g]{grid-area:1/1/2/-1;display:none;flex-direction:column;min-height:0}.menu li.cur{display:flex}
-.ca-t{font-size:12px;line-height:1;text-align:center;padding:7px 4px;background:var(--gb3);color:var(--gb0);border-radius:3px 3px 0 0;white-space:nowrap}
-.menu li.sel .ca-t{background:var(--gb4)}
-.ca-a{position:relative;flex:1;min-height:60px;background:var(--gb4);overflow:hidden}
-.ca-a canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
-.ca-a i{position:absolute;top:50%;margin-top:-14px;width:22px;height:28px;display:grid;place-items:center;font-style:normal;font-size:10px;background:var(--gb4);color:var(--gb0)}.ca-l{left:0}.ca-r{right:0}
-.menu li:not(.sel) .ca-a i{opacity:.35}
-.ca-d{margin:6px 2px 4px;font:17px/1.05 var(--lt);color:var(--gb4);text-align:center}
-.ca-f{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:0 2px}
-.menu li .ca-f small,.menu li.sel .ca-f small{margin:0;font:17px/1.1 var(--lt);color:var(--gb4)}
-.menu li .ca-f small.pt,.menu li.sel .ca-f small.pt{background:var(--gb4);color:var(--gb0)!important;padding:1px 7px;border-radius:2px}.menu li .ca-f small.pt.nopt{background:var(--gb1);color:var(--gb4)!important}
-.ca-dots{grid-area:2/1/3/-1;display:flex;justify-content:center;align-items:center;gap:7px}.ca-dots i{width:7px;height:7px;background:var(--gb1)}.ca-dots i.on{background:var(--gb4)}
-.menu li:not([data-go^=g]){background:var(--gb1);border-radius:3px;padding:6px 3px;text-align:center;font:18px/1 var(--lt);min-height:36px;display:flex;flex-direction:column;justify-content:center;min-width:0}
-.menu li:not([data-go^=g]) small,.menu li.sel:not([data-go^=g]) small{font:15px/1 var(--lt);margin-top:1px;color:var(--gb3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.menu li.sel:not([data-go^=g]){background:var(--gb4);color:var(--gb0)}.menu li.sel:not([data-go^=g]) small{color:var(--gb1)}
-.menu li[data-go=who]{grid-column:span 2}
+/* MENU SEMPLICE 29/12 (Mat: "si fa fatica a capire se sei sulla selezione gioco oppure i comandi sotto"): una lista sola, una riga scura = la scelta; le altre voci stanno in una seconda pagina */
+.mn-t{flex:none;display:flex;justify-content:space-between;align-items:center;font:12px/1 var(--px);color:var(--gb4);padding:3px 10px 9px 4px}.mn-t small{font:18px/1 var(--lt);color:var(--gb3)}#scrMenu.alt .mn-t small{display:none}
+.mn-a{flex:1 1 0;min-height:0;overflow:hidden;position:relative;border-radius:3px;margin-bottom:6px}
+.mn-a canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;image-rendering:pixelated}
+#scrMenu.alt .mn-a{display:none}
+.menu{flex:none;margin:0;border:0;display:block}
+.menu li,.menu li.sel{display:none;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;min-height:40px;padding:4px 10px 4px 28px;border:0;border-bottom:2px solid var(--gb1);background:none;color:var(--gb4);font:24px/1 var(--lt)}
+.menu li.show{display:grid}
+.menu li.sel{background:var(--gb4);color:var(--gb0);border-color:var(--gb4);border-radius:3px;min-height:58px}
+.menu li.sel::before{content:"▶";display:block;color:var(--gb0);left:9px;top:50%;transform:translateY(-50%);font:12px/1 var(--px);animation:none}
+.menu li>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu li small,.menu li.sel small{margin:0;font:18px/1 var(--lt);color:inherit;white-space:nowrap}
+#menu li small.pt,#menu li small.pt.nopt{display:none;grid-column:1/-1;color:var(--gb1);overflow:hidden;text-overflow:ellipsis}
+#menu li.sel small.pt:not(.hide){display:block;color:var(--gb1)}
+#menu li.show.off{opacity:.5;text-decoration:none}#menu li.show.off small::after{content:none}#menu li.show.off small[id^=best]{font-size:0}#menu li.show.off small[id^=best]::after{content:"SPENTO";font-size:18px}
+#scrMenu.alt{justify-content:flex-start}
+@media(max-height:640px){.menu li,.menu li.sel{min-height:32px;font-size:21px}.menu li.sel{min-height:46px}.menu li small,.menu li.sel small{font-size:16px}.mn-t{padding:0 10px 6px 4px}.mn-a{margin:0}}
+@media(max-height:480px){.vs-top,.mn-a{display:none}}
 .hint{font:16px/1.1 var(--lt);color:var(--gb3);margin-top:6px}
 #scrMenu .win{flex-shrink:0;margin-bottom:5px}#scrMenu .win b{font-size:11px}
 /* accensione */
@@ -853,6 +853,18 @@ html,body,#home{background:#26262b}
 .con-top .coinbox .slot{width:36px;height:36px}.con-brand{display:none}
 .bezel::after{display:none}
 .sheet .st b{white-space:nowrap}
+
+/* GUSCIO SEMPLICE 29/12: croce e due tasti grandi, con scritto sotto che cosa fanno in quel momento */
+.bezel{padding:12px;border-radius:12px 12px 32px 12px}.bezel::before,.led,.pad::before,.pad::after{display:none}
+.pad{height:150px;margin:0;padding:10px 4px 0;align-items:center}
+.dpad{transform:none}
+.dp{font-size:1rem;color:#d7d4cb}
+.ab{transform:none;gap:16px;padding:0;background:none;align-items:flex-start}
+.abb,.abb.b{margin:0;width:74px;height:74px;font-size:22px;color:#fff}
+.abb.b{background:radial-gradient(circle at 35% 30%,#8f8d94,#6b6972 60%,#4c4a52);box-shadow:0 4px 0 #35333a,inset 0 -3px 0 rgba(0,0,0,.2)}
+.abb::after{content:attr(data-l);bottom:-27px;font:18px/1 var(--lt);color:var(--gb4);white-space:nowrap}
+@media(max-width:350px){.dpad{transform:scale(.88);transform-origin:left center}.ab{gap:12px}.abb,.abb.b{width:66px;height:66px}}
+@media(max-height:640px){.pad{height:128px;padding-top:4px}.dpad{transform:scale(.88);transform-origin:left center}.abb,.abb.b{width:64px;height:64px}}
 
 /* finestre nello stesso stile dello schermo (prima: viola fosforescente, un'altra app) */
 .sheet{background:var(--gb0);color:var(--gb4);box-shadow:0 -4px 0 var(--gb4)}
@@ -903,7 +915,7 @@ html,body,#home{background:#26262b}
           <div class="boot-logo"><span class="l1">DERBY</span><span class="l2">DEL 118</span></div>
           <div class="boot-vs"><span class="cA">AUTISTI</span> VS <span class="cI">INFERMIERI</span></div>
           <div class="boot-sc"><span class="cA" id="bootA">000000</span><span class="cI" id="bootI">000000</span></div>
-          <div class="blink boot-start" id="bootMsg">INSERISCI GETTONE</div>
+          <div class="blink boot-start" id="bootMsg">PREMI IL TASTO A</div>
           <div class="boot-foot">© 2026 CENTRALE 118 · <span class="credit">GETTONI 0</span></div>
         </section>
 
@@ -914,20 +926,23 @@ html,body,#home{background:#26262b}
           <div class="bar"><i id="barA" style="width:50%"></i></div>
           <div class="lead" id="leadTxt">SI PARTE ALLA PARI</div>
           <div id="winBox"></div>
+          <div class="mn-t" id="mnT"><span>SCEGLI UN GIOCO</span><small>RECORD</small></div>
+          <div class="mn-a"><canvas id="mnA" width="160" height="100"></canvas></div>
           <ul class="menu" id="menu">
-            <li data-go="g1">ACCHIAPPA IL COLLEGA<small id="best1">RECORD: —</small><small class="pt">PUNTI CON GETTONE ORO</small></li>
-            <li data-go="g2">TURNI IN FRANTUMI<small id="best2">RECORD: —</small><small class="pt">PUNTI CON GETTONE ORO</small></li>
-            <li data-go="g3">MORTAL PS<small id="best3">RECORD: —</small><small class="pt">PUNTI SOLO ONLINE, CON ORO</small></li>
-            <li data-go="g7">PSRally<small id="best7">4 PROVE</small><small class="pt nopt">CLASSIFICA DEI TEMPI</small></li>
-            <li data-go="g6">CODICE ROSSO<small id="best6">RECORD: —</small><small class="pt nopt">SOLO PER GIOCARE · NIENTE PUNTI</small></li>
+            <li data-go="g1"><span>ACCHIAPPA IL COLLEGA</span><small id="best1">—</small><small class="pt">PUNTI CON GETTONE ORO</small></li>
+            <li data-go="g2"><span>TURNI IN FRANTUMI</span><small id="best2">—</small><small class="pt">PUNTI CON GETTONE ORO</small></li>
+            <li data-go="g3"><span>MORTAL PS</span><small id="best3">—</small><small class="pt">PUNTI SOLO ONLINE, CON ORO</small></li>
+            <li data-go="g7"><span>PSRally</span><small id="best7"></small><small class="pt nopt">4 TAPPE, CLASSIFICA DEI TEMPI</small></li>
+            <li data-go="g6"><span>CODICE ROSSO</span><small id="best6">—</small><small class="pt nopt">SOLO PER GIOCARE, NIENTE PUNTI</small></li>
             <!-- 20/12 Mat: Lupo (g4) e Nascondino (g5) tolti dal menu; i file restano (lupo.js, nasc.js) -->
-            <li data-go="scores">CLASSIFICHE</li>
-            <li data-go="info">SFIDA</li>
-            <li data-go="cups">COPPE<small id="cupsN">—</small></li>
-            <li data-go="who">GIOCATORE<small id="meName">—</small></li>
-            <li data-go="inst">ICONA<small>SUL TELEFONO</small></li>
+            <li data-go="more"><span>ALTRO…</span><small class="pt nopt">CLASSIFICHE, SFIDA, COPPE, GIOCATORE</small></li>
+            <!-- seconda pagina -->
+            <li data-go="scores"><span>CLASSIFICHE</span><small class="pt nopt">IL RECORD DI OGNUNO</small></li>
+            <li data-go="info"><span>SFIDA</span><small class="pt nopt">SCADENZA, PREMIO E REGOLE</small></li>
+            <li data-go="cups"><span>COPPE</span><small id="cupsN">—</small><small class="pt nopt">CHI HA VINTO LE SFIDE</small></li>
+            <li data-go="who"><span>GIOCATORE</span><small id="meName">—</small><small class="pt nopt">CAMBIA CHI GIOCA</small></li>
+            <li data-go="inst"><span>ICONA</span><small class="pt nopt">METTI IL DERBY SUL TELEFONO</small></li>
           </ul>
-          <div class="hint">◀▶ SFOGLIA · ▼ ALTRO · Ⓐ GIOCA</div>
         </section>
 
         <!-- classifica -->
@@ -964,7 +979,7 @@ html,body,#home{background:#26262b}
             <li>Il calendario è il mese vero dei turni.</li>
           </ul>
           <div class="foot"><button onclick="openAdmin()">AREA ADMIN</button></div>
-          <div class="hint">▲▼ SCORRI · START AREA ADMIN · Ⓑ INDIETRO</div>
+          <div class="hint">▲▼ SCORRI · Ⓐ AREA ADMIN · Ⓑ INDIETRO</div>
         </section>
 
       </div>
@@ -973,10 +988,8 @@ html,body,#home{background:#26262b}
       <div class="dpad">
         <button class="dp up" data-k="up">▲</button><button class="dp lf" data-k="left">◀</button><span class="dp ct"></span><button class="dp rt" data-k="right">▶</button><button class="dp dn" data-k="down">▼</button>
       </div>
-      <div class="ab"><button class="abb b" data-k="b">B</button><button class="abb a" data-k="a">A</button></div>
+      <div class="ab"><button class="abb b" data-k="b" data-l="INDIETRO">B</button><button class="abb a" data-k="a" data-l="ENTRA">A</button></div>
     </div>
-    <div class="ss"><button class="pill" data-k="select">SELECT</button><button class="pill" data-k="start">START</button></div>
-    <div class="grille"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   </div>
 </div>
 
@@ -1121,7 +1134,7 @@ function renderMe() {
     $('meTeam').textContent = 'Squadra ' + TEAM[ME.t].up; $('meTeam').style.color = TEAM[ME.t].color;
     $('meAv').src = faceSrc(ME.n);
     const p = (DOC && DOC.p && DOC.p[pKey(ME.t, ME.n)]) || {}, loc = LS.get('derby118_best', {});
-    [1, 2, 3, 6].forEach(g => { const b = Math.max(p['b' + g] || 0, loc[g] || 0); $('best' + g).textContent = 'RECORD ' + (b ? fmt(b) : '—'); });
+    [1, 2, 3, 6].forEach(g => { const b = Math.max(p['b' + g] || 0, loc[g] || 0); $('best' + g).textContent = b ? fmt(b) : '—'; });
 }
 function knownNames(t) {
     const set = new Set();
@@ -1394,7 +1407,7 @@ function showSheet(html, onClose) {
     // la finestra resta SOPRA la croce e i tasti, così si comanda con la console
     try { const inGame = !$('game').classList.contains('hide'), pad = inGame ? null : document.querySelector('#home .pad');
         const r = pad && pad.getBoundingClientRect(), ov = $('ov');
-        if(r && r.top > innerHeight * .35 && r.top < innerHeight - 40) { ov.style.bottom = (innerHeight - r.top + (inGame ? 0 : 36)) + 'px'; ov.style.alignItems = 'flex-end'; ov.querySelector('.sheet').style.maxHeight = '100%'; }
+        if(r && r.top > innerHeight * .35 && r.top < innerHeight - 40) { ov.style.bottom = (innerHeight - r.top + (inGame ? 0 : 6)) + 'px'; ov.style.alignItems = 'flex-end'; ov.querySelector('.sheet').style.maxHeight = '100%'; }
     } catch(e) {}
     sheetFocus(0);
 }
@@ -2006,7 +2019,7 @@ const CON = { scr: 'boot', sel: 0 };
 // ── gettoni: finti, ma senza gettone non si gioca (richiesta di Mat) ──
 let CRED = 0;
 function credTxt() { document.querySelectorAll('.credit').forEach(e => e.textContent = 'GETTONI ' + CRED);
-    $('coinSlot').classList.toggle('need', !CRED); const bm = $('bootMsg'); if(bm) bm.textContent = !derbyOn() ? 'DERBY SPENTO' : 'PREMI START'; }
+    $('coinSlot').classList.toggle('need', !CRED); const bm = $('bootMsg'); if(bm) bm.textContent = !derbyOn() ? 'DERBY SPENTO' : 'PREMI IL TASTO A'; }
 function insertCoin() {
     if(CRED >= 9) { toast('HAI GIÀ 9 GETTONI'); return; }
     const c = $('coin'); c.classList.remove('drop'); void c.offsetWidth; c.classList.add('drop');
@@ -2047,6 +2060,7 @@ function conGo(what) {
     else if(what === 'g6') { if(!ME) { openWho(); return; } if(!CR_MODE) { crPick(); return; } const m = CR_MODE; CR_MODE = ''; if(!gateOk() || !useCoin(6)) return; if(m === 'a') craOpen(); else crOpen(); }
     else if(what === 'g7') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin(7)) return; psrOpen(); }
     else if(what === 'g5') { if(!ME) { openWho(); return; } if(!gateOk()) return; nascOpen(); }
+    else if(what === 'more') conSel([...document.querySelectorAll('#menu li')].findIndex(x => x.dataset.go === 'scores'));
     else if(what === 'scores') conShow('scores'); else if(what === 'info') conShow('info');
     else if(what === 'who') openWho();
     else if(what === 'cups') { renderCups(); conShow('cups'); }
@@ -2126,7 +2140,7 @@ function conKey(k) {
     if(CON.scr === 'menu') {
         if(k === 'up' || k === 'down' || k === 'left' || k === 'right') conMenuKey(k);
         else if(k === 'a' || k === 'start') conGo(document.querySelectorAll('#menu li')[CON.sel].dataset.go);
-        else if(k === 'b') conShow('boot');
+        else if(k === 'b') conMenuBack();
         return;
     }
     const scr = $('scr' + CON.scr[0].toUpperCase() + CON.scr.slice(1));
@@ -2134,7 +2148,7 @@ function conKey(k) {
     else if(k === 'up') scr.scrollTop -= 80; else if(k === 'down') scr.scrollTop += 80;
     else if(CON.scr === 'scores' && (k === 'left' || k === 'right')) conTabs('tabsK', k === 'left' ? -1 : 1);
     else if(CON.scr === 'scores' && (k === 'a' || k === 'start')) conTabs('tabsF', 1);
-    else if(CON.scr === 'info' && k === 'start') openAdmin();
+    else if(CON.scr === 'info' && (k === 'a' || k === 'start')) openAdmin();
 }
 let PAD_REP = null;
 const padStop = () => { if(PAD_REP) { clearTimeout(PAD_REP); PAD_REP = null; } };
@@ -2156,8 +2170,8 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 </script>
 <!-- 20/12 Mat: giochi accesi/spenti, gettoni al giorno, salvadanaio, registro accessi e partite (Portale Admin › Giochi) -->
-<script src="conti.js?v=4"></script>
-<!-- 24/12 Mat: menu a cartucce -->
-<script src="menu.js?v=2"></script>
+<script src="conti.js?v=5"></script>
+<!-- 29/12 Mat: menu semplice, una lista sola -->
+<script src="menu.js?v=3"></script>
 </body>
 </html>
