@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 const $ = id => document.getElementById(id);
-let THREE = null, built = false, inited = false, rafId = 0, api = null, ROADS = null, POSTI = null, QUOTE = null, PS1M = null;
+let THREE = null, built = false, inited = false, rafId = 0, api = null, ROADS = null, POSTI = null, QUOTE = null, PS1M = null, PS3M = null, PS3TX = null;
 
 const CSS = `
 #cr{position:fixed;inset:0;z-index:300;background:#0a0c13;color:#f2f0ea;font-family:'Saira Condensed','Arial Narrow','Roboto Condensed',sans-serif;overflow:hidden;touch-action:none;
@@ -91,6 +91,48 @@ const CSS = `
 #cr .cr-pad.turbo.on{background:rgba(61,139,255,.45)}
 #cr .cr-pad.siren{border-color:rgba(255,47,60,.7);color:#ffd0d3;background:conic-gradient(rgba(255,47,60,.42) calc(var(--r,1)*360deg),rgba(16,18,28,.55) 0)}
 #cr .cr-pad.siren.ready{box-shadow:0 0 16px rgba(255,47,60,.45)}
+#cr.inclina #crBL,#cr.inclina #crBR{display:none}
+/* grafica PS3: scritte e pannelli come in PSRally, schermo libero al centro */
+#cr.ps3{--hud:'Barlow Condensed','Arial Narrow',sans-serif;font-family:var(--hud)}
+#cr.ps3 .cr-ui::before{height:120px;background:linear-gradient(rgba(6,10,18,.42),transparent)}
+#cr.ps3 .cr-lbl,#cr.ps3 .cr-driver,#cr.ps3 .cr-speedo small{color:#fff;opacity:.82;letter-spacing:.12em;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+#cr.ps3 .cr-big{font-size:44px;line-height:.9;text-shadow:0 1px 3px rgba(0,0,0,.75),0 4px 16px rgba(0,0,0,.45)}
+#cr.ps3 .cr-icon{background:linear-gradient(180deg,rgba(38,50,68,.78),rgba(10,16,26,.82));border-color:rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 3px 10px rgba(0,0,0,.4)}
+#cr.ps3 .cr-sirbtn.on{background:linear-gradient(180deg,#4a90ff,#1450b8);border-color:#cfe2ff}
+#cr.ps3 .cr-routetxt{background:linear-gradient(180deg,rgba(20,30,46,.72),rgba(8,13,22,.78));border:1px solid rgba(255,255,255,.18);border-radius:7px;padding:4px 14px 5px;font-size:16px;letter-spacing:.03em}
+#cr.ps3 .cr-routebar{height:5px;background:rgba(8,13,22,.6)}
+#cr.ps3 .cr-pad{background:radial-gradient(circle at 50% 28%,rgba(255,255,255,.26),rgba(18,26,40,.58) 62%);border-color:rgba(255,255,255,.42);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 5px 16px rgba(0,0,0,.4)}
+#cr.ps3 .cr-pad.gas{background:radial-gradient(circle at 50% 26%,rgba(190,255,210,.42),rgba(16,82,44,.68) 64%);border-color:rgba(150,240,180,.85);color:#fff}
+#cr.ps3 .cr-pad.brake{background:radial-gradient(circle at 50% 26%,rgba(255,190,190,.40),rgba(104,18,26,.68) 64%);border-color:rgba(255,150,155,.85);color:#fff}
+#cr.ps3 .cr-pad.on{transform:scale(.93);filter:brightness(1.4)}
+#cr.ps3 .cr-map{background:linear-gradient(180deg,rgba(18,28,42,.72),rgba(8,13,22,.8));border-color:rgba(255,255,255,.28);box-shadow:0 5px 18px rgba(0,0,0,.4)}
+#cr.ps3 .cr-kmh{font-size:46px;line-height:.86}
+#cr.ps3 .cr-toast{font-family:var(--hud);font-weight:800;letter-spacing:.05em}
+#cr.ps3 .cr-wheel{display:none}
+#cr.ps3.dentro .cr-speedo{visibility:hidden}
+#cr.ps3 .cr-go{font-family:var(--hud);font-weight:800;border-radius:8px;background:linear-gradient(180deg,#ff5a63,#c8121f);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 24px rgba(0,0,0,.45)}
+#cr.ps3 .cr-ghost{border-radius:8px;border-color:rgba(255,255,255,.34);background:linear-gradient(180deg,rgba(52,68,92,.72),rgba(14,20,32,.8));box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+#cr .cr-ov:not(#crGar)>.cr-panel{margin-block:auto}
+#cr .cr-ov{align-items:flex-start} #cr #crGar{align-items:flex-end}
+@media (orientation:landscape) and (max-height:560px){
+  #cr.ps3 #crMenu{justify-content:flex-start;background:linear-gradient(90deg,rgba(6,10,18,.86) 0%,rgba(6,10,18,.62) 42%,transparent 66%)}
+  #cr.ps3 #crMenu .cr-panel{width:min(400px,50%);gap:10px}
+  #cr.ps3 #crMenu h1{font-size:54px} #cr.ps3 #crMenu h1 span{display:inline}
+  #cr.ps3 #crMenu .cr-row{order:1;gap:8px} #cr.ps3 #crMenu .cr-best{order:2} #cr.ps3 #crMenu .cr-lede,#cr.ps3 #crMenu .cr-howto{order:3;font-size:14px}
+  #cr.ps3 #crMenu .cr-go{font-size:24px;padding:9px 26px 10px;flex-basis:100%} #cr.ps3 #crMenu .cr-ghost{font-size:14px;padding:9px 12px;letter-spacing:.05em}
+}
+@media (orientation:landscape){
+  #cr.ps3 .cr-route{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);width:min(340px,40vw)}
+  #cr.ps3 .cr-ui::before{height:84px}
+  #cr.ps3 .cr-speedo{position:absolute;left:calc(env(safe-area-inset-left,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 98px);text-align:left}
+  #cr.ps3.inclina .cr-speedo{bottom:calc(env(safe-area-inset-bottom,0px) + 22px)}
+  #cr.ps3 .cr-pads{justify-content:space-between}
+  #cr.ps3.inclina .cr-pads{justify-content:flex-end}
+  #cr.ps3.dentro .cr-map{visibility:hidden}
+  #cr.ps3.dentro .cr-routetxt{display:none} #cr.ps3.dentro .cr-radio{top:14px}
+  #cr.ps3 .cr-junc{left:172px;right:184px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}
+  #cr.ps3 .cr-osm{left:50%;transform:translateX(-50%)}
+}
 #cr .cr-keys{display:none}
 @media (pointer:fine){
   #cr .cr-pg{display:none}
@@ -197,6 +239,7 @@ const HTML = `
         <span class="cr-combo" id="crCombo"></span>
       </div>
       <button class="cr-icon cr-sirbtn" id="crSirBtn" aria-label="Sirena" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 0 1 10 0v6h1.5a1 1 0 0 1 1 1V21h-15v-2a1 1 0 0 1 1-1zM11 3h2v3h-2zM4.2 6.6l1.4-1.4 2.1 2.1-1.4 1.4zM16.3 7.3l2.1-2.1 1.4 1.4-2.1 2.1z"/></svg></button>
+      <button class="cr-icon cr-vis" id="crVista" aria-label="Cambia visuale: da fuori o al volante" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9zm0-2.2a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z"/></svg></button>
       <button class="cr-icon" id="crPauseBtn" aria-label="Pausa"><svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg></button>
     </div>
   </div>
@@ -237,7 +280,7 @@ const HTML = `
       <span class="cr-touch" style="display:contents">
         <dt>GAS</dt><dd>Tieni premuto per accelerare</dd>
         <dt>FRENO</dt><dd>Rallenta. Da fermo, tenuto premuto, va in retromarcia</dd>
-        <dt>◀ ▶</dt><dd>Il volante: più lo tieni, più giri. Lascia e torna dritto</dd>
+        <dt>◀ ▶</dt><dd>Il volante: più lo tieni, più giri. Lascia e torna dritto. Con STERZO: INCLINA giri il telefono come un volante</dd>
       </span>
       <span class="cr-fine">
         <dt>↑ ↓</dt><dd>Gas e freno (da fermo, freno = retromarcia)</dd>
@@ -252,7 +295,8 @@ const HTML = `
       <button class="cr-ghost" id="crGarBtn">GARAGE</button>
       <button class="cr-ghost cr-racebtn" id="crRaceBtn">⚔ SFIDA ONLINE</button>
       <button class="cr-ghost" id="crMute1" aria-pressed="false">AUDIO SÌ</button>
-      <button class="cr-ghost" id="crGfx1" aria-pressed="true">GRAFICA PS1</button>
+      <button class="cr-ghost" id="crTilt1">STERZO: FRECCE</button>
+      <button class="cr-ghost" id="crGfx1" >GRAFICA PS3</button>
       <button class="cr-ghost" id="crExit1">ESCI</button>
     </div>
     <span class="cr-best" id="crBestMenu"></span>
@@ -266,7 +310,8 @@ const HTML = `
     <div class="cr-row">
       <button class="cr-go" id="crResumeBtn">RIPRENDI</button>
       <button class="cr-ghost" id="crMute2" aria-pressed="false">AUDIO SÌ</button>
-      <button class="cr-ghost" id="crGfx2" aria-pressed="true">GRAFICA PS1</button>
+      <button class="cr-ghost" id="crTilt2">STERZO: FRECCE</button>
+      <button class="cr-ghost" id="crGfx2" >GRAFICA PS3</button>
       <button class="cr-ghost" id="crQuitBtn">ESCI</button>
     </div>
   </div>
@@ -390,6 +435,15 @@ function build() {
 }
 function fail(msg) { const e = $('crErr'); e.querySelector('p').textContent = msg; e.hidden = false; $('crMenu').hidden = true; }
 
+// grafica PS3 (Mat 29/12): file a parte con le immagini di PSRally; se non arriva si gioca con quella leggera
+let ps3P = null;
+function ps3Load() {
+    if(PS3TX) return Promise.resolve(true);
+    return ps3P || (ps3P = (async () => {
+        try { const m = await import('./cr/ps3.js?v=1'); PS3TX = await m.carica(THREE, 8); PS3M = m; return true; }
+        catch(e) { console.warn('ps3', e); ps3P = null; return false; }
+    })());
+}
 async function open() {
     build();
     $('cr').classList.remove('hide'); $('home').classList.add('hide');
@@ -399,6 +453,8 @@ async function open() {
     try { if(!THREE) THREE = await import('./lib/three.module.min.js'); }
     catch(e) { fail('Non riesco a caricare il motore 3D. Controlla la connessione e riprova.'); return; }
     // motore grafico "PlayStation 1" (file a parte): se non arriva si gioca con la grafica moderna
+    const gfx3 = (() => { try { return (localStorage.getItem('derby118_cr_gfx3') || 'ps3') === 'ps3'; } catch(e) { return true; } })();
+    const carico3 = gfx3 && !inited ? ps3Load() : null;   // si scarica insieme alle strade
     if(!PS1M) { try { PS1M = await import('./cr/ps1.js?v=2'); } catch(e) { console.warn('ps1', e); PS1M = {}; } }
     // le strade vere di San Marino (OpenStreetMap), scaricate una volta
     if(!ROADS) {
@@ -418,6 +474,8 @@ async function open() {
         QUOTE = Object.assign(j, {z});
     } catch(e) { console.warn('quote', e); QUOTE = {}; } }
     if(!POSTI) { try { const r = await fetch('posti-sm.json?v=1'); POSTI = r.ok ? await r.json() : {p:[],l:[]}; } catch(e) { POSTI = {p:[],l:[]}; } }
+    if(carico3) { $('crStartBtn').disabled = true; $('crStartBtn').textContent = 'CARICO LA GRAFICA…'; await carico3; $('crStartBtn').disabled = false; $('crStartBtn').textContent = 'GIOCA DA SOLO'; }
+    if(!window.CR.on) return;
     if(!inited) { try { api = init(); inited = true; } catch(e) { console.warn('Codice Rosso', e); fail('Questo telefono non riesce a disegnare il 3D (WebGL).'); return; } }
     api.enter();
 }
@@ -699,8 +757,8 @@ const PS_POS=(()=>{ const o=at(2*HOSP.k,HOSP.s,{}), hw=EW(HOSP.k)/2; const sd=((
 const STREETS=R.S.filter(s=>s[1]>=0).map(s=>({v:R.names[s[0]], c:R.C[s[1]][0], l:s[2], edges:s[3]}));
 
 // ── scena ──
-// grafica: 'ps1' (Mat 28/12, stile PlayStation 1, la prima volta) o 'moderna'
-let GFX='ps1'; try{ GFX=localStorage.getItem('derby118_cr_gfx')||'ps1'; }catch(e){}
+// grafica: 'ps3' (Mat 29/12, come PSRally, la prima volta), 'ps1' o 'moderna' (= leggera)
+let GFX='ps3'; try{ GFX=localStorage.getItem('derby118_cr_gfx3')||'ps3'; }catch(e){}
 const renderer = new THREE.WebGLRenderer({canvas:$('crC'), antialias:GFX!=='ps1', powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
 const scene=new THREE.Scene();
@@ -735,13 +793,14 @@ const moonTex=ctex(cv(256,256,(x,w)=>{
 }));
 
 // una superficie grande quanto la mappa, divisa in quadri da 400 m: si disegnano solo quelli inquadrati (telefoni più fluidi)
-function addTiles(geo,mat,kind){ const p=geo.attributes.position.array, ix=geo.index.array, M=new Map();
+function addTiles(geo,mat,kind,dove){ const p=geo.attributes.position.array, ix=geo.index?geo.index.array:Uint32Array.from({length:p.length/3},(_,i)=>i), M=new Map(), nate=[];
   for(let i=0;i<ix.length;i+=3){ const a=3*ix[i], q=Math.floor(p[a]/400)*10007+Math.floor(p[a+2]/400); let l=M.get(q); if(!l) M.set(q,l=[]); l.push(ix[i],ix[i+1],ix[i+2]); }
   M.forEach(l=>{ let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9; for(const v of l){ const x=p[3*v],y=p[3*v+1],z=p[3*v+2]; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; if(z<z0)z0=z; if(z>z1)z1=z; }
-    const g=new THREE.BufferGeometry(); for(const n in geo.attributes) g.setAttribute(n,geo.attributes[n]); g.setIndex(l);
+    const g=new THREE.BufferGeometry(); g.userData=geo.userData; for(const n in geo.attributes) g.setAttribute(n,geo.attributes[n]); g.setIndex(l);
     g.boundingSphere=new THREE.Sphere(new THREE.Vector3((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),Math.hypot(x1-x0,y1-y0,z1-z0)/2+1);
-    const m=new THREE.Mesh(g,mat); m.userData.kind=kind; scene.add(m); }); }
+    const m=new THREE.Mesh(g,mat); m.userData.kind=kind; (dove||scene).add(m); nate.push(m); }); return nate; }
 const SOLID=[];   // superfici disegnate su cui si guida: [punti, triangoli, a chi appartengono]
+let BORDI=null;   // copia dei bordi per la banchina della grafica PS3
 const SKIRT=[];   // bordi delle strade, per la scarpata
 let JPTS=[];   // vertici di incroci e rotonde (per abbassare il prato sotto l'asfalto)
 // ── asfalto: 4 corsie (superstrada), 2 corsie con riga di mezzo, vicoli senza riga ──
@@ -765,8 +824,8 @@ function roadTexOf(kind){
   const c=cv(256,512,draw), t=ctex(c); roadRedraw.push(()=>{ draw(c.getContext('2d'),256,512); t.needsUpdate=true; });
   t.wrapT=THREE.RepeatWrapping; t.anisotropy=maxAniso; return t;
 }
-const groundMat=new THREE.MeshLambertMaterial({map:grassTex, side:THREE.DoubleSide});
-const roadMats=[0,1,2].map(k=>new THREE.MeshLambertMaterial({map:roadTexOf(k)}));
+const groundMat=new THREE.MeshLambertMaterial({map:grassTex, side:THREE.DoubleSide}); groundMat.userData.ps3='prato';
+const roadMats=[0,1,2].map(k=>{ const m=new THREE.MeshLambertMaterial({map:roadTexOf(k)}); m.userData.ps3='strada'; return m; });
 const TILE=[16,12,12];
 const texKind=c=>c===0?0:c<=4?1:2;
 {
@@ -840,7 +899,7 @@ const texKind=c=>c===0?0:c<=4?1:2;
   const dg=new THREE.BufferGeometry(); dg.setAttribute('position',new THREE.Float32BufferAttribute(dp,3)); dg.setAttribute('uv',new THREE.Float32BufferAttribute(du,2)); dg.setIndex(di); dg.computeVertexNormals();
   const jt=ctex(cv(256,256,(x,w,h)=>asphalt(x,w,h))); jt.wrapS=jt.wrapT=THREE.RepeatWrapping; jt.anisotropy=maxAniso;
   roadRedraw.push(()=>{ asphalt(jt.image.getContext('2d'),256,256); jt.needsUpdate=true; });
-  addTiles(dg,new THREE.MeshLambertMaterial({map:jt,side:THREE.DoubleSide}),"j"); SOLID.push([dp,di,-1]);
+  const jm=new THREE.MeshLambertMaterial({map:jt,side:THREE.DoubleSide}); jm.userData.ps3='incrocio'; addTiles(dg,jm,"j"); SOLID.push([dp,di,-1]);
 }
 
 const dummy=new THREE.Object3D();
@@ -919,7 +978,7 @@ function GH(x,y){ const G=GQ; let fx=(x-G.x0)/G.d, fy=(G.y1-y)/G.d; fx=Math.max(
       const free=(e0,o0,e1,o1)=>{ for(const u of [0.25,0.5,0.75]) for(const w of [0.3,0.65,1]){ const X=j=>sp[3*e0+j]*(1-u)*(1-w)+sp[3*o0+j]*(1-u)*w+sp[3*e1+j]*u*(1-w)+sp[3*o1+j]*u*w; if(roadClear(X(0),-X(2))<-0.35) return false; } return true; };
       if((need[nb-2]||need[nb-4])&&free(a,a+1,a+4,a+5)) si.push(a,a+1,a+4, a+1,a+5,a+4); if((need[nb-1]||need[nb-3])&&free(a+2,a+3,a+6,a+7)) si.push(a+2,a+6,a+3, a+3,a+6,a+7); } }   // solo dove la strada sta sopra il prato
   const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(sp,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(su,2)); geo.setIndex(si); geo.computeVertexNormals();
-  addTiles(geo,groundMat,"s"); SKIRT.length=0; SOLID.push([sp,si,-2]); }
+  addTiles(geo,groundMat,"s"); BORDI=SKIRT.slice(); SKIRT.length=0; SOLID.push([sp,si,-2]); }
 // Mat 28/12 "ci si infila sotto le strade": l'ambulanza poggia sui triangoli davvero disegnati (asfalto, incroci, scarpate), in una griglia da 15 m
 const FLOOR=(()=>{ const C=15; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9, nt=0; for(const [p,ix] of SOLID){ nt+=ix.length/3; for(let i=0;i<p.length;i+=3){ x0=Math.min(x0,p[i]); x1=Math.max(x1,p[i]); y0=Math.min(y0,-p[i+2]); y1=Math.max(y1,-p[i+2]); } }
   const w=Math.floor((x1-x0)/C)+1, h=Math.floor((y1-y0)/C)+1, T=new Float32Array(nt*9), O=new Int32Array(nt), st=new Int32Array(w*h+1); let n=0;
@@ -960,6 +1019,7 @@ function surfZ(x,y,zref){ const d=roadClear(x,y,zref); if(d>=40) return GH(x,y);
 const BPOLY=[], BGRID=new Map(), BC=30, bkey=(x,y)=>Math.floor(x/BC)*100003+Math.floor(y/BC);
 // ── Pronto Soccorso nuovo (Mat 27/12): nella curva di Via Scialoja, davanti all'ospedale, un piazzale con il parcheggio
 // delle ambulanze e l'edificio del PS con il passaggio coperto dove si entra con l'ambulanza ──
+const FERME=[];   // ambulanze parcheggiate al PS
 const PSL=(()=>{ const ox=PS_POS.cx, oy=PS_POS.cy, X0=-90, Y0=-4, NXc=120, NYc=100, ok=new Uint8Array(NXc*NYc), id=(i,j)=>j*NXc+i;
   // il piazzale = tutto l'interno della curva (riempimento da un punto in mezzo), staccato 0,2 m dall'asfalto
   const free=(i,j)=>roadClear(ox+X0+i+0.5,oy+Y0+j+0.5)>0.2;
@@ -1019,8 +1079,8 @@ const inLot=(x,y)=>!!PSL&&PSL.inL(x,y);
   const roofTex=ctex(cv(128,128,(x,w,h)=>{ x.fillStyle='#ffffff'; x.fillRect(0,0,w,h);
     for(let r=0;r<16;r++) for(let c=0;c<8;c++){ const X=c*16+(r%2?8:0), Y=r*8; x.fillStyle='rgba(0,0,0,'+(0.08+Math.random()*0.12)+')'; x.fillRect(X,Y+5,16,3); x.fillStyle='rgba(255,255,255,.12)'; x.fillRect(X+2,Y,5,5); } }));
   wallTex.wrapS=wallTex.wrapT=winTex.wrapS=winTex.wrapT=roofTex.wrapS=roofTex.wrapT=THREE.RepeatWrapping;
-  const wms=[0,1,2,3].map(()=>new THREE.MeshLambertMaterial({map:wallTex, emissiveMap:winTex, emissive:0xffffff, vertexColors:true, side:THREE.DoubleSide})); DN.wins=wms; DN.win=wms[0];
-  const rm=new THREE.MeshLambertMaterial({map:roofTex, vertexColors:true, side:THREE.DoubleSide});
+  const wms=[0,1,2,3].map(()=>new THREE.MeshLambertMaterial({map:wallTex, emissiveMap:winTex, emissive:0xffffff, vertexColors:true, side:THREE.DoubleSide})); wms.forEach(m=>m.userData.ps3='muro'); DN.wins=wms; DN.win=wms[0];
+  const rm=new THREE.MeshLambertMaterial({map:roofTex, vertexColors:true, side:THREE.DoubleSide}); rm.userData.ps3='tetto';
   // facciate vere (Higgsfield): 0 crema/persiane verdi, 1 ocra/persiane marroni, 2 rosa con balconi, 3 pietra (centro storico)
   const photoCol=new THREE.Color(1,1,1);
   wms.forEach((m,i)=>crImg('facciata'+i,im=>{ const t=new THREE.Texture(im); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=maxAniso; t.needsUpdate=true; m.map=t; m.userData.photo=true; m.needsUpdate=true; if(m.userData.geo) setCols(m.userData.geo,true); }));
@@ -1081,13 +1141,13 @@ const inLot=(x,y)=>!!PSL&&PSL.inL(x,y);
   }
   const geo=(p,u,c)=>{ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); if(u) g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2)); if(c) g.setAttribute('color',new THREE.Float32BufferAttribute(c,3)); g.computeVertexNormals(); return g; };
   W4.forEach((w,i)=>{ if(!w.p.length) return; const g=geo(w.p,w.u,w.c); g.userData.cd=new Float32Array(w.c); g.userData.cp=new Float32Array(w.cp); wms[i].userData.geo=g;
-    if(wms[i].userData.photo) setCols(g,true); const m=new THREE.Mesh(g,wms[i]); m.frustumCulled=false; scene.add(m); });
+    if(wms[i].userData.photo) setCols(g,true); addTiles(g,wms[i],'c'); });   // a quadri: si disegnano solo le case inquadrate
   const rg=geo(rp,ru,rc); rg.userData.cd=new Float32Array(rc); rg.userData.cp=new Float32Array(rcp); rm.userData.geo=rg; if(rm.map&&rm.map.isTexture&&!rm.map.isCanvasTexture) setCols(rg,true);
-  const c=new THREE.Mesh(rg,rm), f=new THREE.Mesh(geo(fp),fm);
-  c.frustumCulled=f.frustumCulled=false; scene.add(c,f);
+  addTiles(rg,rm,'c'); addTiles(geo(fp),fm,'c');
 }
 
 // ── prato, alberi e lampioni lungo le strade vere ──
+let VERDE=[], ARREDO=null;
 {
   let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(let i=0;i<NN;i++){ x0=Math.min(x0,NX[i]); x1=Math.max(x1,NX[i]); y0=Math.min(y0,NY[i]); y1=Math.max(y1,NY[i]); }
   grassTex.repeat.set(1,1);
@@ -1101,21 +1161,21 @@ const inLot=(x,y)=>!!PSL&&PSL.inL(x,y);
     for(let j=0;j<nh;j++) for(let i=0;i<nw;i++){ if(G.RF[(cj+j)*G.w+ci+i]){ for(let v=0;v<K;v++) for(let u=0;u<K;u++){ const a=V(i*K+u,j*K+v), b=V(i*K+u+1,j*K+v), c=V(i*K+u,j*K+v+1), d=V(i*K+u+1,j*K+v+1); idx.push(a,c,b, b,c,d); } continue; }
       const a=j*(nw+1)+i, b=a+1, c=a+nw+1, d=c+1; idx.push(a,c,b, b,c,d); }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
-    scene.add(new THREE.Mesh(g,gm)); }
+    const me=new THREE.Mesh(g,gm); me.userData.kind='g'; scene.add(me); }
   const pines=[], bushes=[], poles=[], heads=[], pools=[]; const o={};
   let seed=11; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647; };
   for(let k=0;k<EN;k++){
     const c=ECLS[k], L=ELEN[k], hw=EW(k)/2;
     if(c<=3){ for(let s=12,i=0;s<L-6;s+=38,i++){ at(2*k,s,o); const sd=i%2?1:-1, d=hw+1.2;
-      const x=o.x+o.hy*d*sd, y=o.y-o.hx*d*sd; if(roadClear(x,y)<0.8||inLot(x,y)) continue; const gz=o.z-GH(x,y)>2?surfZ(x,y,o.z):Math.min(GH(x,y),o.z); if(inDeck(k,s)) continue; poles.push({x,y:gz+3.6,z:-y}); heads.push({x:x-o.hy*1.1*sd,y:gz+7.2,z:-(y+o.hx*1.1*sd)}); if(Math.abs(o.gz)<0.025) pools.push({x:x-o.hy*2.6*sd,y:o.z+0.14,z:-(y+o.hx*2.6*sd)}); } }
+      const x=o.x+o.hy*d*sd, y=o.y-o.hx*d*sd; if(roadClear(x,y)<0.8||inLot(x,y)) continue; const gz=o.z-GH(x,y)>2?surfZ(x,y,o.z):Math.min(GH(x,y),o.z); if(inDeck(k,s)) continue; poles.push({x,y:gz+3.6,z:-y}); heads.push({px:x,pz:-y,x:x-o.hy*1.1*sd,y:gz+7.2,z:-(y+o.hx*1.1*sd)}); if(Math.abs(o.gz)<0.025) pools.push({x:x-o.hy*2.6*sd,y:o.z+0.14,z:-(y+o.hx*2.6*sd)}); } }
     if(c>=2){ for(let s=rnd()*30;s<L;s+=26+rnd()*48){ at(2*k,s,o); const sd=rnd()<.5?1:-1, d=hw+3+rnd()*16;
       const t={x:o.x+o.hy*d*sd, z:-(o.y-o.hx*d*sd), s:.8+rnd()*1.1, r:rnd()*6}; if(Math.hypot(t.x-PS_POS.cx,-t.z-PS_POS.cy)<22||roadClear(t.x,-t.z)<1.5+1.5*t.s||inLot(t.x,-t.z)) continue; t.y=GH(t.x,-t.z); (rnd()<.65?pines:bushes).push(t); } }
   }
   const cone=new THREE.ConeGeometry(1.5,5,7); cone.translate(0,3.6,0);
   const trunk=new THREE.CylinderGeometry(.18,.26,1.2,4,1,true); trunk.translate(0,.6,0);
   const bush=new THREE.IcosahedronGeometry(1.7,0); bush.translate(0,1.3,0);
-  scene.add(instanced(cone,lam(0x1d3828),pines), instanced(trunk,lam(0x3a2a1e),pines), instanced(bush,lam(0x22402c),bushes));
-  scene.add(instanced(new THREE.CylinderGeometry(.11,.15,7.2,5,1,true),lam(0x5d626c),poles));
+  VERDE=[instanced(cone,lam(0x1d3828),pines), instanced(trunk,lam(0x3a2a1e),pines), instanced(bush,lam(0x22402c),bushes)]; scene.add(...VERDE); ARREDO={pines,bushes,heads};
+  scene.add(instanced(new THREE.CylinderGeometry(.11,.15,7.2,5,1,true),lam(0x8a8f98),poles));
   DN.heads=new THREE.MeshBasicMaterial({color:0xffe2b0}); scene.add(instanced(boxG(.6,.16,.6),DN.heads,heads));
   const pg=new THREE.PlaneGeometry(11,11); pg.rotateX(-PI/2);
   DN.pools=new THREE.MeshBasicMaterial({map:poolTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.45});
@@ -1174,6 +1234,7 @@ const mixC=(a,b,t)=>{ const A=new THREE.Color(a), B=new THREE.Color(b); return A
 const qsOra=(()=>{ try{ const v=new URLSearchParams(location.search).get('ora'); return v!==null&&v!==''?+v:null; }catch(e){ return null; } })();
 // meteo: sereno, pioggia (strada bagnata: meno tenuta e frenata) o nebbia (si vede poco)
 const W={kind:'sereno'};
+let PS3=null;   // grafica PS3, montata in fondo
 const rain=(function(){
   const n=1400, pos=new Float32Array(n*6), sp=new Float32Array(n);
   for(let i=0;i<n;i++){ const x=rand(-40,40), y=rand(0,30), z=rand(-40,40); pos.set([x,y,z,x-0.15,y-0.9,z],i*6); sp[i]=rand(22,30); }
@@ -1194,7 +1255,7 @@ function applyDayNight(){
   if(fake!=null&&!isNaN(fake)){ now=new Date(); now.setHours(Math.floor(fake),Math.round((fake%1)*60),0,0); }
   const {el,az}=sunPos(now), deg=el*180/PI;
   const d=clamp((deg+6)/14,0,1), dusk=clamp(1-Math.abs(deg-1)/7,0,1)*(deg>-6?1:0);
-  if(DN.d!==undefined&&Math.abs(DN.d-d)<0.01&&Math.abs(DN.dusk-dusk)<0.01) return;
+  if(DN.d!==undefined&&Math.abs(DN.d-d)<0.01&&Math.abs(DN.dusk-dusk)<0.01){ if(PS3&&PS3.on) PS3.clima(deg,az,W.kind); return; }
   DN.d=d; DN.dusk=dusk;
   const wet=W.kind==='pioggia', fogW=W.kind==='nebbia';
   const fog=mixC(0x1f2540,0xb7cde4,d).lerp(new THREE.Color(0xd9a07c),dusk*0.55);
@@ -1214,6 +1275,7 @@ function applyDayNight(){
   DN.wins.forEach(m=>m.emissiveIntensity=0.06+0.94*(1-d)); DN.pools.opacity=0.45*(1-d); DN.heads.color.copy(mixC(0xffe2b0,0x8a8d94,d));
   DN.ground.color.copy(mixC(0x4d4d4d,0xffffff,d));
   if(DN.spot) DN.spot.intensity=60*(1-d*0.9);
+  if(PS3&&PS3.on) PS3.clima(deg,az,W.kind);
 }
 
 // scritte sull'ambulanza e cartelli
@@ -1346,10 +1408,10 @@ const amb=(function(){
   const tintables=[]; g.traverse(o=>{ if(o.isMesh&&o.material&&o.material.map&&o.material!==fp.material) tintables.push(o.material); });
   const rimM=lam(0xc0c4cc), rims=[]; for(const x of [-1.09,1.09]) for(const z of [-3+1.1,-3+4.73]){ const r=mesh(new THREE.CylinderGeometry(0.2,0.2,0.04,12),rimM,x,0.37,z,g); r.rotation.z=PI/2; r.visible=false; rims.push(r); }
   const fire=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff7a1a,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false})); fire.position.set(0.7,0.35,3.3); fire.scale.set(1.2,1.2,1); fire.visible=false; g.add(fire);
-  function setTint(c){ tintables.forEach(m=>m.color.setHex(c)); }
+  function setTint(c){ g.userData.tinta=c; tintables.forEach(m=>m.color.setHex(c)); }
   const RIMC={argento:0xc0c4cc,nero:0x1c1d22,oro:0xffc400,rosso:0xd0262f,blu:0x2f6dff};
   function setTune(lv,o){ o=o||{}; const rc=o.rim&&o.rim!=='std'?o.rim:(lv.gom>=3?'oro':'argento'); rims.forEach(r=>{ r.visible=lv.gom>=2||(o.rim&&o.rim!=='std'); }); rimM.color.setHex(RIMC[rc]||0xc0c4cc);
-    g.userData.low=lv.sos*0.04+(o.low?0.1:0); g.userData.fire=lv.sca>=3; }
+    g.userData.rim=lv.gom>=3||(o.rim&&o.rim!=='std')?rc:null; g.userData.low=lv.sos*0.04+(o.low?0.1:0); g.userData.fire=lv.sca>=3; }
   return {g,mL,mR,gL,gR,wheels:[],fw,tail,revL,siren,setTint,setTune,fire};
 })();
 
@@ -1534,7 +1596,7 @@ function psBuild(){
     for(let j=0;j<NYc;j++) for(let i=0;i<NXc;i++) if(ok[j*NXc+i]===1){ const a=V(i,j), b=V(i+1,j), c=V(i,j+1), d=V(i+1,j+1); idx.push(a,b,c, b,d,c); }
     const gg=new THREE.BufferGeometry(); gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); gg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); gg.setIndex(idx); gg.computeVertexNormals();
     const t=ctex(cv(256,256,(x,w,h)=>asphalt(x,w,h))); t.wrapS=t.wrapT=THREE.RepeatWrapping; roadRedraw.push(()=>{ asphalt(t.image.getContext('2d'),256,256); t.needsUpdate=true; });
-    scene.add(new THREE.Mesh(gg,new THREE.MeshLambertMaterial({map:t,color:0xd6d6d6,side:THREE.DoubleSide}))); }
+    const pm=new THREE.MeshLambertMaterial({map:t,color:0xd6d6d6,side:THREE.DoubleSide}); pm.userData.ps3='incrocio'; scene.add(new THREE.Mesh(gg,pm)); }
   // righe bianche delle piazzole
   { const pos=[]; const seg=(x0,y0,x1,y1,w)=>{ const l=Math.hypot(x1-x0,y1-y0)||1, px=-(y1-y0)/l*w/2, py=(x1-x0)/l*w/2, z0=lotZ(x0,y0)+0.11, z1=lotZ(x1,y1)+0.11;
       pos.push(x0-px,z0,-(y0-py), x1-px,z1,-(y1-py), x1+px,z1,-(y1+py), x0-px,z0,-(y0-py), x1+px,z1,-(y1+py), x0+px,z0,-(y0+py)); };
@@ -1570,7 +1632,7 @@ function psBuild(){
   for(const sd of [1,-1]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(11,B.W-1),1.3),sm); p.position.set(sd*(B.L/2+0.06),ceil+1.9,0); p.rotation.y=sd>0?PI/2:-PI/2; g.add(p); }
   // ambulanze parcheggiate nelle piazzole in più
   for(let i=0;i<parked.length;i++){ const b=parked[i], c=amb.g.clone(true), rm=[]; c.traverse(o=>{ if(o.isLight) o.visible=false; if(o.userData.myTag) rm.push(o); }); rm.forEach(o=>o.parent.remove(o));
-    c.position.set(b.x,lotZ(b.x,b.y)+0.06,-b.y); c.rotation.y=Math.atan2(-b.hx,b.hy); scene.add(c);
+    c.position.set(b.x,lotZ(b.x,b.y)+0.06,-b.y); c.rotation.y=Math.atan2(-b.hx,b.hy); scene.add(c); FERME.push(c);
     const xs=[], ys=[]; for(const [p,q] of [[-1.2,-3.1],[1.2,-3.1],[1.2,3.1],[-1.2,3.1]]){ xs.push(b.x+b.hy*p+b.hx*q); ys.push(b.y-b.hx*p+b.hy*q); }
     const bp={xs:Float32Array.from(xs),ys:Float32Array.from(ys),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}, k=BPOLY.length; BPOLY.push(bp);
     const kk=bkey((bp.x0+bp.x1)/2,(bp.y0+bp.y1)/2); let l=BGRID.get(kk); if(!l) BGRID.set(kk,l=[]); l.push(k); }
@@ -2610,12 +2672,14 @@ function elevP(){
   let up=0; for(const a of [2.5,-2.5]) for(const b of [0.95,-0.95]) up=Math.max(up,F(a,b)-(P.zt+P.gz*a+P.side*b)); P.zt+=Math.min(up,0.8);   // nessuno spigolo sotto l'asfalto
   if(P.zs==null||Math.abs(P.zs-P.zt)>6) P.zs=P.zt;
 }
+const TILT={m:0,on:false,a:0,g:0,z:0};   // m: 0 frecce, 1 inclina, 2 inclina veloce
 function drive(dt){
   const v=P.speed, off=P.road>0.4;
   G.sirenT=G.sirenOn?1:0;   // sirena accesa: le auto davanti accostano
   // volante: tenendo premuto gira sempre di più, lasciando torna dritto da solo
   const want=(input.left?1:0)-(input.right?1:0);
-  if(want) P.wheel=clamp(P.wheel+want*(P.wheel*want<0?5.5:3.0)*dt,-1,1);
+  if(!want&&TILT.on){ P.wheel=approach(P.wheel,TILT.a,7*dt); }
+  else if(want) P.wheel=clamp(P.wheel+want*(P.wheel*want<0?5.5:3.0)*dt,-1,1);
   else P.wheel=approach(P.wheel,0,(3.4+Math.abs(v)*0.05)*dt);
   const pw=1+0.1*TUNE.mot+0.05*TUNE.sca, VM=vMax();
   let a=0;
@@ -2658,6 +2722,7 @@ function startGame(again,rc){
   $('crMenu').hidden=true; $('crOver').hidden=true; $('crPause').hidden=true; $('crUi').hidden=false;
   if(document.activeElement) document.activeElement.blur();
   try { fsOn(); } catch(e) {}
+  if(TILT.m){ if(TILT.on) tiltZero(); else tiltApri(); tiltOrizz(); }
   toast('CODICE ROSSO','red');
   { const r=Math.random(); setWeather(rc?'sereno':r<0.62?'sereno':r<0.82?'pioggia':'nebbia'); }
   newCall(rc);
@@ -2693,7 +2758,7 @@ function showOver(){
   if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; }
 }
 function pauseGame(){ if(G.state!=='play') return; G.state='paused'; $('crPause').hidden=false; for(const k in input) input[k]=false; document.querySelectorAll('#cr .cr-pad.on').forEach(b=>b.classList.remove('on')); if(AU.ctx) AU.ctx.suspend(); }
-function resumeGame(){ if(G.state!=='paused') return; G.state='play'; $('crPause').hidden=true; if(AU.ctx) AU.ctx.resume(); last=performance.now(); }
+function resumeGame(){ if(G.state!=='paused') return; G.state='play'; $('crPause').hidden=true; if(TILT.on) tiltZero(); if(AU.ctx) AU.ctx.resume(); last=performance.now(); }
 function toMenu(){ myTag.lab.visible=false; reset(); G.state='menu'; ['crOver','crPause','crUi','crErr'].forEach(id=>$(id).hidden=true); $('crMenu').hidden=false; updateBestMenu(); if(AU.ctx&&AU.ctx.state==='suspended') AU.ctx.resume(); }
 function updateBestMenu(){ $('crBestMenu').innerHTML=best>0?'Il tuo record: <b>'+best.toLocaleString('it-IT')+'</b> punti':'Nessun record ancora. Fai il primo.'; }
 function setSiren(on){
@@ -2854,6 +2919,8 @@ function update(dtReal){
     const a=G.t*0.18; if(G.gar){   // garage: dal lato opposto alla pensilina del PS, oscillando
       const b=Math.atan2(P.y-PS_POS.cy,P.x-PS_POS.cx)+Math.sin(G.t*0.45)*0.95, r=13;
       tmpV.set(P.x+Math.cos(b)*r,P.zs+3.6+kk*1.2,-(P.y+Math.sin(b)*r)); tmpL.set(P.x,P.zs-0.5-kk*1.0,-P.y); fov=50+16*kk; }
+    else if(PS3&&PS3.on){   // menu PS3: dal lato aperto del piazzale, con l'ambulanza a destra delle scritte se lo schermo è largo
+      const b=Math.atan2(P.y-PS_POS.cy,P.x-PS_POS.cx)+Math.sin(G.t*0.22)*0.9, r=9.5, l=camera.aspect>1?2.9:0; tmpV.set(P.x+Math.cos(b)*r,P.zs+2.1,-(P.y+Math.sin(b)*r)); tmpL.set(P.x+Math.sin(b)*l,P.zs+(l?1.2:-.4),-(P.y-Math.cos(b)*l)); fov=l?46:62; }
     else { tmpV.set(P.x+Math.sin(a)*11,P.zs+4.2+kk*1.5,-P.y+Math.cos(a)*11); tmpL.set(P.x,P.zs+1.4,-P.y); fov=55+20*kk; }
   } else {
     const back=9.5+2.5*kk, up=4.3+1.6*kk+LOOK.up, gz=clamp(P.gz||0,-0.3,0.3)*Math.cos(LOOK.yaw);
@@ -2885,24 +2952,62 @@ let last=performance.now(), running=false;
 function frame(now){
   if(!running) return;
   rafId=requestAnimationFrame(frame);
-  let dt=(now-last)/1000; last=now; if(dt>0.05) dt=0.05; if(dt<0) dt=0;
+  let dt=(now-last)/1000; last=now; const vero=dt; if(dt>0.05) dt=0.05; if(dt<0) dt=0;
   if(G.state!=='paused') update(dt);
+  if(PS3&&PS3.on){ PS3.passo(G.state==='paused'?0:dt); PS3.scatta(); PS3.fluido(vero); return; }
   if(PSX) PSX.frame(dt);
   renderer.render(scene,camera);
 }
-function resize(){ const w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); if(PSX) PSX.resize(); }
+function resize(){ const w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); if(PS3&&PS3.on) PS3.misura(); else if(PSX) PSX.resize(); }
 const PSX=PS1M&&PS1M.ps1Install?PS1M.ps1Install(THREE,{renderer,scene,camera,canvas:$('crC')}):null;
-function setGfx(g){ GFX=g; try{ localStorage.setItem('derby118_cr_gfx',g); }catch(e){}
-  if(PSX){ PSX.set(g==='ps1'); if(g!=='ps1') applyDayNight(); }
+// monta la grafica PS3 (una volta sola)
+function ps3Monta(){ if(PS3||!PS3M) return !!PS3;
+  try{ PS3=PS3M.ps3Install(THREE,PS3TX,{renderer,scene,camera,canvas:$('crC'),cars,amb,P,G,W,DN,hemi,sun:moonLight,sky,rain,GH,roadClear,surfZ,floorAt,inLot,NET,LOOK,input,aLat,at,EN,ELEN,PS_POS,ZB,addTiles,BLINK_ON,
+    inBuild:(x,y,m)=>inBuild(x,y)||(m?inBuild(x+m,y)||inBuild(x-m,y)||inBuild(x,y+m)||inBuild(x,y-m):false), QUOTE:QZ, bordi:BORDI, vecchi:VERDE, ...ARREDO, parcheggiate:FERME, inCab:()=>VISTA===1, nav:navText, mappa:$('crMap')}); BORDI=null; }
+  catch(e){ console.warn('ps3',e); PS3M=null; PS3=null; }
+  return !!PS3; }
+// schermo del navigatore nell'abitacolo: dove devi andare e quanto manca (la strada la sai tu)
+function navText(){ if(!G.tgt) return ['IN ATTESA','']; const n=G.phase==='hosp'?'Ospedale di Stato':G.phase==='pick'&&G.addr?G.addr.v:'Insegui'; return [n, AID.km()?(remToTarget()/1000).toFixed(1).replace('.',',')+' km':'']; }
+let VISTA=0;
+function setVista(v){ VISTA=v?1:0; try{ localStorage.setItem('derby118_cr_vista',String(VISTA)); }catch(e){} $('cr').classList.toggle('dentro',VISTA===1&&GFX==='ps3'); $('crVista').setAttribute('aria-pressed',String(!!VISTA)); camInit=false; }
+$('crVista').addEventListener('click',()=>setVista(!VISTA));
+const GFXN={ps3:'GRAFICA PS3',ps1:'GRAFICA PS1',moderna:'GRAFICA LEGGERA'};
+async function cambiaGfx(){ const g=GFX==='ps3'?'ps1':GFX==='ps1'?'moderna':'ps3';
+  if(g==='ps3'&&!PS3){ const bs=['crGfx1','crGfx2'].map($); bs.forEach(b=>{ b.disabled=true; b.textContent='CARICO…'; }); await ps3Load(); bs.forEach(b=>b.disabled=false); }
+  setGfx(g); if(g==='ps3'&&PS3) PS3.alta(); }   // scelta a mano: si riparte dalla qualità piena
+function setGfx(g){ if(g==='ps3'&&!ps3Monta()) g='moderna'; else if(g==='ps1'&&!PSX) g='moderna';
+  GFX=g; try{ localStorage.setItem('derby118_cr_gfx3',g); }catch(e){}
+  if(PS3&&PS3.on&&g!=='ps3') PS3.set(false);
+  if(PSX) PSX.set(g==='ps1');
+  if(g==='ps3') PS3.set(true); else if(PSX) PSX.resize();
+  DN.d=undefined; applyDayNight(); $('cr').classList.toggle('ps3',g==='ps3'); setVista(g==='ps3'?VISTA:0);
   // scritte a pixel come nei giochi PS1 (font VT323 del Derby)
   if(!document.getElementById('crPs1Css')){ const st=document.createElement('style'); st.id='crPs1Css';
     st.textContent='#cr.ps1 .cr-ui, #cr.ps1 .cr-ui *, #cr.ps1 .cr-ov, #cr.ps1 .cr-ov *{font-family:"VT323",monospace!important;letter-spacing:.02em} #cr.ps1 .cr-ui b, #cr.ps1 .cr-ov h2, #cr.ps1 .cr-big{font-weight:400!important}';
     document.head.appendChild(st); }
   $('cr').classList.toggle('ps1',g==='ps1'&&!!PSX);
-  ['crGfx1','crGfx2'].forEach(id=>{ const b=$(id); if(b){ b.textContent=g==='ps1'?'GRAFICA PS1':'GRAFICA MODERNA'; b.setAttribute('aria-pressed',String(g==='ps1')); } }); }
-['crGfx1','crGfx2'].forEach(id=>{ const b=$(id); if(b){ if(!PSX) b.hidden=true; b.addEventListener('click',()=>setGfx(GFX==='ps1'?'moderna':'ps1')); } });
+  ['crGfx1','crGfx2'].forEach(id=>{ const b=$(id); if(b){ b.textContent=GFXN[g]; b.removeAttribute('aria-pressed'); } }); }
+['crGfx1','crGfx2'].forEach(id=>{ const b=$(id); if(b) b.addEventListener('click',cambiaGfx); });
 addEventListener('resize',()=>{ if(running) resize(); });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&running) pauseGame(); });
+
+// ══ STERZO INCLINANDO IL TELEFONO, come in PSRally (a scelta: di base restano le frecce) ══
+// conta la pendenza del lato lungo; lo zero è come tieni il telefono alla partenza
+function tiltEv(e){ if(e.beta==null||e.gamma==null) return; const R=PI/180, b=e.beta*R, c=e.gamma*R, k=((screen.orientation&&screen.orientation.angle!=null?screen.orientation.angle:window.orientation)||0)*R;
+  const r=Math.asin(clamp(-Math.cos(b)*Math.sin(c)*Math.cos(k)-Math.sin(b)*Math.sin(k),-1,1)); TILT.g+=(r-TILT.g)*.5;
+  if(!TILT.on){ TILT.on=true; TILT.g=r; tiltZero(); $('cr').classList.add('inclina'); }
+  const x=TILT.g-TILT.z, a=Math.max(0,Math.abs(x)-.026)/((TILT.m===2?22:34)*R); TILT.a=Math.sign(x)*Math.min(1,Math.pow(a,1.2)); }
+function tiltZero(){ TILT.z=clamp(TILT.g,-.22,.22); }
+function tiltVia(){ removeEventListener('deviceorientation',tiltEv); TILT.on=false; TILT.a=0; $('cr').classList.remove('inclina'); try{ screen.orientation.unlock(); }catch(e){} }
+async function tiltApri(){ if(!TILT.m) return; const D_=window.DeviceOrientationEvent; 
+  try{ if(D_&&D_.requestPermission) await D_.requestPermission(); }catch(e){} if(!TILT.m||!running) return;
+  removeEventListener('deviceorientation',tiltEv); addEventListener('deviceorientation',tiltEv);
+  // senza sensore (o permesso negato) le frecce restano sullo schermo
+  clearTimeout(TILT.t); TILT.t=setTimeout(()=>{ if(TILT.m&&!TILT.on&&running) toast('INCLINAZIONE NON DISPONIBILE: USA LE FRECCE','amber'); },2500); }
+// il telefono resta in orizzontale, altrimenti lo schermo girerebbe insieme allo sterzo (vale solo a schermo intero)
+async function tiltOrizz(){ if(!TILT.m) return; try{ const el=document.documentElement; if(!document.fullscreenElement&&el.requestFullscreen) await el.requestFullscreen({navigationUI:'hide'}); }catch(e){} try{ await screen.orientation.lock('landscape'); }catch(e){} }
+function tiltSet(m){ TILT.m=m; try{ localStorage.setItem('derby118_cr_tilt',String(m)); }catch(e){} ['crTilt1','crTilt2'].forEach(id=>{ $(id).textContent=['STERZO: FRECCE','STERZO: INCLINA','STERZO: INCLINA VELOCE'][m]; }); if(!m) tiltVia(); }
+['crTilt1','crTilt2'].forEach(id=>$(id).addEventListener('click',()=>{ tiltSet((TILT.m+1)%3); if(TILT.m){ tiltApri(); tiltOrizz(); } }));
 
 const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'brake',KeyS:'brake',ArrowUp:'gas',KeyW:'gas',Space:'gas'};
 addEventListener('keydown',e=>{
@@ -2931,13 +3036,13 @@ $('crResumeBtn').addEventListener('click',resumeGame);
 $('crQuitBtn').addEventListener('click',()=>{ if(RACE.run){ const loc=RACE.local; raceLeave(); if(!loc) raceStopListen(); RACE.local=false; } G.state='menu'; toMenu(); });
 $('crMute1').addEventListener('click',()=>setMuted(!AU.muted));
 $('crMute2').addEventListener('click',()=>setMuted(!AU.muted));
-reset(); setGfx(GFX);
+reset(); try{ VISTA=+localStorage.getItem('derby118_cr_vista')||0; }catch(e){} setGfx(GFX); try{ tiltSet(clamp(+localStorage.getItem('derby118_cr_tilt')||0,0,2)); }catch(e){ tiltSet(0); }
 
 return {
   enter(){ running=true; garLoad(); resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
-  leave(){ raceLeave(); raceStopListen(); netStop(); running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
+  leave(){ tiltVia(); raceLeave(); raceStopListen(); netStop(); running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{trackRoad,floorAt,LOOK,DECK,at2:at,PSX,setGfx,PS_POS,HOSP,ENM,names:R.names,EPT,BPOLY2:()=>BPOLY,GH,HT,surfZ,elevP,EZ,NZ,EA,EB,OUT,INC,VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); renderer.render(scene,camera); },
+  _t:{trackRoad,floorAt,LOOK,DECK,at2:at,PSX,setGfx,PS_POS,HOSP,ENM,names:R.names,EPT,BPOLY2:()=>BPOLY,GH,HT,surfZ,elevP,EZ,NZ,EA,EB,OUT,INC,VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); if(PS3&&PS3.on){ PS3.passo(ms/1000); PS3.scatta(); } else renderer.render(scene,camera); }, get PS3(){ return PS3; }, setVista, cambiaGfx, TILT, tiltSet, tiltApri,
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }
