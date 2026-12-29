@@ -1,6 +1,6 @@
 // ═══ PSRally · LENTE ═══ grafica alta: la scena si disegna su una pellicola HDR, poi bagliori, scia di velocità, contrasto e bordi scuri
 export function lente(THREE, REN) {
-  const HF = THREE.HalfFloatType, o = { type: HF, depthBuffer: false }, A = new THREE.WebGLRenderTarget(4, 4, { type: HF, samples: 4 }), B = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, o));
+  const HF = THREE.HalfFloatType, o = { type: HF, depthBuffer: false }, A = new THREE.WebGLRenderTarget(4, 4, { type: HF, samples: 2 }), B = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(4, 4, o));
   const sc = new THREE.Scene(), cm = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); const q = new THREE.Mesh(g); q.frustumCulled = false; sc.add(q);
   const V = 'varying vec2 vU; void main(){ vU=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', mk = (f, u, t) => new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: 'varying vec2 vU; uniform sampler2D tA;' + f, uniforms: { tA: { value: null }, ...u }, depthTest: false, depthWrite: false, toneMapped: !!t });
   const luci = mk('uniform vec2 uP; uniform float uS; void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++){ vec2 d=vec2(i==0||i==2?-1.:1.,i<2?-1.:1.); vec3 s=min(texture2D(tA,vU+d*uP).rgb,vec3(9.)); float l=max(s.r,max(s.g,s.b)); c+=s*smoothstep(uS,uS*2.2,l); } gl_FragColor=vec4(c*.25,1.); }', { uP: { value: new THREE.Vector2() }, uS: { value: 1 } });
