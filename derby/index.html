@@ -939,7 +939,8 @@ html,body,#home{background:#26262b}
             <li data-go="g2"><span>TURNI IN FRANTUMI</span><small id="best2">—</small><small class="pt">PUNTI CON GETTONE ORO</small></li>
             <li data-go="g3"><span>MORTAL PS</span><small id="best3">—</small><small class="pt">PUNTI SOLO ONLINE, CON ORO</small></li>
             <li data-go="g7"><span>PSRally</span><small id="best7"></small><small class="pt nopt">4 TAPPE, CLASSIFICA DEI TEMPI</small></li>
-            <li data-go="g6"><span>CODICE ROSSO</span><small id="best6">—</small><small class="pt nopt">SOLO PER GIOCARE, NIENTE PUNTI</small></li>
+            <li data-go="g8"><span>RUBATO IL PAZIENTE</span><small id="best8">—</small><small class="pt nopt">STRADE VERE, DA SOLO O ONLINE</small></li>
+            <li data-go="g6"><span>CODICE ROSSO</span><small id="best6">—</small><small class="pt nopt">SUPERSTRADA DRITTA, SI CORRE E SI SCHIVA</small></li>
             <!-- 20/12 Mat: Lupo (g4) e Nascondino (g5) tolti dal menu; i file restano (lupo.js, nasc.js) -->
             <li data-go="more"><span>ALTRO…</span><small class="pt nopt">CLASSIFICHE, SFIDA, COPPE, GIOCATORE</small></li>
             <!-- seconda pagina -->
@@ -954,7 +955,7 @@ html,body,#home{background:#26262b}
         <!-- classifica -->
         <section class="scr hide" id="scrScores">
           <h2 class="blink-slow">CLASSIFICHE</h2>
-          <div class="tabs" id="tabsK"><button class="on" data-k="1" onclick="setRankK(this)">ACCHIAPPA</button><button data-k="2" onclick="setRankK(this)">FRANTUMI</button><button data-k="3" onclick="setRankK(this)">MORTAL</button><button data-k="6" onclick="setRankK(this)">CODICE</button></div>
+          <div class="tabs" id="tabsK"><button class="on" data-k="1" onclick="setRankK(this)">ACCHIAPPA</button><button data-k="2" onclick="setRankK(this)">FRANTUMI</button><button data-k="3" onclick="setRankK(this)">MORTAL</button><button data-k="6" onclick="setRankK(this)">CODICE</button><button data-k="8" onclick="setRankK(this)">RUBATO</button></div>
           <div class="tabs" id="tabsF"><button class="on" data-f="" onclick="setRankF(this)">TUTTI</button><button data-f="A" onclick="setRankF(this)">AUTISTI</button><button data-f="I" onclick="setRankF(this)">INFERM.</button><button data-f="O" onclick="setRankF(this)">OSPITI</button></div>
           <ol class="rank" id="rank"><li class="muted">ANCORA NESSUNA PARTITA</li></ol>
           <div class="hint">◀▶ CLASSIFICA · Ⓐ SQUADRA · ▲▼ SCORRI · Ⓑ INDIETRO</div>
@@ -979,7 +980,7 @@ html,body,#home{background:#26262b}
           <ul class="how">
             <li>Ogni giorno ricevi <b>3 gettoni d’ORO</b> nel tuo salvadanaio: si accumulano. Solo le partite con l’ORO portano punti alla squadra.</li>
             <li>I gettoni d’<b>ARGENTO</b> sono illimitati: servono per giocare e allenarsi, senza punti.</li>
-            <li>Fanno punti solo <b>Acchiappa il collega</b>, <b>Turni in frantumi</b> e <b>Mortal PS online</b>. Codice Rosso e Mortal PS contro il computer sono solo per giocare.</li>
+            <li>Fanno punti solo <b>Acchiappa il collega</b>, <b>Turni in frantumi</b> e <b>Mortal PS online</b>. PSRally, Rubato il paziente, Codice Rosso e Mortal PS contro il computer sono solo per giocare.</li>
             <li>Ogni sfida dura 15 giorni, poi ne parte subito un’altra con i punti a zero. Chi ha più punti vince e si porta a casa una <b>coppa</b> nella sala delle coppe.</li>
             <li id="ruleTurno" class="hide"></li>
             <li>Il calendario è il mese vero dei turni.</li>
@@ -1027,7 +1028,7 @@ const G2_MAX = 180000;                              // Turni in frantumi: con i 
 const DAYS = 15;                                    // durata della sfida dalla prima partita
 const PW_HASH = '92124694a8ea17070e28743d787225a4e588435c4b53a905d8422a58b2a8c685';   // sha256('pw118|' + password per entrare nel Derby)
 const ADMIN_HASH = 'b1154345d5504d24fac07a2a1fe67fa8040def9ea46d2a86dc34c8195d513681';   // sha256('pw118|' + password dell'area admin), come nelle app
-const MAX_SCORE = { 1: 20000, 2: 5000000, 3: 1200, 4: 300, 5: 900, 6: 60000, 7: 30000 };            // oltre: partita non valida (punteggio impossibile)
+const MAX_SCORE = { 1: 20000, 2: 5000000, 3: 1200, 4: 300, 5: 900, 6: 60000, 7: 30000, 8: 60000 };            // oltre: partita non valida (punteggio impossibile)
 const TEAM = { A: { name: 'Autisti', up: 'AUTISTI', color: '#dc2626' }, I: { name: 'Infermieri', up: 'INFERMIERI', color: '#1d4ed8' }, O: { name: 'Ospiti', up: 'OSPITI', color: '#15803d' } };
 const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const WD = ['DOM','LUN','MAR','MER','GIO','VEN','SAB'];
@@ -1162,7 +1163,7 @@ function renderMe() {
     $('meTeam').textContent = OSPITE ? 'Ospite' : 'Squadra ' + TEAM[ME.t].up; $('meTeam').style.color = TEAM[ME.t].color;
     $('meAv').src = faceSrc(ME.n);
     const p = (DOC && DOC.p && DOC.p[pKey(ME.t, ME.n)]) || {}, loc = LS.get(BEST_K, {});
-    [1, 2, 3, 6].forEach(g => { const b = Math.max(p['b' + g] || 0, loc[g] || 0); $('best' + g).textContent = b ? fmt(b) : '—'; });
+    [1, 2, 3, 6, 8].forEach(g => { const b = Math.max(p['b' + g] || 0, loc[g] || 0); $('best' + g).textContent = b ? fmt(b) : '—'; });
 }
 function knownNames(t) {
     const set = new Set();
@@ -1181,7 +1182,7 @@ function openOspite(after) {
 }
 async function setOspite(n) {   // il nome nuovo vale anche per i record già fatti; vuoto = tolto dalle classifiche
     const old = OSP.n; OSP.n = n; delete OSP.ask; LS.set('derby118_osp', OSP); ME = { t: 'O', n: n || 'OSPITE' };
-    const key = pKey('O'), loc = LS.get(BEST_K, {}), rec = { n, t: 'O' }; [1, 2, 3, 6].forEach(g => { if(loc[g] > 0 && loc[g] <= MAX_SCORE[g]) rec['b' + g] = loc[g]; });
+    const key = pKey('O'), loc = LS.get(BEST_K, {}), rec = { n, t: 'O' }; [1, 2, 3, 6, 8].forEach(g => { if(loc[g] > 0 && loc[g] <= MAX_SCORE[g]) rec['b' + g] = loc[g]; });
     const psr = LS.get('derby118_psro_mio', {}), hasP = Object.keys(psr).length > 0;
     DOC = DOC || {}; DOC.p = DOC.p || {}; if(n || DOC.p[key]) DOC.p[key] = Object.assign({}, DOC.p[key], rec);
     renderAll(); if(n === old || (!n && !old)) return;
@@ -1382,7 +1383,7 @@ async function saveGame(game, score, counted) {
 // PAGINA INIZIALE
 // ═══════════════════════════════════════════════════════════════════════════
 let rankF = '', rankK = '1';   // 21/12 Mat: classifica per gioco, solo il punteggio più alto di ognuno (niente somme)
-const GAME_NM = { 1: 'ACCHIAPPA IL COLLEGA', 2: 'TURNI IN FRANTUMI', 3: 'MORTAL PS', 4: 'LUPO IN CENTRALE', 5: 'NASCONDINO 3D', 6: 'CODICE ROSSO', 7: 'PSRally' };
+const GAME_NM = { 1: 'ACCHIAPPA IL COLLEGA', 2: 'TURNI IN FRANTUMI', 3: 'MORTAL PS', 4: 'LUPO IN CENTRALE', 5: 'NASCONDINO 3D', 6: 'CODICE ROSSO', 7: 'PSRally', 8: 'RUBATO IL PAZIENTE' };
 function setRankK(b) { rankK = b.dataset.k; document.querySelectorAll('#tabsK button').forEach(x => x.classList.toggle('on', x === b)); renderRank(); }
 function setRankF(b) { rankF = b.dataset.f; document.querySelectorAll('#tabsF button').forEach(x => x.classList.toggle('on', x === b)); renderRank(); }
 function renderAll() { renderScore(); renderRank(); renderMe(); try { credTxt(); } catch(e) {} renderRule(); }
@@ -2123,7 +2124,8 @@ function conGo(what) {
     if(what === 'g1' || what === 'g2') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin(what === 'g1' ? 1 : 2)) return; startGame(what === 'g1' ? 1 : 2); }
     else if(what === 'g3') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin(3)) return; rissaOpen(); }
     else if(what === 'g4') { if(!ME) { openWho(); return; } if(!gateOk()) return; lupoOpen(); }
-    else if(what === 'g6') { if(!ME) { openWho(); return; } if(!CR_MODE) { crPick(); return; } const m = CR_MODE; CR_MODE = ''; if(!gateOk() || !useCoin(6)) return; if(m === 'a') craOpen(); else crOpen(); }
+    else if(what === 'g6') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin(6)) return; craOpen(); }
+    else if(what === 'g8') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin(8)) return; crOpen(); }
     else if(what === 'g7') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin(7)) return; psrOpen(); }
     else if(what === 'g5') { if(!ME) { openWho(); return; } if(!gateOk()) return; nascOpen(); }
     else if(what === 'more') conSel([...document.querySelectorAll('#menu li')].findIndex(x => x.dataset.go === 'scores'));
@@ -2163,26 +2165,16 @@ function nascOpen() {
     s.onload = () => NASC.open(); s.onerror = () => toast('Gioco non scaricato: controlla la rete');
     document.head.appendChild(s);
 }
-// Codice Rosso (20/12): l'ambulanza 3D in superstrada, file a parte codice.js + lib/three
-// Mat 20/12: "crea 2 versioni, una classica chiamata arcade dove c'è la strada dritta e una simulativa"
-let CR_MODE = '';
-function crPick() {
-    showSheet(`<h3>CODICE ROSSO</h3><p>Scegli come guidare.</p>
-        <button class="btn" id="crPickA">ARCADE<br><small>superstrada dritta, si corre e si schiva</small></button>
-        <button class="btn" id="crPickS" style="margin-top:10px">SIMULATORE<br><small>strade vere di San Marino, pazienti e garage</small></button>`);
-    $('crPickA').onclick = () => { CR_MODE = 'a'; closeSheet(); conGo('g6'); };
-    $('crPickS').onclick = () => { CR_MODE = 's'; closeSheet(); conGo('g6'); };
-}
-// Codice Rosso ARCADE: la versione classica (superstrada dritta), file a parte codice-arcade.js
+// 29/12 Mat: due giochi separati. CODICE ROSSO (g6) = superstrada dritta, codice-arcade.js; RUBATO IL PAZIENTE (g8) = strade vere, codice.js (window.CR, l'ex «Simulatore»)
 function craOpen() {
     if(window.CRA) { CRA.open(); return; }
-    const s = document.createElement('script'); s.src = 'codice-arcade.js?v=9';
+    const s = document.createElement('script'); s.src = 'codice-arcade.js?v=10';
     s.onload = () => CRA.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
 function crOpen() {
     if(window.CR) { CR.open(); return; }
-    const s = document.createElement('script'); s.src = 'codice.js?v=29';
+    const s = document.createElement('script'); s.src = 'codice.js?v=30';
     s.onload = () => CR.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
@@ -2238,6 +2230,6 @@ document.addEventListener('dblclick', e => e.preventDefault());
 <!-- 20/12 Mat: giochi accesi/spenti, gettoni al giorno, salvadanaio, registro accessi e partite (Portale Admin › Giochi) -->
 <script src="conti.js?v=6"></script>
 <!-- 29/12 Mat: menu semplice, una lista sola -->
-<script src="menu.js?v=4"></script>
+<script src="menu.js?v=5"></script>
 </body>
 </html>

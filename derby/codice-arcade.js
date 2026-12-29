@@ -1,4 +1,4 @@
-// CODICE ROSSO ARCADE — la versione classica sulla superstrada dritta (Mat 20/12: "una classica chiamata arcade"). Stesso gioco 6 del Derby.
+// CODICE ROSSO — sulla superstrada dritta (gioco 6 del Derby). Dal 29/12 è l'unico Codice Rosso: le strade vere sono «Rubato il paziente», codice.js
 // Nato dal vecchio "Codice Rosso" di Mat; ora con chiamate della Centrale (facce dei colleghi), paesi veri,
 // prima prendi il paziente e poi lo porti all'Ospedale di Stato, punti nella sfida autisti contro infermieri.
 (function(){
@@ -110,6 +110,12 @@ const CSS = `
 #ca .cr-stat.hero b{font-size:52px;color:var(--amber)}
 #ca .cr-record{color:var(--amber);font-weight:800;letter-spacing:.14em;font-size:14px}
 #ca .cr-derby{color:#ffd0d3;font-weight:700;letter-spacing:.06em;font-size:14px}
+/* schermi bassi: niente titolo tagliato, PARTI subito visibile */
+#ca .cr-ov{align-items:flex-start} #ca .cr-ov>.cr-panel{margin-block:auto}
+@media (orientation:landscape) and (max-height:560px){
+  #ca #caMenu .cr-panel{width:min(560px,100%);gap:9px} #ca #caMenu h1{font-size:46px} #ca #caMenu h1 span{display:inline}
+  #ca #caMenu .cr-lede,#ca #caMenu .cr-howto{font-size:14px} #ca #caMenu .cr-howto{gap:2px 14px} #ca #caMenu .cr-go{font-size:26px;padding:8px 26px 9px}
+}
 `;
 
 const HTML = `
@@ -159,7 +165,7 @@ const HTML = `
 <div class="cr-ov" id="caMenu">
   <div class="cr-panel">
     <div class="cr-lightbar" aria-hidden="true"><i></i><i></i></div>
-    <span class="cr-eyebrow">118 · SAN MARINO · ARCADE · SUPERSTRADA</span>
+    <span class="cr-eyebrow">118 · SAN MARINO · SUPERSTRADA</span>
     <h1>Codice <span>Rosso</span></h1>
     <p class="cr-lede">La Centrale ti chiama: corri in superstrada a prendere il paziente, poi portalo all'Ospedale di Stato prima che scada il tempo. Sfiora le auto per caricare il turbo.</p>
     <dl class="cr-howto">
