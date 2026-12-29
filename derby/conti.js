@@ -25,7 +25,7 @@ const myKey = () => ME ? pKey(ME.t, ME.n) : '';
 const num = (v, d, lo, hi) => { if(v === undefined || v === null || v === '') return d; v = Math.round(+v); return v >= lo && v <= hi ? v : d; };
 DC.oroGiorno = () => num(DOC && DOC.oroGiorno, 3, 0, 20);
 DC.oroMax = () => num(DOC && DOC.oroMax, 45, 1, 999);
-DC.oroOn = () => DC.oroGiorno() > 0;
+DC.oroOn = () => !OSPITE && DC.oroGiorno() > 0;
 DC.gameOn = n => !(DOC && DOC.giochi && DOC.giochi[n] === false);
 const svRef = () => db().collection('derby118').doc(PFX + 'sv_' + myKey());
 
@@ -35,6 +35,7 @@ function goldSave() { if(ME) LS.set('derby118_gold', { k: myKey(), c: DC.gold })
 
 // ── salvadanaio: ogni giorno arrivano gli ori (anche per i giorni in cui non hai aperto), fino al massimo ──
 async function svOpen() {
+    if(OSPITE) return;   // salvadanaio e registro sono solo dei colleghi
     const k = myKey(); if(!k || k === DC.key || !DOC) return;
     if(DC.unsub) { try { DC.unsub(); } catch(e) {} DC.unsub = null; }
     DC.key = k; DC.sv = null; goldLoad();
@@ -62,7 +63,7 @@ setInterval(() => { if(dayId() !== lastDay) { lastDay = dayId(); DC.key = ''; sv
 // ── registro ──
 function attRef() { return db().collection('derby118').doc(PFX + 'att_' + dayId() + '_' + myKey()); }
 async function att(patch) {
-    if(!ME) return;
+    if(!ME || OSPITE) return;
     try { await fb(); await attRef().set(Object.assign({ dk: PFX + 'att_' + dayId(), n: ME.n, t: ME.t, day: dayId(), at: Date.now() }, patch), { merge: true }); }
     catch(e) { console.warn('Derby: registro non scritto', e && (e.code || e.message)); }
 }
@@ -96,6 +97,7 @@ function leaveGame() {   // uscito dal gioco senza finire la partita: l'oro non 
 
 // ── la partita conta per la squadra? ──
 DC.counts = (g, online) => {
+    if(OSPITE) return false;   // 29/12: gli ospiti non danno punti alle squadre
     if(!SCORING.includes(g)) return false;
     if(!DC.oroOn()) return g !== 3 || online !== false;   // senza oro: come prima
     if(!(DC.run && DC.run.g === g && !DC.run.used)) return false;
@@ -228,7 +230,7 @@ renderAll = function () {
         document.querySelectorAll('#menu small.pt').forEach(x => x.classList.toggle('hide', !DC.oroOn() && !x.classList.contains('nopt')));
         checkDono(); renderEnd();
         const L = cupsList(), cn = $('cupsN'); if(cn) cn.textContent = 'AUT ' + L.filter(x => x.w === 'A').length + ' · INF ' + L.filter(x => x.w === 'I').length;
-        if(ME && DC.key !== myKey()) { svOpen(); sesTick(); }
+        if(ME && !OSPITE && DC.key !== myKey()) { svOpen(); sesTick(); }
     } catch(e) {}
     return r;
 };
