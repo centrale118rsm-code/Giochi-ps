@@ -939,7 +939,7 @@ html,body,#home{background:#26262b}
             <li data-go="g2"><span>TURNI IN FRANTUMI</span><small id="best2">—</small><small class="pt">PUNTI CON GETTONE ORO</small></li>
             <li data-go="g3"><span>MORTAL PS</span><small id="best3">—</small><small class="pt">PUNTI SOLO ONLINE, CON ORO</small></li>
             <li data-go="g7"><span>PSRally</span><small id="best7"></small><small class="pt nopt">4 TAPPE, CLASSIFICA DEI TEMPI</small></li>
-            <li data-go="g8"><span>RUBATO IL PAZIENTE</span><small id="best8">—</small><small class="pt nopt">STRADE VERE, DA SOLO O ONLINE</small></li>
+            <li data-go="g8"><span>DAI DAI...</span><small id="best8">—</small><small class="pt nopt">STRADE VERE, DA SOLO O ONLINE</small></li>
             <li data-go="g6"><span>CODICE ROSSO</span><small id="best6">—</small><small class="pt nopt">SUPERSTRADA DRITTA, SI CORRE E SI SCHIVA</small></li>
             <!-- 20/12 Mat: Lupo (g4) e Nascondino (g5) tolti dal menu; i file restano (lupo.js, nasc.js) -->
             <li data-go="more"><span>ALTRO…</span><small class="pt nopt">CLASSIFICHE, SFIDA, COPPE, GIOCATORE</small></li>
@@ -955,7 +955,7 @@ html,body,#home{background:#26262b}
         <!-- classifica -->
         <section class="scr hide" id="scrScores">
           <h2 class="blink-slow">CLASSIFICHE</h2>
-          <div class="tabs" id="tabsK"><button class="on" data-k="1" onclick="setRankK(this)">ACCHIAPPA</button><button data-k="2" onclick="setRankK(this)">FRANTUMI</button><button data-k="3" onclick="setRankK(this)">MORTAL</button><button data-k="6" onclick="setRankK(this)">CODICE</button><button data-k="8" onclick="setRankK(this)">RUBATO</button></div>
+          <div class="tabs" id="tabsK"><button class="on" data-k="1" onclick="setRankK(this)">ACCHIAPPA</button><button data-k="2" onclick="setRankK(this)">FRANTUMI</button><button data-k="3" onclick="setRankK(this)">MORTAL</button><button data-k="6" onclick="setRankK(this)">CODICE</button><button data-k="8" onclick="setRankK(this)">DAI DAI</button></div>
           <div class="tabs" id="tabsF"><button class="on" data-f="" onclick="setRankF(this)">TUTTI</button><button data-f="A" onclick="setRankF(this)">AUTISTI</button><button data-f="I" onclick="setRankF(this)">INFERM.</button><button data-f="O" onclick="setRankF(this)">OSPITI</button></div>
           <ol class="rank" id="rank"><li class="muted">ANCORA NESSUNA PARTITA</li></ol>
           <div class="hint">◀▶ CLASSIFICA · Ⓐ SQUADRA · ▲▼ SCORRI · Ⓑ INDIETRO</div>
@@ -980,7 +980,7 @@ html,body,#home{background:#26262b}
           <ul class="how">
             <li>Ogni giorno ricevi <b>3 gettoni d’ORO</b> nel tuo salvadanaio: si accumulano. Solo le partite con l’ORO portano punti alla squadra.</li>
             <li>I gettoni d’<b>ARGENTO</b> sono illimitati: servono per giocare e allenarsi, senza punti.</li>
-            <li>Fanno punti solo <b>Acchiappa il collega</b>, <b>Turni in frantumi</b> e <b>Mortal PS online</b>. PSRally, Rubato il paziente, Codice Rosso e Mortal PS contro il computer sono solo per giocare.</li>
+            <li>Fanno punti solo <b>Acchiappa il collega</b>, <b>Turni in frantumi</b> e <b>Mortal PS online</b>. PSRally, Dai Dai..., Codice Rosso e Mortal PS contro il computer sono solo per giocare.</li>
             <li>Ogni sfida dura 15 giorni, poi ne parte subito un’altra con i punti a zero. Chi ha più punti vince e si porta a casa una <b>coppa</b> nella sala delle coppe.</li>
             <li id="ruleTurno" class="hide"></li>
             <li>Il calendario è il mese vero dei turni.</li>
@@ -1383,7 +1383,7 @@ async function saveGame(game, score, counted) {
 // PAGINA INIZIALE
 // ═══════════════════════════════════════════════════════════════════════════
 let rankF = '', rankK = '1';   // 21/12 Mat: classifica per gioco, solo il punteggio più alto di ognuno (niente somme)
-const GAME_NM = { 1: 'ACCHIAPPA IL COLLEGA', 2: 'TURNI IN FRANTUMI', 3: 'MORTAL PS', 4: 'LUPO IN CENTRALE', 5: 'NASCONDINO 3D', 6: 'CODICE ROSSO', 7: 'PSRally', 8: 'RUBATO IL PAZIENTE' };
+const GAME_NM = { 1: 'ACCHIAPPA IL COLLEGA', 2: 'TURNI IN FRANTUMI', 3: 'MORTAL PS', 4: 'LUPO IN CENTRALE', 5: 'NASCONDINO 3D', 6: 'CODICE ROSSO', 7: 'PSRally', 8: 'DAI DAI...' };
 function setRankK(b) { rankK = b.dataset.k; document.querySelectorAll('#tabsK button').forEach(x => x.classList.toggle('on', x === b)); renderRank(); }
 function setRankF(b) { rankF = b.dataset.f; document.querySelectorAll('#tabsF button').forEach(x => x.classList.toggle('on', x === b)); renderRank(); }
 function renderAll() { renderScore(); renderRank(); renderMe(); try { credTxt(); } catch(e) {} renderRule(); }
@@ -2165,7 +2165,7 @@ function nascOpen() {
     s.onload = () => NASC.open(); s.onerror = () => toast('Gioco non scaricato: controlla la rete');
     document.head.appendChild(s);
 }
-// 29/12 Mat: due giochi separati. CODICE ROSSO (g6) = superstrada dritta, codice-arcade.js; RUBATO IL PAZIENTE (g8) = strade vere, codice.js (window.CR, l'ex «Simulatore»)
+// 29/12 Mat: due giochi separati. CODICE ROSSO (g6) = superstrada dritta, codice-arcade.js; DAI DAI... (g8) = strade vere, codice.js (window.CR, l'ex «Simulatore»)
 function craOpen() {
     if(window.CRA) { CRA.open(); return; }
     const s = document.createElement('script'); s.src = 'codice-arcade.js?v=10';
@@ -2174,7 +2174,7 @@ function craOpen() {
 }
 function crOpen() {
     if(window.CR) { CR.open(); return; }
-    const s = document.createElement('script'); s.src = 'codice.js?v=30';
+    const s = document.createElement('script'); s.src = 'codice.js?v=31';
     s.onload = () => CR.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
