@@ -1,10 +1,10 @@
-// ═══ MENU A CARTUCCE (24/12, Mat: "sistema tutto il menu del portale arcade del Game Boy") ═══
-// Le voci restano quelle di ul#menu: i giochi (data-go="g…") sono cartucce grandi che si sfogliano con ◀▶, le altre voci sono caselle sotto (▼).
-// La figura di ogni gioco è disegnata qui, a 160×100 punti e 4 toni di verde come sullo schermo vero (facce prese da Firebase, mai nel repo).
+// ═══ MENU SEMPLICE (29/12, Mat: "un Game Boy più semplice, funzionale: si fa fatica a capire se sei sulla selezione gioco oppure i comandi sotto") ═══
+// Una lista sola per volta: prima pagina i giochi + ALTRO…, seconda pagina le altre voci. ▲▼ sceglie, A entra, B torna indietro.
+// Sopra ai giochi, se lo schermo è abbastanza alto, la figura del gioco scelto: 160×100 punti e 4 toni di verde (facce prese da Firebase, mai nel repo).
 (function () {
 'use strict';
 const AW = 160, AH = 100, TONI = [[20, 34, 15], [62, 88, 48], [142, 165, 95], [227, 234, 196]], BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const lis = () => [...document.querySelectorAll('#menu li')], isG = li => /^g\d/.test(li.dataset.go), games = () => lis().filter(isG), IM = {};
+const lis = () => [...document.querySelectorAll('#menu li')], isG = li => /^g\d/.test(li.dataset.go), IM = {};
 const im = src => { if(!IM[src]) { const i = IM[src] = new Image(); i.src = src; } const i = IM[src]; return i.complete && i.naturalWidth ? i : null; };
 const buf = document.createElement('canvas'); buf.width = AW; buf.height = AH; const X = buf.getContext('2d', { willReadFrequently: true });
 function toni(cv, k) {   // riduce il disegno a 4 toni con retino (k = contrasto)
@@ -46,29 +46,29 @@ const SCENE = {
     },
     boot(t) { const b = im('mps/piazzale.webp'); if(b) X.drawImage(b, 60 + Math.sin(t * .15) * 60, 30, 1104, 690, 0, 0, AW, AH); else R('#8a9', 0, 0, AW, AH); R('rgba(255,255,255,.1)', 0, 0, AW, AH); }
 };
-const DES = { g1: 'Acchiappa le facce che sbucano dal calendario. Attento ai bordi rossi!', g2: 'Tocca i gruppi di turni uguali e falli esplodere in catena.', g3: 'Combattimento vero tra colleghi: guardia, fiato, colpi alti e bassi.', g6: 'Al volante dell’ambulanza: arcade o sulle strade vere di San Marino.', g7: 'Rally tra fango, guadi e tornanti: 4 tappe a San Marino, anche online.' };
-const TIT = { g1: 'ACCHIAPPA IL COLLEGA', g2: 'TURNI IN FRANTUMI', g3: 'MORTAL PS', g6: 'CODICE ROSSO', g7: 'PSRally' };
-// ── struttura delle cartucce ──
-const ul = document.getElementById('menu'); let cur = 0;
-games().forEach(li => { const g = li.dataset.go, best = li.querySelector('small[id^="best"]'), pt = li.querySelector('small.pt'); li.textContent = '';
-    li.insertAdjacentHTML('afterbegin', `<div class="ca-t">${TIT[g]}</div><div class="ca-a"><canvas width="${AW}" height="${AH}"></canvas><i class="ca-l">◀</i><i class="ca-r">▶</i></div><p class="ca-d">${DES[g]}</p><div class="ca-f"></div>`); li.querySelector('.ca-f').append(best, pt); });
-const dots = document.createElement('div'); dots.className = 'ca-dots'; dots.innerHTML = games().map(() => '<i></i>').join(''); ul.insertBefore(dots, lis().find(li => !isG(li)));
+const main = li => isG(li) || li.dataset.go === 'more', page = () => { const l = lis(), a = main(l[CON.sel]); return l.filter(x => main(x) === a); };
+const art = document.getElementById('mnA'), scrM = document.getElementById('scrMenu'), tit = document.querySelector('#mnT span'), kA = document.querySelector('.abb.a'), kB = document.querySelector('.abb.b');
 const bootCv = document.createElement('canvas'); bootCv.width = AW; bootCv.height = AH; bootCv.className = 'boot-cv'; document.getElementById('scrBoot').prepend(bootCv);
 window.conSel = conSel = function (i) {
-    const l = lis(), gs = games(); CON.sel = (i + l.length) % l.length; const s = l[CON.sel]; if(isG(s)) cur = gs.indexOf(s);
-    l.forEach(x => { x.classList.toggle('sel', x === s); if(isG(x)) x.classList.toggle('cur', gs[cur] === x); }); [...dots.children].forEach((d, j) => d.classList.toggle('on', j === cur)); paint();
+    const l = lis(); CON.sel = (i + l.length) % l.length; const s = l[CON.sel], a = main(s);
+    l.forEach(x => { x.classList.toggle('sel', x === s); x.classList.toggle('show', main(x) === a); });
+    scrM.classList.toggle('alt', !a); tit.textContent = a ? 'SCEGLI UN GIOCO' : 'ALTRO'; labels(); paint();
+    if(s.offsetParent) scrM.scrollTop = page()[0] === s ? 0 : Math.max(0, Math.min(scrM.scrollTop, s.offsetTop - 8), s.offsetTop + s.offsetHeight + 10 - scrM.clientHeight);   // schermi bassi: la riga scelta si vede sempre
 };
-// ◀▶ sfoglia i giochi o le caselle, ▼ scende alle caselle, ▲ torna ai giochi
-window.conMenuKey = function (k) {
-    const l = lis(), gs = games(), ex = l.filter(x => !isG(x)), s = l[CON.sel], at = x => conSel(l.indexOf(x));
-    if(isG(s)) { if(k === 'left') at(gs[(cur + gs.length - 1) % gs.length]); else if(k === 'right') at(gs[(cur + 1) % gs.length]); else if(k === 'down') at(ex[0]); else at(ex[ex.length - 1]); return; }
-    const j = ex.indexOf(s), C = 3; if(k === 'left') at(ex[(j + ex.length - 1) % ex.length]); else if(k === 'right') at(ex[(j + 1) % ex.length]);
-    else if(k === 'up') j < C ? at(gs[cur]) : at(ex[j - C]); else j + C < ex.length ? at(ex[j + C]) : j < C && ex.length > C ? at(ex[ex.length - 1]) : at(gs[cur]);
-};
+window.conMenuKey = function (k) { const p = page(), l = lis(), j = p.indexOf(l[CON.sel]), d = k === 'up' || k === 'left' ? -1 : 1; conSel(l.indexOf(p[(j + d + p.length) % p.length])); };
+window.conMenuBack = function () { const l = lis(); if(main(l[CON.sel])) conShow('boot'); else conSel(l.findIndex(x => x.dataset.go === 'more')); };
+// sotto i tasti c'è scritto che cosa fanno adesso
+function labels() {
+    const ov = document.getElementById('ov'), s = lis()[CON.sel]; let a = 'ENTRA', b = 'INDIETRO';
+    if(ov) { a = 'SCEGLI'; b = 'CHIUDI'; } else if(CON.scr === 'boot') { a = 'INIZIA'; b = ''; } else if(CON.scr === 'menu') { if(isG(s)) a = 'GIOCA'; } else a = { scores: 'SQUADRA', info: 'ADMIN' }[CON.scr] || '';
+    if(kA.dataset.l !== a) kA.dataset.l = a; if(kB.dataset.l !== b) kB.dataset.l = b;
+}
+new MutationObserver(labels).observe(document.getElementById('ovRoot'), { childList: true });
+const _show = conShow; window.conShow = conShow = function () { const r = _show.apply(this, arguments); labels(); paint(); return r; };
 const T0 = Date.now(); function paint() {
-    const t = (Date.now() - T0) / 1000, home = !document.getElementById('home').classList.contains('hide'); if(!home || document.hidden) return;
-    const cv = CON.scr === 'boot' ? bootCv : CON.scr === 'menu' ? games()[cur].querySelector('canvas') : null; if(!cv) return;
-    X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; try { SCENE[CON.scr === 'boot' ? 'boot' : games()[cur].dataset.go](t); } catch(e) { return; } toni(cv, cv === bootCv ? 1.35 : 1.2);
+    const home = !document.getElementById('home').classList.contains('hide'); if(!home || document.hidden) return;
+    let cv = null, sc = 'boot'; if(CON.scr === 'boot') cv = bootCv; else if(CON.scr === 'menu') { const s = lis()[CON.sel]; if(main(s) && art.parentNode.clientHeight > 20) { cv = art; if(isG(s)) sc = s.dataset.go; } } if(!cv) return;
+    X.setTransform(1, 0, 0, 1, 0, 0); X.globalAlpha = 1; try { SCENE[sc]((Date.now() - T0) / 1000); } catch(e) { return; } toni(cv, sc === 'boot' ? 1.35 : 1.2);
 }
 setInterval(paint, 160); conSel(0);
 })();

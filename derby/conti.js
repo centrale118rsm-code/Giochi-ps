@@ -172,7 +172,7 @@ credTxt = function () {
     const r = _ct.apply(this, arguments), g = DC.gold;
     if(g) document.querySelectorAll('.credit').forEach(e => e.textContent += ' + ' + g + ' ORO');
     $('coinSlot').classList.toggle('need', !CRED && !g);
-    const bm = $('bootMsg'); if(bm && derbyOn() && (CRED || g)) bm.textContent = 'PREMI START';
+    const bm = $('bootMsg'); if(bm && derbyOn() && (CRED || g)) bm.textContent = 'PREMI IL TASTO A';
     const el = $('piggy'); if(el) {
         const on = DC.oroOn() && ME;
         el.classList.toggle('hide', !on);
