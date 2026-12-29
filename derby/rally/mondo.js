@@ -25,17 +25,19 @@ export const TAPPE = {
 };
 // velocità e tenuta di ogni fondo: lat = tenuta in curva, acc = spinta, vmax, res = freno del fondo, scu = quanto scuote
 export const FONDI = {
-  asfalto: { nome: 'ASFALTO', lat: 10.5, acc: 6.6, vmax: 42, res: .0, scu: .12, ry: 6.5 },
-  ghiaia: { nome: 'TERRA', lat: 7.4, acc: 5.8, vmax: 37, res: .02, scu: .8, ry: 5 },
-  sabbia: { nome: 'SABBIA', lat: 6.6, acc: 5.2, vmax: 34, res: .05, scu: .55, ry: 4.6 },
-  fango: { nome: 'FANGO', lat: 5.8, acc: 4.9, vmax: 32, res: .05, scu: .7, ry: 4.4 },
-  erba: { nome: 'PRATO', lat: 5.6, acc: 4.6, vmax: 21, res: .12, scu: 1, ry: 4.4 },
+  asfalto: { nome: 'ASFALTO', lat: 13.2, acc: 8.6, vmax: 50, res: .0, scu: .12, ry: 7.5 },
+  ghiaia: { nome: 'TERRA', lat: 9.8, acc: 7.8, vmax: 45, res: .015, scu: .8, ry: 6.2 },
+  sabbia: { nome: 'SABBIA', lat: 8.8, acc: 7.0, vmax: 41, res: .035, scu: .55, ry: 5.8 },
+  fango: { nome: 'FANGO', lat: 8.0, acc: 6.6, vmax: 39, res: .035, scu: .7, ry: 5.6 },
+  erba: { nome: 'PRATO', lat: 6.6, acc: 5.4, vmax: 25, res: .10, scu: 1, ry: 5.0 },
 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const pausa = () => new Promise(r => setTimeout(r, 0));
 
 export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
-  const C = TAPPE[tappa.id], CI = C.cielo, notte = !!C.notte, HW = C.hw, grp = new THREE.Group(), usati = [];
+  // opt.clima: 0 della tappa, 1 sole, 2 pioggia, 3 nebbia, 4 notte, 5 cambia lungo la tappa (sole, pioggia, sera, buio)
+  const C0 = TAPPE[tappa.id], cli = opt.clima || 0, GIO = C0.notte ? { ...TAPPE.piandavello.cielo } : C0.cielo, BUI = { ...TAPPE.sanmarino.cielo, az: GIO.az }, C = { ...C0, notte: cli >= 4 ? true : cli ? false : C0.notte, cielo: cli === 4 ? BUI : cli === 0 ? C0.cielo : cli === 5 ? { ...GIO, el: Math.min(GIO.el, 26) } : GIO };
+  if(cli === 1) C.bagnato = 0; const CI = C.cielo, notte = !!C.notte, HW = C.hw, grp = new THREE.Group(), usati = [];
   let seme = 118 + tappa.len; const rnd = () => { seme = (seme * 16807) % 2147483647; return seme / 2147483647; }, rr = (a, b) => a + (b - a) * rnd();
   const geo = g => { usati.push(g); return g; }, mat = m => { usati.push(m); return m; };
   const tela = (w, h, f, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = opt.aniso; if(rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; usati.push(t); return t; };
@@ -142,6 +144,7 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
   // ── luci e nebbia condivise ──
   const nebC = new THREE.Color(CI.neb), U = { uT: { value: 0 }, uSole: { value: soleV }, uSoleC: { value: new THREE.Color(CI.sole).multiplyScalar(CI.solI / 3) }, uSu: { value: new THREE.Color(CI.su) }, uGiu: { value: new THREE.Color(CI.giu) }, uNeb: { value: nebC }, uNebD: { value: CI.nebD }, uLuce: { value: new THREE.Color(CI.sole).lerp(new THREE.Color(CI.amb), .45).multiplyScalar(CI.luce) }, uNuv: { value: TX.nuvole }, uCop: { value: CI.nuv }, uNotte: { value: notte ? 1 : 0 }, uFaro: { value: new THREE.Vector3() }, uFaroD: { value: new THREE.Vector3(0, 0, -1) } };
   const NEB_V = 'varying float vDist;', NEB_F = 'uniform vec3 uNeb; uniform float uNebD; varying float vDist; vec3 neb(vec3 c){ float f=1.-exp(-uNebD*uNebD*vDist*vDist); return mix(c,uNeb,f); }';
+  const NB = new THREE.FogExp2(CI.neb, CI.nebD), BAG = { value: C.bagnato || 0 }, PIO = { value: 0 };
   const FARO = 'uniform vec3 uFaro; uniform vec3 uFaroD; uniform float uNotte; float faro(vec3 p){ if(uNotte<.5) return 0.; vec3 d=p-uFaro; float l=length(d); return smoothstep(.80,.97,dot(d/l,uFaroD))*22./(8.+l*.55+l*l*.012); }';
   const FINE = '\n#include <tonemapping_fragment>\n\n#include <colorspace_fragment>';
   const cieloF = 'uniform vec3 uSole,uSoleC,uSu,uGiu; uniform float uCop; vec3 ciel(vec3 d){ float h=max(d.y,0.); vec3 c=mix(uGiu,uSu,1.-exp(-h*3.4)); float s=max(dot(d,uSole),0.); c+=uSoleC*(pow(s,9.)*.18+pow(s,220.)*.9); return c; }';
@@ -150,11 +153,11 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
   // ── terreno ──
   const terM = mat(new THREE.MeshLambertMaterial());
   terM.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U, { tA: { value: TX[C.mat[0]] }, tB: { value: TX[C.mat[1]] }, tC: { value: TX[C.mat[2]] }, tE: { value: TX.erba }, tR: { value: TX.roccia }, uHW: { value: HW }, uErba: { value: new THREE.Vector3(...C.erba) }, uSec: { value: C.secco }, uBag: { value: C.bagnato || 0 }, uSab: { value: mare ? 1 : 0 } });
+    Object.assign(s.uniforms, U, { tA: { value: TX[C.mat[0]] }, tB: { value: TX[C.mat[1]] }, tC: { value: TX[C.mat[2]] }, tE: { value: TX.erba }, tR: { value: TX.roccia }, uHW: { value: HW }, uErba: { value: new THREE.Vector3(...C.erba) }, uSec: { value: C.secco }, uBag: BAG, uPio: PIO, uSab: { value: mare ? 1 : 0 } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aE; attribute float aO; attribute vec3 aS; varying float vE; varying float vO; varying vec3 vS; varying vec3 vP; varying vec3 vNN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aE; vO=aO; vS=aS; vP=position; vNN=normal;');
     const asf = C.mat.map(m => m === 'asfalto' ? '1.' : '0.').join(','), fan = C.mat.map(m => m === 'fango' ? '1.' : '0.').join(','), sab = C.mat.map(m => m === 'sabbia' ? '1.' : '0.').join(','), sc = C.mat.map(m => ({ asfalto: '.22', ghiaia: '.34', sabbia: '.20', fango: '.24' })[m]);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vE; varying float vO; varying vec3 vS; varying vec3 vP; varying vec3 vNN; uniform sampler2D tA,tB,tC,tE,tR,uNuv; uniform float uHW,uSec,uBag,uSab,uT; uniform vec3 uErba; ${cieloF} vec3 lucido;
+      varying float vE; varying float vO; varying vec3 vS; varying vec3 vP; varying vec3 vNN; uniform sampler2D tA,tB,tC,tE,tR,uNuv; uniform float uPio,uHW,uSec,uBag,uSab,uT; uniform vec3 uErba; ${cieloF} vec3 lucido;
       vec3 du(sampler2D t, vec2 p, float n){ return mix(texture2D(t,p).rgb, texture2D(t,p.yx*.37+.31).rgb, n); }`)
       .replace('#include <map_fragment>', `
       vec2 w=vP.xz; float n1=texture2D(uNuv,w*.021).r, n2=texture2D(uNuv,w*.13+.4).r, n3=texture2D(uNuv,w*.0043).r; float nm=smoothstep(.35,.6,n1);
@@ -169,7 +172,7 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
       vec3 cig=mix(du(tB,w*.3,nm)*.8, st, .35)*mix(vec3(1.),vec3(.86,.8,.66),1.-uSab); float mC=(1.-smoothstep(.3,mix(3.0,9.,uSab),bordo+n2*2.))*.8;
       float rip=1.-normalize(vNN).y; vec3 ro=du(tR,vec2(w.x+w.y,vP.y)*.13,nm); vec3 ter=mix(er,ro*vec3(.95,.9,.8),smoothstep(.16,.34,rip+(n2-.5)*.12));
       vec3 col=mix(mix(ter,cig,mC),st,mS); col*=1.-vO*.62; lucido=vec3(0.);
-      float bagn=mS*(uBag*asf*smoothstep(.3,.6,n1+.25*n2)+fan*.5*smoothstep(.42,.66,n2)); col*=1.-.42*bagn;
+      col*=1.-.26*uPio; float bagn=mS*(uBag*asf*smoothstep(.3,.6,n1+.25*n2)+fan*(.5+.5*uPio)*smoothstep(.42-.2*uPio,.66,n2)+(1.-asf)*uPio*.45*smoothstep(.45,.7,n2)); col*=1.-.42*bagn;
       vec3 V=normalize(vP-cameraPosition); vec3 Nn=normalize(vec3((n2-.5)*.10,1.,(n1-.5)*.10)); vec3 rf=reflect(V,Nn); rf.y=abs(rf.y); float fr=pow(1.-max(dot(-V,Nn),0.),4.); lucido=ciel(rf)*bagn*(fr*.85+.03)*(1.-vO*.5);
       diffuseColor.rgb=col;`).replace('#include <normal_fragment_maps>', opt.basso ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
  { float hh=dot(diffuseColor.rgb,vec3(.33)), vic=clamp(1.-length(vViewPosition)/38.,0.,1.); vec3 pp=-vViewPosition, dx=dFdx(pp), dy=dFdy(pp), r1=cross(dy,normal), r2=cross(normal,dx); float dt=dot(dx,r1); vec2 dh=clamp(vec2(dFdx(hh),dFdy(hh))*.20*vic,-.02,.02); normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2)); }`).replace('#include <opaque_fragment>', 'outgoingLight+=lucido;\n#include <opaque_fragment>');
@@ -320,11 +323,19 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
 
   // ── luci ──
   const sole = new THREE.DirectionalLight(CI.sole, CI.solI); sole.castShadow = !opt.basso; sole.shadow.mapSize.set(2048, 2048); Object.assign(sole.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 160 }); sole.shadow.bias = -.0012; sole.shadow.normalBias = .05; sole.shadow.radius = 2.2; const volta = new THREE.HemisphereLight(CI.amb, CI.terra, CI.ambI * (notte ? 1 : 1.25)); sole.layers.enable(1); volta.layers.enable(1); grp.add(sole, sole.target, volta);
+  // pioggia: righe d'acqua intorno alla telecamera, inclinate dalla velocità
+  let pioM = null, pioU = null; if(cli === 2 || cli === 5) { const n = opt.basso ? 500 : 1300, p = new Float32Array(n * 6), e = new Float32Array(n * 2); for(let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); p.set([x, y, z, x, y, z], i * 6); e[i * 2 + 1] = 1; } const g = geo(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aE', new THREE.BufferAttribute(e, 1));
+    pioU = { uV: { value: new THREE.Vector2() } }; pioM = new THREE.LineSegments(g, sh({ transparent: true, depthWrite: false, uniforms: { ...pioU, uPio: PIO }, vertexShader: 'attribute float aE; uniform float uT; uniform vec2 uV; varying float vA; void main(){ vec3 B=vec3(26.,15.,26.); vec3 v=vec3(1.4,-13.,.8); vec3 p=mod(position*B+v*uT-cameraPosition,B)-B*.5+cameraPosition; p-=(v-vec3(uV.x,0.,uV.y))*aE*.034; vA=(1.-aE*.8); vec4 q=viewMatrix*vec4(p,1.); vA*=smoothstep(.4,1.6,-q.z)*smoothstep(15.,5.,-q.z); gl_Position=projectionMatrix*q; }', fragmentShader: `uniform float uPio,uNotte; varying float vA; void main(){ gl_FragColor=vec4(mix(vec3(.74,.80,.86),vec3(.32,.38,.48),uNotte),vA*uPio*.42); ${FINE} }` })); pioM.frustumCulled = false; pioM.renderOrder = 5; grp.add(pioM); }
+  const col3 = (a, b, k, o) => o.setHex(a).lerp(T3.setHex(b), k), T3 = new THREE.Color(), GR = new THREE.Color(), kl = { g: -1, p: -1, n: -1 };
+  function clima(g, p, n) { if(cli === 0) return; if(Math.abs(g - kl.g) + Math.abs(p - kl.p) + Math.abs(n - kl.n) < .004) return; Object.assign(kl, { g, p, n }); const b = cli === 4 || cli === 5 ? 1 - g : 0, A = CI, S = x => lerp(A[x], BUI[x], b), sera = cli === 5 ? 4 * b * (1 - b) * (1 - p * .7) : 0, grig = (c, k) => { const l = c.r * .3 + c.g * .5 + c.b * .2; c.lerp(GR.setRGB(l * .92, l * .97, l * 1.02), k); };
+    const cop = clamp(p * .8 + n * .75, 0, 1); col3(A.su, BUI.su, b, U.uSu.value); col3(A.giu, BUI.giu, b, U.uGiu.value); if(sera > .01) U.uGiu.value.lerp(T3.setHex(0xf09a58), sera * .55); grig(U.uSu.value, cop); U.uSu.value.lerp(U.uGiu.value, cop * .5); grig(U.uGiu.value, cop * .8); U.uSu.value.multiplyScalar(1 - p * .28); U.uGiu.value.multiplyScalar(1 - p * .22);
+    col3(A.neb, BUI.neb, b, U.uNeb.value); if(sera > .01) U.uNeb.value.lerp(T3.setHex(0xd8a27c), sera * .4); grig(U.uNeb.value, cop * .8); U.uNeb.value.multiplyScalar(1 - p * .18); U.uNebD.value = S('nebD') + p * .0032 + n * (opt.basso ? .012 : .0145); NB.color.copy(U.uNeb.value); NB.density = U.uNebD.value; U.uCop.value = clamp(S('nuv') + p * .5 + n * .3, 0, 1.05); U.uNotte.value = clamp((b - .45) * 5, 0, 1);
+    const li = S('solI') * (1 - cop * .86); col3(A.sole, BUI.sole, b, sole.color); if(sera > .01) sole.color.lerp(T3.setHex(0xff8a4a), sera * .6); sole.intensity = li; U.uSoleC.value.copy(sole.color).multiplyScalar(li / 3); col3(A.amb, BUI.amb, b, volta.color); col3(A.terra, BUI.terra, b, volta.groundColor); volta.intensity = lerp(A.ambI * 1.25, BUI.ambI, b) * (1 + cop * .25); U.uLuce.value.copy(sole.color).lerp(volta.color, .45 + cop * .4).multiplyScalar(S('luce') * (1 - cop * .28)); BAG.value = Math.max(C.bagnato || 0, p * .95); PIO.value = p; }
   // ostacoli in caselle da 12 m; pozze in caselle da 8 m
   const OH = new Map(), PH = new Map(), metti = (H, c, o, r) => { for(let a = Math.floor((o.x - r) / c); a <= Math.floor((o.x + r) / c); a++) for(let b = Math.floor((o.z - r) / c); b <= Math.floor((o.z + r) / c); b++) { const k = hk(a, b); (H.get(k) || H.set(k, []).get(k)).push(o); } };
   for(const o of ostacoli) metti(OH, 12, o, o.r + 2); for(const p of pozze) metti(PH, 8, p, p.r * p.el);
   const vuoto = [];
-  const W = { grp, C, LEN, N, HW, PART, ARR, px, pz, py, hx, hz, ka, alt, curve, bar, notte, U, soleV, sole, nebC, tappa, guadi: GU, laghi: LA, glow, X0, Z0,
+  const W = { clima, nebbia: NB, pioggia(x, z) { if(pioU) pioU.uV.value.set(x, z); }, presa: cli === 2 ? .92 : cli === 5 ? .95 : 1, grp, C, LEN, N, HW, PART, ARR, px, pz, py, hx, hz, ka, alt, curve, bar, notte, U, soleV, sole, nebC, tappa, guadi: GU, laghi: LA, glow, X0, Z0,
     fondoA, ostacoli: (x, z) => OH.get(hk(Math.floor(x / 12), Math.floor(z / 12))) || vuoto,
     // profondità dell'acqua in un punto; .tp 1 = fango
     acqua(x, z, y, o) { o.d = 0; o.tp = 0; for(const g of GU) { const dx = x - g.x, dz = z - g.z; if(Math.abs(dx * g.fx + dz * g.fz) < g.w + 5 && Math.abs(dx * g.rx + dz * g.rz) < 46) o.d = Math.max(o.d, g.liv - y); } for(const l of LA) if(Math.hypot(x - l.x, z - l.z) < l.r + 4) o.d = Math.max(o.d, l.liv - y); if(o.d <= 0) { o.d = 0; for(const p of PH.get(hk(Math.floor(x / 8), Math.floor(z / 8))) || vuoto) { const dx = x - p.x, dz = z - p.z, u = (dx * p.fx + dz * p.fz) / p.el, w = -dx * p.fz + dz * p.fx; if(u * u + w * w < p.r * p.r * .8) { o.d = .1; o.tp = p.tp; o.pz = true; } } } else o.pz = false; return o; },
