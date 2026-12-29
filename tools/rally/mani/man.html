@@ -1,0 +1,14 @@
+<body style="margin:0;background:#5a5"><script type="importmap">{"imports":{"three":"./package/build/three.module.js","three/addons/":"./package/examples/jsm/"}}</script><script type="module">
+import * as T from 'three'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+// manica della divisa: polsino in alto, gomito in basso; largo 0.26, alto 0.52
+const R=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); R.setPixelRatio(2); R.setSize(320,640); R.toneMapping=T.ACESFilmicToneMapping; R.shadowMap.enabled=true; document.body.append(R.domElement);
+const S=new T.Scene(); S.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture; S.environmentIntensity=.4; const L=new T.DirectionalLight(0xfff4e6,2.7); L.position.set(-.35,.5,.45); L.castShadow=true; L.shadow.mapSize.set(2048,2048); Object.assign(L.shadow.camera,{left:-.4,right:.4,top:.4,bottom:-.4,near:.01,far:2}); L.shadow.normalBias=.003; S.add(L);
+const C=new T.OrthographicCamera(-.13,.13,.26,-.26,.01,3); C.position.z=1;
+const g=new T.CylinderGeometry(1,1,.52,220,420,true), p=g.attributes.position, col=new Float32Array(p.count*3);
+const h=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s);}, n=(x,y,z)=>{const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z);let a=x-X,b=y-Y,c=z-Z;a=a*a*(3-2*a);b=b*b*(3-2*b);c=c*c*(3-2*c);const m=(u,v,t)=>u+(v-u)*t;return m(m(m(h(X,Y,Z),h(X+1,Y,Z),a),m(h(X,Y+1,Z),h(X+1,Y+1,Z),a),b),m(m(h(X,Y,Z+1),h(X+1,Y,Z+1),a),m(h(X,Y+1,Z+1),h(X+1,Y+1,Z+1),a),b),c);};
+for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),t=(.26-y)/.52; let r=.037+.05*Math.pow(t,.8); const banda=t>.2&&t<.31, pol=t<.045;
+ let w=0; if(!pol){ const w1=Math.abs(n(x*2.2+y*9,y*24+x*3.5,z*2.2)*2-1); w=(1-w1)*(1-w1)*.011*Math.min(1,(t-.045)*9)+n(x*5,y*30,z*5)*.004; } else r*=.9+.03*Math.sin(t*900);
+ if(banda) {w=w*.55+.0012;} r+=w-.004*Math.exp(-Math.pow((t-.05)/.02,2)); const cx=Math.sin(t*3)*.006;
+ p.setXYZ(i,x*r+cx,y,z*r); const c=new T.Color(banda?0xc4c8ca:pol?0x1d2f5c:(t>.18&&t<.33)?0x1d2f5c:0xf0650e); const k=.93+.12*n(x*30,y*160,z*30); col.set([c.r*k,c.g*k,c.b*k],i*3); }
+g.setAttribute('color',new T.BufferAttribute(col,3)); g.computeVertexNormals(); const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.78})); m.castShadow=m.receiveShadow=true; S.add(m); R.render(S,C); window.pronto=1;
+</script>
