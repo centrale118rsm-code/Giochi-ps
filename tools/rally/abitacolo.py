@@ -1,5 +1,5 @@
 # Dalla foto dell'interno (che NON sta nel repo) ricava abitacolo.webp (parabrezza trasparente,
-# senza volante) e volante.webp. Uso: python3 abitacolo.py foto.jpg cartella_uscita
+# senza volante né leva), volante.webp e leva.webp. Uso: python3 abitacolo.py foto.jpg cartella_uscita
 import sys, cv2, numpy as np
 from PIL import Image, ImageOps
 a = np.array(ImageOps.exif_transpose(Image.open(sys.argv[1])).convert('RGB')); H, W = a.shape[:2]; Y0, Y1 = 330, 1950
@@ -26,8 +26,17 @@ buchi = [
 B = np.maximum.reduce([masc(tondo(b, 6), 1.2) for b in buchi]); R = A * (1 - B)
 lum = lambda x, k, g: 255 * np.clip((x / 255.) ** g * k, 0, 1)
 S = 1024 / W
-r = 320; v = lum(a[C[1] - r:C[1] + r, C[0] - r:C[0] + r].astype(np.float32), 1.12, .74); al = R[C[1] - r:C[1] + r, C[0] - r:C[0] + r]
+# nella foto le ruote erano sterzate (volante girato di un quarto): qui si raddrizza, si porta l'ovale a cerchio e il mozzo al centro
+r = 320; GI = np.radians(94); yy, xx = np.mgrid[0:640, 0:640].astype(np.float32) - 319.5; dx = xx * np.cos(GI) - yy * np.sin(GI); dy = xx * np.sin(GI) + yy * np.cos(GI); q = np.clip((np.hypot(xx, yy) / 302 - .30) / .56, 0, 1); q = 1 - q * q * (3 - 2 * q)
+mx = (584 + dx - 4 * q).astype(np.float32); my = (1515 + dy * 287 / 302 - 33 * q).astype(np.float32); g_ = lambda m: cv2.remap(m, mx, my, cv2.INTER_CUBIC)
+v = lum(np.clip(g_(a.astype(np.float32)), 0, 255), 1.12, .74); al = np.clip(g_(R), 0, 1)
 Image.fromarray(np.dstack([v, al * 255]).clip(0, 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(sys.argv[2] + '/volante.webp', quality=88)
+# leva del cambio ritagliata a parte (si muove con la marcia); sotto si ricostruisce la plancia
+lv = [(620 + x / 2.208, 800 + y / 2.208) for x, y in [(155, 135), (165, 104), (190, 84), (222, 79), (255, 86), (280, 108), (289, 140), (285, 172), (272, 205), (268, 240), (263, 262), (268, 300), (276, 350), (262, 372), (215, 378), (180, 362), (182, 300), (184, 268), (172, 240), (166, 205), (160, 170)]]
+LV = masc(tondo([(x / S, y / S + Y0) for x, y in lv], 6), 1.2); bx = [round(680 / S), round(825 / S) + Y0, round(770 / S), round(975 / S) + Y0]
+giu = np.clip((975 / S + Y0 - np.arange(H)) / (34 / S), 0, 1)[:, None]; lf = np.dstack([lum(a.astype(np.float32), 1.25, .74), LV * giu * 255]).clip(0, 255).astype(np.uint8)
+Image.fromarray(lf[bx[1]:bx[3], bx[0]:bx[2]]).resize((180, 300), Image.LANCZOS).save(sys.argv[2] + '/leva.webp', quality=88)
+ml = cv2.dilate(((LV > .03) * 255).astype(np.uint8), np.ones((13, 13))); sl = np.s_[bx[1] - 60:bx[3] + 60, bx[0] - 60:bx[2] + 60]; a = a.copy(); a[sl] = cv2.inpaint(a[sl].copy(), ml[sl], 9, cv2.INPAINT_TELEA)
 # dietro al volante si ricostruisce la plancia
 m = ((R > .03) * 255).astype(np.uint8); m = cv2.dilate(m, np.ones((21, 21))); m[(V > .02)] = 0
 s = cv2.resize(a, (W // 2, H // 2), interpolation=cv2.INTER_AREA); f = cv2.inpaint(s, cv2.resize(m, (W // 2, H // 2), interpolation=cv2.INTER_NEAREST), 7, cv2.INPAINT_TELEA); f = cv2.resize(f, (W, H), interpolation=cv2.INTER_CUBIC)
