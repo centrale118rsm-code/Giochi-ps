@@ -1004,10 +1004,11 @@ html,body,#home{background:#26262b}
 // ═══════════════════════════════════════════════════════════════════════════
 // IMPOSTAZIONI
 // ═══════════════════════════════════════════════════════════════════════════
+const G2_MAX = 180000;                              // Turni in frantumi: con i +2 secondi una partita dura al massimo 3 minuti (29/12: nel finale IN FERIE non finiva mai)
 const DAYS = 15;                                    // durata della sfida dalla prima partita
 const PW_HASH = '92124694a8ea17070e28743d787225a4e588435c4b53a905d8422a58b2a8c685';   // sha256('pw118|' + password per entrare nel Derby)
 const ADMIN_HASH = 'b1154345d5504d24fac07a2a1fe67fa8040def9ea46d2a86dc34c8195d513681';   // sha256('pw118|' + password dell'area admin), come nelle app
-const MAX_SCORE = { 1: 20000, 2: 200000, 3: 1200, 4: 300, 5: 900, 6: 60000, 7: 30000 };            // oltre: partita non valida (punteggio impossibile)
+const MAX_SCORE = { 1: 20000, 2: 5000000, 3: 1200, 4: 300, 5: 900, 6: 60000, 7: 30000 };            // oltre: partita non valida (punteggio impossibile)
 const TEAM = { A: { name: 'Autisti', up: 'AUTISTI', color: '#dc2626' }, I: { name: 'Infermieri', up: 'INFERMIERI', color: '#1d4ed8' } };
 const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const WD = ['DOM','LUN','MAR','MER','GIO','VEN','SAB'];
@@ -1696,7 +1697,7 @@ function endGame(timeUp) {
         ${rec ? '<span class="rec blink">★ NUOVO RECORD ★</span>' : ''}
         ${g.cut ? `<p style="color:#f87171"><b>TEMPO IN TURNO FINITO</b>: ${turnoMin()} minuti usati, si riprende a fine turno.</p>` : ''}
         <div class="big" style="color:${TEAM[ME.t].color}">${fmt(g.score)}</div>
-        <p>${counted ? (g.score > 0 ? `+${fmt(g.score)} punti agli <b>${TEAM[ME.t].up}</b>` : 'Nessun punto questa volta') : isOver() ? 'Sfida finita: partita di allenamento, i punti non contano' : 'Gettone d’<b>ARGENTO</b>: allenamento, i punti non contano. Per i punti serve un gettone d’<b>ORO</b>.'}</p>
+        <p>${g.score > MAX_SCORE[g.n] ? 'Punteggio fuori limite: <b>NON salvato</b>. Fai una foto e avvisa chi gestisce il Derby.' : counted ? (g.score > 0 ? `+${fmt(g.score)} punti agli <b>${TEAM[ME.t].up}</b>` : 'Nessun punto questa volta') : isOver() ? 'Sfida finita: partita di allenamento, i punti non contano' : 'Gettone d’<b>ARGENTO</b>: allenamento, i punti non contano. Per i punti serve un gettone d’<b>ORO</b>.'}</p>
         <div class="st">${g.n === 1 ? `<div><b>${g.hits}</b>colleghi presi</div><div><b>${g.bad}</b>facce rosse</div>` : `<div><b>${g.hits}</b>turni esplosi</div><div><b>${g.bigGroup || 0}</b>gruppo più grande</div>`}<div><b>${g.best}</b>serie migliore</div></div>
         <p class="credit" style="font-family:var(--px);font-size:.6rem;margin-top:6px">GETTONI 0</p>
         <button class="btn sec" id="coinAgain">🪙 INSERISCI GETTONE</button>
@@ -1939,7 +1940,7 @@ function g2Explode(cells, kind, x, y) {
     const pts = Math.round(base * comboMult() * (G.fz ? 2 : 1));
     addScore(pts); G.hits += n; G.bigGroup = Math.max(G.bigGroup || 0, kind === 'grp' ? n : 0);
     floatTxt(x - br.left, y - br.top, '+' + pts, n >= 8 || kind !== 'grp' ? 'gold' : '');
-    if(kind === 'grp' && n >= 8) { G.extra += 2000; boardMsg('+2 secondi!'); }
+    if(kind === 'grp' && n >= 8 && G.dur + G.extra + 2000 <= G2_MAX) { G.extra += 2000; boardMsg('+2 secondi!'); }
     else if(kind === 'bomb') boardMsg('BOOM!');
     else if(kind === 'lamp') boardMsg('⚡ GIORNATA SALTATA!');
     // schegge con il colore dei turni (poche se il gruppo è grande, il telefono non rallenta)
