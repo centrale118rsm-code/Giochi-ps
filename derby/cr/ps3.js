@@ -3,9 +3,9 @@
 // Cielo con nuvole e sole veri, ombre, asfalto e prato rifatti, alberi veri, auto con carrozzeria e riflessi,
 // panorama fino al Titano, ambulanza e abitacolo di PSRally, bagliori e scia di velocità (lente.js).
 // Si accende e si spegne al volo: i pezzi vecchi restano al loro posto, solo nascosti (layers), per PS1 e grafica leggera.
-import { lente } from '../rally/lente.js?v=10';
-import { officina, MEZZI } from '../rally/mezzo.js?v=10';
-import { effetti } from '../rally/effetti.js?v=10';
+import { lente } from '../rally/lente.js?v=11';
+import { officina, MEZZI } from '../rally/mezzo.js?v=11';
+import { effetti } from '../rally/effetti.js?v=11';
 
 const PI = Math.PI, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, r = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v); return lerp(lerp(r(i, j), r(i + 1, j), su), lerp(r(i, j + 1), r(i + 1, j + 1), su), sv); };
@@ -155,7 +155,8 @@ export function ps3Install(THREE, TX, C) {
     fragmentShader: `uniform sampler2D tM; uniform vec3 uLuce; varying vec2 vU; varying float vC; varying vec3 vW; ${NEB_F} ${FARO} void main(){ vec4 t=texture2D(tM,vU); if(t.a<${o.taglio}) discard; vec3 c=t.rgb*vC; c*=uLuce*${o.forza}+vec3(1.,.93,.8)*faro(vW)*.55; gl_FragColor=vec4(neb(c),1.); ${FINE} }` });
   const ombraM = (tex, nc, nr) => sh({ side: THREE.DoubleSide, uniforms: { tM: { value: tex } }, vertexShader: `attribute vec4 aP; attribute vec3 aQ; varying vec2 vU; uniform vec3 uSole; void main(){ vec3 c=aP.xyz; vec2 f=normalize(uSole.xz); vec3 r=vec3(f.y,0.,-f.x); vec3 p=c+r*position.x*aP.w+vec3(0.,position.y*aQ.x,0.); float t=aQ.y; vU=(vec2(mod(t,${nc}.),${nr - 1}.-floor(t/${nc}.))+vec2(position.x+.5,position.y))/vec2(${nc}.,${nr}.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
     fragmentShader: '#include <common>\n#include <packing>\nuniform sampler2D tM; varying vec2 vU; void main(){ if(texture2D(tM,vU).a<.45) discard; gl_FragColor=packDepthToRGBA(gl_FragCoord.z); }' });
-  { let seme = 118; const rnd = () => { seme = (seme * 16807) % 2147483647; return seme / 2147483647; }, rr = (a, b) => a + (b - a) * rnd(), A = [], TIPI = [9.5, 11, 10, 10.5, 8.8, 3.2, 2.3, 7], pianta = (x, y, z, t, k) => { const h = TIPI[t] * k; A.push({ x, y: y - .12, z, w: h, h, t, c: rr(.8, 1.15) }); };
+  { let seme = 118; const rnd = () => { seme = (seme * 16807) % 2147483647; return seme / 2147483647; }, rr = (a, b) => a + (b - a) * rnd(), A = [], TIPI = [9.5, 11, 10, 10.5, 8.8, 3.2, 2.3, 7], pianta = (x, y, z, t, k) => { const h = TIPI[t] * k; A.push({ x, y: y - .12, z, w: rnd() < .5 ? h : -h, h, t, c: rr(.8, 1.15) }); };
+    for(const a of C.viali || []) pianta(a.x, a.z + .1, -a.y, a.t, a.k);
     for(const a of C.pines) pianta(a.x, a.y, a.z, rnd() < .42 ? 4 : rnd() < .4 ? 3 : [0, 1, 2, 7][rnd() * 4 | 0], a.s * .72 + .1);
     for(const a of C.bushes) pianta(a.x, a.y, a.z, rnd() < .75 ? 5 : 6, a.s * .8 + .1);
     // boschi e filari dietro la strada

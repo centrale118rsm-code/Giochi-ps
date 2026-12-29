@@ -440,11 +440,11 @@ function build() {
 function fail(msg) { const e = $('crErr'); e.querySelector('p').textContent = msg; e.hidden = false; $('crMenu').hidden = true; }
 
 // grafica PS3 (Mat 29/12): file a parte con le immagini di PSRally; se non arriva si gioca con quella leggera
-let ps3P = null, OSPM = null, BORM = null;
+let ps3P = null, OSPM = null, BORM = null, GENM = null;
 function ps3Load() {
     if(PS3TX) return Promise.resolve(true);
     return ps3P || (ps3P = (async () => {
-        try { const m = await import('./cr/ps3.js?v=2'); PS3TX = await m.carica(THREE, 8); PS3M = m; return true; }
+        try { const m = await import('./cr/ps3.js?v=3'); PS3TX = await m.carica(THREE, 8); PS3M = m; return true; }
         catch(e) { console.warn('ps3', e); ps3P = null; return false; }
     })());
 }
@@ -460,8 +460,9 @@ async function open() {
     const gfx3 = (() => { try { return (localStorage.getItem('derby118_cr_gfx3') || 'ps3') === 'ps3'; } catch(e) { return true; } })();
     const carico3 = gfx3 && !inited ? ps3Load() : null;   // si scarica insieme alle strade
     // l'Ospedale di Stato com'è davvero (foto di Mat 29/12): se il file non arriva resta la pianta semplice
-    if(!OSPM) { try { OSPM = await import('./cr/ospedale.js?v=1'); } catch(e) { console.warn('ospedale', e); OSPM = {}; } }
-    if(!BORM) { try { BORM = await import('./cr/bordi.js?v=1'); } catch(e) { console.warn('bordi', e); BORM = {}; } }
+    if(!OSPM) { try { OSPM = await import('./cr/ospedale.js?v=2'); } catch(e) { console.warn('ospedale', e); OSPM = {}; } }
+    if(!BORM) { try { BORM = await import('./cr/bordi.js?v=2'); } catch(e) { console.warn('bordi', e); BORM = {}; } }
+    if(!GENM) { try { GENM = await import('./cr/gente.js?v=1'); } catch(e) { console.warn('gente', e); GENM = {}; } }
     if(!PS1M) { try { PS1M = await import('./cr/ps1.js?v=3'); } catch(e) { console.warn('ps1', e); PS1M = {}; } }
     // le strade vere di San Marino (OpenStreetMap), scaricate una volta
     if(!ROADS) {
@@ -748,7 +749,10 @@ const roadName=k=>ENM[k]>=0?R.names[ENM[k]]:(ECLS[k]===0?'Superstrada':'');
 // castelli (per i cartelli) e ospedale
 const CAST=R.C.map(c=>{ const ne=nearestEdge(c[1]/10,c[2]/10,3); return {n:c[0]==='Città'?'CITTÀ':c[0].toUpperCase(), D:dijkstra([[EA[ne.k],0],[EB[ne.k],0]])}; });
 // Pronto Soccorso: si entra da Via Vittorio Scialoja (viali dell'ospedale), il punto è l'ingresso del PS
-const HOSP=(()=>{ const hx=R.H[0]/10, hy=R.H[1]/10; let ne=nearestEdge(hx,hy,5);
+// Mat 29/12: il Pronto Soccorso vero è dentro il padiglione curvo dell'ospedale (cr/ospedale.js), attraversato da Via La Toscana
+const PSN=OSPM&&OSPM.PS&&Math.hypot(R.H[0]/10+302.2,R.H[1]/10-1133)<=5?OSPM.PS:null;
+const HOSP=(()=>{ const hx=R.H[0]/10, hy=R.H[1]/10; let ne=nearestEdge(PSN?PSN.x:hx,PSN?PSN.y:hy,5);
+  if(PSN){ const o=at(2*ne.k,ne.s,{}), sd=[[EA[ne.k],ne.s]]; if(!(EFL[ne.k]&1)) sd.push([EB[ne.k],ELEN[ne.k]-ne.s]); return {edges:new Set([ne.k]),k:ne.k,s:ne.s,x:o.x,y:o.y,D:dijkstra(sd),sd}; }
   const edges=new Set(); for(let k=0;k<EN;k++){ if(ENM[k]>=0&&/Scialoja/.test(R.names[ENM[k]])) edges.add(k); }
   // il punto sulla Via Scialoja più vicino al Pronto Soccorso
   if(edges.size){ let b={d:1e9}; const tmp={}; for(const k of edges){ const p=EPT[k], cu=ECU[k];
@@ -965,7 +969,7 @@ const TER=(()=>{ if(!QZ) return null; const C=32, FAR=25.5, G=new Map(), S=[], o
       const ux=dx/L, uy=dy/L, n=S.length; S.push(k,ax,ay,ux,uy,L,z[i],z[i+1],sideSlope(k,i,uy,-ux),sideSlope(k,i+1,uy,-ux),hw,cu[i]);
       for(let a=Math.floor((Math.min(ax,ax+dx)-w)/C);a<=Math.floor((Math.max(ax,ax+dx)+w)/C);a++) for(let b=Math.floor((Math.min(ay,ay+dy)-w)/C);b<=Math.floor((Math.max(ay,ay+dy)+w)/C);b++){ const q=a*100003+b; let l=G.get(q); if(!l) G.set(q,l=[]); l.push(n); } } }
   const F=Float32Array.from(S), cK=new Int32Array(64), cS=new Float32Array(64), cC=new Float32Array(64), cD=new Float32Array(64), cZ=new Float32Array(64), me={d:99}; S.length=0;
-  me.z=(x,y,piano)=>{ const l=G.get(Math.floor(x/C)*100003+Math.floor(y/C)); me.d=99; if(!l) return HT(x,y); nk=0;
+  me.spiana=null; me.z=(x,y,piano)=>{ if(me.spiana){ const q=me.spiana(x,y); if(q!==null){ me.d=roadClear(x,y); return piano?q:q-0.12; } } const l=G.get(Math.floor(x/C)*100003+Math.floor(y/C)); me.d=99; if(!l) return HT(x,y); nk=0;
     for(let e=0;e<l.length;e++){ const n=l[e], rx=x-F[n+1], ry=y-F[n+2], ux=F[n+3], uy=F[n+4], L=F[n+5], hw=F[n+10], a=rx*ux+ry*uy, lat=rx*uy-ry*ux, u=a<0?-a:a>L?a-L:0, dl=Math.abs(lat)-hw; if(dl>FAR||u>FAR) continue;
       const d=u>0?Math.hypot(dl>0?dl:0,u):dl; if(d>FAR) continue; const c=Math.hypot(lat,u), k=F[n], s=F[n+11]+(a<0?0:a>L?L:a); let j=0; while(j<nk&&!(cK[j]===k&&Math.abs(cS[j]-s)<40)) j++;
       if(j<nk){ if(cC[j]<=c) continue; } else { if(nk>=64) continue; nk++; }
@@ -1052,7 +1056,7 @@ function pianoF(F,x,y,zref){ const i=Math.floor((x-F.x0)/F.C), j=Math.floor((y-F
     if((!dk||z<=zref+STEP)&&z>FL.z){ FL.z=z; FL.own=o; } }
 }
 // piazzale del PS: sopra il prato e sopra le scarpate delle strade intorno
-const lotZ=(x,y)=>Math.max(surfZ(x,y),floorAt(x,y,0).max);
+const lotZ=(x,y)=>PSN&&OSP&&OSP.stanza(x,y)?OSP.piano(x)-0.055:Math.max(surfZ(x,y),floorAt(x,y,0).max);
 // cavalcavia: soletta di cemento, parapetti e spalle
 { const pos=[], idx=[], o={}; const quad=(a,b,c,d)=>{ const n=pos.length/3; pos.push(...a,...b,...c,...d); idx.push(n,n+1,n+2,n,n+2,n+3); };
   for(const d of DECK){ if(d.gap<3) continue; const m=Math.max(2,Math.ceil((d.s1-d.s0)/4)), w=d.hw+0.35, V=(q,sd,dz)=>[q.x+q.hy*w*sd,q.z+dz,-(q.y-q.hx*w*sd)];
@@ -1072,7 +1076,7 @@ const BPOLY=[], BGRID=new Map(), BC=30, bkey=(x,y)=>Math.floor(x/BC)*100003+Math
 // ── Pronto Soccorso nuovo (Mat 27/12): nella curva di Via Scialoja, davanti all'ospedale, un piazzale con il parcheggio
 // delle ambulanze e l'edificio del PS con il passaggio coperto dove si entra con l'ambulanza ──
 const FERME=[];   // ambulanze parcheggiate al PS
-const PSL=(()=>{ const ox=PS_POS.cx, oy=PS_POS.cy, X0=-90, Y0=-4, NXc=120, NYc=100, ok=new Uint8Array(NXc*NYc), id=(i,j)=>j*NXc+i;
+let PSL=(()=>{ const ox=PSN?-356:PS_POS.cx, oy=PSN?1189.6:PS_POS.cy, X0=-90, Y0=-4, NXc=120, NYc=100, ok=new Uint8Array(NXc*NYc), id=(i,j)=>j*NXc+i;
   // il piazzale = tutto l'interno della curva (riempimento da un punto in mezzo), staccato 0,2 m dall'asfalto
   const free=(i,j)=>roadClear(ox+X0+i+0.5,oy+Y0+j+0.5)>0.2;
   let si=-1, sj=-1; for(let r=0;r<12&&si<0;r++) for(let a=0;a<16;a++){ const i=Math.round(-X0-30+Math.cos(a/16*2*PI)*r*2), j=Math.round(-Y0+25+Math.sin(a/16*2*PI)*r*2); if(i>=0&&j>=0&&i<NXc&&j<NYc&&free(i,j)){ si=i; sj=j; break; } }
@@ -1082,6 +1086,7 @@ const PSL=(()=>{ const ox=PS_POS.cx, oy=PS_POS.cy, X0=-90, Y0=-4, NXc=120, NYc=1
   if(open||n<600) return null;
   cx=cx/n; cy=cy/n;
   const inL=(x,y)=>{ const i=Math.floor(x-ox-X0), j=Math.floor(y-oy-Y0); return i>=0&&j>=0&&i<NXc&&j<NYc&&ok[id(i,j)]===1; };
+  if(PSN) return {ok,ox,oy,X0,Y0,NXc,NYc,inL};
   // edificio: lato lungo come Via Scialoja davanti all'ospedale; passaggio coperto da parte a parte
   const ux=PS_POS.hx, uy=PS_POS.hy; let nx=-uy, ny=ux;
   const fits=(px,py,L,W,m)=>{ for(let a=-L/2-m;a<=L/2+m;a+=1.5) for(let b=-W/2-m;b<=W/2+m;b+=1.5){ const x=px+ux*a+nx*b, y=py+uy*a+ny*b; if(!inL(x,y)||roadClear(x,y)<2.5) return false; } return true; };
@@ -1108,11 +1113,12 @@ const PSL=(()=>{ const ox=PS_POS.cx, oy=PS_POS.cy, X0=-90, Y0=-4, NXc=120, NYc=1
   return {ok,ox,oy,X0,Y0,NXc,NYc,inL,B,ux,uy,nx,ny,bays,parked,BW};
 })();
 // Ospedale di Stato (cr/ospedale.js): il piazzale davanti alla pensilina è asfalto, le sagome servono per gli urti
-const OSP=(()=>{ try{ if(!OSPM||!OSPM.zona||Math.hypot(R.H[0]/10+302.2,R.H[1]/10-1133)>5) return null; const z=OSPM.zona({roadClear});
+const OSP=(()=>{ try{ if(!OSPM||!OSPM.zona||Math.hypot(R.H[0]/10+302.2,R.H[1]/10-1133)>5) return null; const z=OSPM.zona({roadClear}); if(PSL&&PSL.inL) z.parcheggio(PSL.inL); if(TER) TER.spiana=z.spiana;
   for(const l of z.sagome){ const xs=l.map(p=>p[0]), ys=l.map(p=>p[1]), bp={xs:Float32Array.from(xs),ys:Float32Array.from(ys),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}, k=BPOLY.length; BPOLY.push(bp);
     for(let a=Math.floor((bp.x0-2)/BC);a<=Math.floor((bp.x1+2)/BC);a++) for(let c=Math.floor((bp.y0-2)/BC);c<=Math.floor((bp.y1+2)/BC);c++){ const kk=a*100003+c; let q=BGRID.get(kk); if(!q) BGRID.set(kk,q=[]); q.push(k); } }
   return z; }catch(e){ console.warn('ospedale',e); return null; } })();
 let OSPG=null;
+if(PSN){ if(!PSL) PSL={inL:()=>false}; if(OSP) Object.assign(PSL,{bays:OSP.bays,parked:OSP.parked,nuovo:true}); else PSL=null; }
 const inLot=(x,y)=>(!!PSL&&PSL.inL(x,y))||(!!OSP&&OSP.inL(x,y));
 
 // piante degli edifici tenuti, per gli urti (Mat 27/12: contro le case si sbatte)
@@ -1639,7 +1645,7 @@ if(OSP) try{ const t=ctex(cv(256,256,(x,w,h)=>asphalt(x,w,h))); t.wrapS=t.wrapT=
 // marciapiedi, guardrail e segnaletica degli incroci (cr/bordi.js)
 let BORM_=null; if(TER&&BORM&&BORM.monta) try{ BORM_=BORM.monta(THREE,{BORDI,SS:BOSS,at,GH,SUOLO:(x,y)=>TER.z(x,y,true),roadClear,inBuild,inLot,inDeck,EN,EFL,ECLS,JR,ANG,BRA,addTiles,aniso:maxAniso});
   FLOOR2=mkFloor(BORM_.solidi); }catch(e){ console.warn('bordi',e); }
-const psNurse=PSL?psBuild():(function(){
+const psNurse=PSL&&PSL.nuovo?psNuovo():PSL?psBuild():(function(){
   const g=new THREE.Group(); const n=makePerson({top:0xf4f4f0,leg:0xf4f4f0,hair:0x3a2a1e}); mesh(boxG(0.53,0.08,0.29),lam(0x1f5fd0),0,1.46,0,n.g); g.add(n.g);
   const can=new THREE.Group(); g.add(can);
   const red=lam(0xc8202c); mesh(boxG(7,0.35,3.2),red,0,3.3,-0.6,can);
@@ -1654,8 +1660,9 @@ const psNurse=PSL?psBuild():(function(){
 })();
 
 // Pronto Soccorso nuovo: piazzale, piazzole, ambulanze parcheggiate, edificio con il passaggio coperto e l'infermiere dentro
-function psBuild(){
-  const {B,ux,uy,nx,ny,bays,parked,BW}=PSL, sN=nx*(-uy)+ny*ux;
+// gente che passeggia (cr/gente.js)
+let GENTE=null;
+function piazzaleM(){
   // piazzale d'asfalto (celle da 1 m alla quota del terreno)
   { const pos=[], uv=[], idx=[], {ok,ox,oy,X0,Y0,NXc,NYc}=PSL, vid=new Map();
     const V=(i,j)=>{ const k=j*(NXc+1)+i; let v=vid.get(k); if(v===undefined){ const x=ox+X0+i, y=oy+Y0+j; v=pos.length/3; pos.push(x,lotZ(x,y)+0.07,-y); uv.push(x/6,y/6); vid.set(k,v); } return v; };
@@ -1663,6 +1670,20 @@ function psBuild(){
     const gg=new THREE.BufferGeometry(); gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); gg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); gg.setIndex(idx); gg.computeVertexNormals();
     const t=ctex(cv(256,256,(x,w,h)=>asphalt(x,w,h))); t.wrapS=t.wrapT=THREE.RepeatWrapping; roadRedraw.push(()=>{ asphalt(t.image.getContext('2d'),256,256); t.needsUpdate=true; });
     const pm=new THREE.MeshLambertMaterial({map:t,color:0xd6d6d6,side:THREE.DoubleSide}); pm.userData.ps3='incrocio'; scene.add(new THREE.Mesh(gg,pm)); }
+}
+// PS nel padiglione (Mat 29/12): quattro ambulanze schierate contro il muro, l'infermiere aspetta alla porta a vetri
+function ferma(b){ const c=amb.g.clone(true), rm=[]; c.traverse(o=>{ if(o.isLight) o.visible=false; if(o.userData.myTag) rm.push(o); }); rm.forEach(o=>o.parent.remove(o));
+  const z=q=>lotZ(b.x+b.hx*q,b.y+b.hy*q); c.position.set(b.x,lotZ(b.x,b.y)+0.06,-b.y); c.rotation.set(Math.atan2(z(2)-z(-2),4),Math.atan2(-b.hx,b.hy),0,'YXZ'); scene.add(c); FERME.push(c);
+  const xs=[], ys=[]; for(const [p,q] of [[-1.2,-3.1],[1.2,-3.1],[1.2,3.1],[-1.2,3.1]]){ xs.push(b.x+b.hy*p+b.hx*q); ys.push(b.y-b.hx*p+b.hy*q); }
+  const bp={xs:Float32Array.from(xs),ys:Float32Array.from(ys),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}, k=BPOLY.length; BPOLY.push(bp);
+  for(let i=Math.floor((bp.x0-2)/BC);i<=Math.floor((bp.x1+2)/BC);i++) for(let j=Math.floor((bp.y0-2)/BC);j<=Math.floor((bp.y1+2)/BC);j++){ const kk=i*100003+j; let l=BGRID.get(kk); if(!l) BGRID.set(kk,l=[]); l.push(k); } }
+function psNuovo(){ if(PSL.ok) piazzaleM(); PSL.parked.forEach(ferma);
+  const n=makePerson({top:0xf4f4f0,leg:0xf4f4f0,hair:0x3a2a1e}); mesh(boxG(0.53,0.08,0.29),lam(0x1f5fd0),0,1.46,0,n.g);
+  const x=-313.9, y=1168.6; n.g.position.set(x,lotZ(x,y)+0.06,-y); n.g.rotation.y=PI*0.72; scene.add(n.g);
+  return {g:n.g,p:n,x:OSP.arrivo.x,y:OSP.arrivo.y,inside:true,nuovo:true}; }
+function psBuild(){
+  const {B,ux,uy,nx,ny,bays,parked,BW}=PSL, sN=nx*(-uy)+ny*ux;
+  piazzaleM();
   // righe bianche delle piazzole
   { const pos=[]; const seg=(x0,y0,x1,y1,w)=>{ const l=Math.hypot(x1-x0,y1-y0)||1, px=-(y1-y0)/l*w/2, py=(x1-x0)/l*w/2, z0=lotZ(x0,y0)+0.11, z1=lotZ(x1,y1)+0.11;
       pos.push(x0-px,z0,-(y0-py), x1-px,z1,-(y1-py), x1+px,z1,-(y1+py), x0-px,z0,-(y0-py), x1+px,z1,-(y1+py), x0+px,z0,-(y0+py)); };
@@ -2392,7 +2413,7 @@ function botsMake(names){
 }
 function botGoal(o){
   const d=RACE.d; if(!d||d.win) return null;
-  if(!BOT_HD) BOT_HD=dijkstra([[EA[HOSP.k],HOSP.s],[EB[HOSP.k],ELEN[HOSP.k]-HOSP.s]]);
+  if(!BOT_HD) BOT_HD=dijkstra(HOSP.sd||[[EA[HOSP.k],HOSP.s],[EB[HOSP.k],ELEN[HOSP.k]-HOSP.s]]);
   if(!d.holder){ const k=G.callK; if(k==null) return null; if(!G.callD) G.callD=dijkstra([[EA[k],ELEN[k]/2],[EB[k],ELEN[k]/2]]); return {k,a:ELEN[k]/2,D:G.callD,kind:'pick'}; }
   return {k:HOSP.k,a:HOSP.s,D:BOT_HD,kind:d.holder===o.id?'hosp':'block'};
 }
@@ -2848,6 +2869,7 @@ const camPos=new THREE.Vector3(), camLook=new THREE.Vector3(), tmpV=new THREE.Ve
 let camInit=false;
 function update(dtReal){
   if(TER) TER.passo(P.x,P.y);
+  if(GENTE) GENTE.passo(dtReal);
   if(G.state==='over'){ G.overT+=dtReal; G.slow=approach(G.slow,0.22,dtReal*2.2); if(G.overT>1.5&&$('crOver').hidden) showOver(); }
   const dt=dtReal*G.slow; G.t+=dt;
   const playing=G.state==='play';
@@ -2882,11 +2904,11 @@ function update(dtReal){
     trackRoad();
   }
   if(playing&&G.tgt&&!G.hold){
-    const T=G.tgt, dT=Math.hypot(T.x-P.x,T.y-P.y), R0=G.phase==='hosp'?(psNurse.inside?6:16):14;
+    const T=G.tgt, dT=Math.hypot(T.x-P.x,T.y-P.y), R0=G.phase==='hosp'?(psNurse.nuovo?9:psNurse.inside?6:16):14;
     if(dT<R0){
       if(Math.abs(P.speed)<1.5){ if(G.phase==='pick') startLoad(); else arrive(); }
       else if(G.t-(G.slowT||-9)>4){ G.slowT=G.t; toast(G.phase==='hosp'?(psNurse.inside?'FERMATI DENTRO IL PRONTO SOCCORSO':'FERMATI DAVANTI AL PRONTO SOCCORSO'):'FERMATI ACCANTO AL PAZIENTE','small'); }
-    } else if(dT<60&&G.t-(G.nearT||-9)>8){ G.nearT=G.t; toast(G.phase==='hosp'?(psNurse.inside?'PRONTO SOCCORSO: ENTRA NEL PASSAGGIO COPERTO':'PRONTO SOCCORSO: FERMATI SOTTO LA PENSILINA'):'IL PAZIENTE È LÌ: ACCOSTA E FERMATI','small'); }
+    } else if(dT<60&&G.t-(G.nearT||-9)>8){ G.nearT=G.t; toast(G.phase==='hosp'?(psNurse.inside?psNurse.nuovo?'PRONTO SOCCORSO: SEGUI LA STRADA FIN DENTRO':'PRONTO SOCCORSO: ENTRA NEL PASSAGGIO COPERTO':'PRONTO SOCCORSO: FERMATI SOTTO LA PENSILINA'):'IL PAZIENTE È LÌ: ACCOSTA E FERMATI','small'); }
   }
   if(G.hold==='load') stepLoad(dt);
   stepPieces(dt); netStep(dtReal); raceTick(dtReal); vieSigns(dtReal);
@@ -2990,7 +3012,9 @@ function update(dtReal){
   if(!LOOK.on&&(LOOK.hold-=dtReal)<=0){ const q=Math.min(1,(Math.abs(P.speed)>2?3.2:1.2)*dtReal); LOOK.yaw-=LOOK.yaw*q; LOOK.up-=LOOK.up*q; }
   const cy=G.camYaw+(G.state==='menu'?0:LOOK.yaw), fx=-Math.sin(cy), fz=-Math.cos(cy);   // avanti nel mondo
   if(G.state==='menu'){
-    const a=G.t*0.18; if(G.gar){   // garage: dal lato opposto alla pensilina del PS, oscillando
+    const a=G.t*0.18; if(PSL&&PSL.nuovo){   // davanti al muso, verso l'uscita del PS, con le ambulanze schierate dietro
+      const b=P.h+0.12+Math.sin(G.t*0.22)*0.3, r=(G.gar?8.6:8.2)+kk*1.2, l=!G.gar&&camera.aspect>1?2.6:0; tmpV.set(P.x+Math.cos(b)*r,P.zs+2.2,-(P.y+Math.sin(b)*r)); tmpL.set(P.x+Math.sin(b)*l,P.zs+(l?1.25:G.gar?.6:-.2),-(P.y-Math.cos(b)*l)); fov=(l?48:58)+8*kk; }
+    else if(G.gar){   // garage: dal lato opposto alla pensilina del PS, oscillando
       const b=Math.atan2(P.y-PS_POS.cy,P.x-PS_POS.cx)+Math.sin(G.t*0.45)*0.95, r=13;
       tmpV.set(P.x+Math.cos(b)*r,P.zs+3.6+kk*1.2,-(P.y+Math.sin(b)*r)); tmpL.set(P.x,P.zs-0.5-kk*1.0,-P.y); fov=50+16*kk; }
     else if(PS3&&PS3.on){   // menu PS3: dal lato aperto del piazzale, con l'ambulanza a destra delle scritte se lo schermo è largo
@@ -3007,6 +3031,9 @@ function update(dtReal){
   if(G.state!=='menu'){ const ax=P.x, ay=P.y, bx=tmpV.x, by=-tmpV.z; let f=1; for(let q=1;q<=6;q++){ const t=q/6; if(inBuild(ax+(bx-ax)*t,ay+(by-ay)*t)){ f=Math.max(0.25,(q-1)/6); break; } }
     if(f<1){ tmpV.x=ax+(bx-ax)*f; tmpV.z=-(ay+(by-ay)*f); tmpV.y+=1.5*(1-f); } }   // la telecamera non entra mai nella collina
   if(G.state!=='menu'){ const dk=Math.min(deckOver(tmpV.x,-tmpV.z,P.zs),deckOver(P.x,P.y,P.zs)); if(tmpV.y>dk-0.5) tmpV.y=dk-0.5; }   // sotto un ponte la telecamera si abbassa
+  // dentro il Pronto Soccorso: sotto il soffitto e mai oltre i muri
+  if(PSL&&PSL.nuovo&&Math.abs(P.x+327)<45&&Math.abs(P.y-1173)<45){ const f=OSP.vista(P.x,P.y,tmpV.x,-tmpV.z); if(f<1){ const q=Math.max(0.15,f-0.07); tmpV.x=P.x+(tmpV.x-P.x)*q; tmpV.z=-(P.y+(-tmpV.z-P.y)*q); }
+    if(OSP.coperto(tmpV.x,-tmpV.z)||(OSP.coperto(P.x,P.y)&&Math.hypot(tmpV.x-P.x,tmpV.z+P.y)<14)) tmpV.y=Math.min(tmpV.y,OSP.soffitto(P.x)-0.55); }
   if(!camInit){ camPos.copy(tmpV); camLook.copy(tmpL); camInit=true; }
   const lr=Math.min(1,(G.state==='menu'?2:LOOK.on?16:7)*dtReal);
   camPos.lerp(tmpV,lr); camLook.lerp(tmpL,Math.min(1,lr*1.4));
@@ -3034,10 +3061,11 @@ function frame(now){
 }
 function resize(){ const w=innerWidth, h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); if(PS3&&PS3.on) PS3.misura(); else if(PSX) PSX.resize(); }
 const PSX=PS1M&&PS1M.ps1Install?PS1M.ps1Install(THREE,{renderer,scene,camera,canvas:$('crC')}):null;
+if(BORM_&&GENM&&GENM.monta) try{ GENTE=GENM.monta(THREE,{viali:BORM_.viali,bordo:BORM_.bordo,floorAt,P,G,W,ora:()=>window.CR_ORA!=null?+window.CR_ORA:new Date().getHours()}); scene.add(GENTE.g); }catch(e){ console.warn('gente',e); }
 // monta la grafica PS3 (una volta sola)
 function ps3Monta(){ if(PS3||!PS3M) return !!PS3;
   try{ PS3=PS3M.ps3Install(THREE,PS3TX,{renderer,scene,camera,canvas:$('crC'),cars,amb,P,G,W,DN,hemi,sun:moonLight,sky,rain,GH,roadClear,surfZ,floorAt,inLot,NET,LOOK,input,aLat,at,EN,ELEN,PS_POS,TER,ZB,addTiles,BLINK_ON,
-    inBuild:(x,y,m)=>inBuild(x,y)||(m?inBuild(x+m,y)||inBuild(x-m,y)||inBuild(x,y+m)||inBuild(x,y-m):false), QUOTE:QZ, bordi:BORDI, bordiM:BORM_?BORM_.fogli:[], vecchi:OSPG?VERDE.concat(OSPG.semplici):VERDE, soste:OSPG?OSPG.soste:[], ...ARREDO, parcheggiate:FERME, inCab:()=>VISTA===1, nav:navText, mappa:$('crMap')}); BORDI=null; }
+    inBuild:(x,y,m)=>inBuild(x,y)||(m?inBuild(x+m,y)||inBuild(x-m,y)||inBuild(x,y+m)||inBuild(x,y-m):false), QUOTE:QZ, bordi:BORDI, bordiM:BORM_?BORM_.fogli:[], viali:(BORM_?BORM_.alberi:[]).concat(OSP&&OSP.VERDI?OSP.VERDI.map((q,i)=>({x:q[0],y:q[1],z:lotZ(q[0],q[1])+0.3,t:[1,7,2][i%3],k:.68})):[]), vecchi:OSPG?VERDE.concat(OSPG.semplici):VERDE, soste:OSPG?OSPG.soste:[], ...ARREDO, parcheggiate:FERME, inCab:()=>VISTA===1, nav:navText, mappa:$('crMap')}); BORDI=null; }
   catch(e){ console.warn('ps3',e); PS3M=null; PS3=null; }
   return !!PS3; }
 // schermo del navigatore nell'abitacolo: dove devi andare e quanto manca (la strada la sai tu)
@@ -3116,7 +3144,7 @@ return {
   enter(){ running=true; garLoad(); resize(); toMenu(); last=performance.now(); cancelAnimationFrame(rafId); rafId=requestAnimationFrame(frame); },
   leave(){ tiltVia(); raceLeave(); raceStopListen(); netStop(); running=false; cancelAnimationFrame(rafId); G.state='menu'; reset(); try{ if(AU.ctx) AU.ctx.suspend(); }catch(e){} if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } $('crRadio').classList.remove('on'); },
   // solo per le prove
-  _t:{trackRoad,floorAt,roadClear,GQ,TER,BOR:()=>BORM_,LOOK,DECK,at2:at,PSX,setGfx,PS_POS,HOSP,ENM,names:R.names,EPT,BPOLY2:()=>BPOLY,GH,HT,surfZ,elevP,EZ,NZ,EA,EB,OUT,INC,VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); if(PS3&&PS3.on){ PS3.passo(ms/1000); PS3.scatta(); } else renderer.render(scene,camera); }, get PS3(){ return PS3; }, setVista, cambiaGfx, TILT, tiltSet, tiltApri,
+  _t:{trackRoad,floorAt,roadClear,GQ,TER,GENTE:()=>GENTE,BOR:()=>BORM_,LOOK,DECK,at2:at,PSX,setGfx,PS_POS,HOSP,ENM,names:R.names,EPT,BPOLY2:()=>BPOLY,GH,HT,surfZ,elevP,EZ,NZ,EA,EB,OUT,INC,VIE,BPOLY,collideWorld,get LV(){ return LV; },beaconVis:()=>beacon.g.visible,psNurse,RACE,raceGo,raceOpen,GAR:()=>GAR,addPiece,pieces,SPOTS,NET,garOpen,openPag,closePag,SC,psNurse,startLoad,setWeather,W,trafficMax,applyDayNight,DN,landmarks,nearestEdge,hit,crashVoice,trackRoad,junction,optCost,WB,steerLimit,EW,at,update,cars,G,P,input,startGame,newCall,STREETS,HOSP,deLen,deTo,ECLS,EFL,camera,renderer,scene,step:(ms)=>update(ms/1000),frame:(ms)=>{ update(ms/1000); if(PS3&&PS3.on){ PS3.passo(ms/1000); PS3.scatta(); } else renderer.render(scene,camera); }, get PS3(){ return PS3; }, setVista, cambiaGfx, TILT, tiltSet, tiltApri,
       bestSel(){ const J=G.jn; if(!J||!G.tgt) return -1; let bi=0; J.opts.forEach((p,i)=>{ if(optCost(G.tgt,p)<optCost(G.tgt,J.opts[bi])) bi=i; }); return bi; }}
 };
 }
