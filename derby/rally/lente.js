@@ -15,7 +15,7 @@ export function lente(THREE, REN) {
       vec3 x=gl_FragColor.rgb; float y=dot(x,vec3(.3,.59,.11)); x=mix(vec3(y),x,1.08); x=mix(x,x*x*(3.-2.*x),.16); x=pow(max(x,0.),vec3(.94)); x*=mix(vec3(.96,.99,1.05),vec3(1.03,1.,.96),smoothstep(.1,.8,y));
       vec2 e=vU-.5; x*=1.-dot(e,e)*.42; x+=(fract(sin(dot(vU+uT,vec2(12.9898,78.233)))*43758.5453)-.5)*.018*(1.+uN);
       gl_FragColor.rgb=x; }`, { tB: { value: null }, tC: { value: null }, uV: { value: 0 }, uB: { value: 1 }, uN: { value: 0 }, uT: { value: 0 }, uC: { value: new THREE.Vector2(.5, .5) } }, true);
-  let W = 0, H = 0, rotto = false; const vecchio = REN.debug.onShaderError; REN.debug.onShaderError = (gl, p, v, f) => { const e = gl.getShaderInfoLog(f) || gl.getShaderInfoLog(v) || ''; console.warn('PSRally lente', e.slice(0, 300)); rotto = true; }; const S = new THREE.Vector2(), passa = (m, a, t) => { m.uniforms.tA.value = a; q.material = m; REN.setRenderTarget(t); REN.render(sc, cm); };
+  let W = 0, H = 0, rotto = false, mio = false; const vecchio = REN.debug.onShaderError; REN.debug.onShaderError = (gl, p, v, f) => { const e = gl.getShaderInfoLog(f) || gl.getShaderInfoLog(v) || ''; console.warn('PSRally lente', e.slice(0, 300)); if(mio) rotto = true; }; const S = new THREE.Vector2(), passa = (m, a, t) => { m.uniforms.tA.value = a; q.material = m; REN.setRenderTarget(t); mio = true; REN.render(sc, cm); mio = false; };
   function misura() { REN.getDrawingBufferSize(S); if(S.x === W && S.y === H) return; W = S.x; H = S.y; A.setSize(W, H); const a = Math.max(8, W >> 2), b = Math.max(8, H >> 2); B[0].setSize(a, b); B[1].setSize(a, b); B[2].setSize(a >> 1, b >> 1); B[3].setSize(a >> 1, b >> 1); }
   return {
     get rotto() { return rotto; },
