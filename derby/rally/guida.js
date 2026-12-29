@@ -1,6 +1,6 @@
 // ═══ PSRally · LA GUIDA ═══ stessa fisica per chi gioca, per il computer e per gli aiuti.
 // yaw: davanti = (-sin, -cos); sterzo e curvature positivi = sinistra; d positivo = destra della strada.
-import { FONDI } from './mondo.js?v=10';
+import { FONDI } from './mondo.js?v=11';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, G = 9.81, PI = Math.PI;
 const giro = a => { while(a > PI) a -= 2 * PI; while(a < -PI) a += 2 * PI; return a; };
 export function limiti(W) {   // velocità giusta a ogni punto della strada, per aiuti e computer

@@ -77,6 +77,7 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
   }
   const vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j, r = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v); return lerp(lerp(r(i, j), r(i + 1, j), su), lerp(r(i, j + 1), r(i + 1, j + 1), su), sv); };
   const QV = { e: 99, d: 0, s: 0 };
+  const soccorsi = [];
   function quota(x, z) {   // altezza vera del terreno, strada compresa; lascia in QV il punto di strada più vicino
     let T = dem(x, z);
     for(const l of LA) { const d = Math.hypot(x - l.x, z - l.z); if(d < l.r + 34) { const t = d < l.r ? l.liv - .25 - 1.9 * (1 - (d / l.r) ** 4) : l.liv - .25 + ss(l.r, l.r + 7, d) * .8; T = lerp(t, T, ss(l.r + 7, l.r + 34, d)); } }
@@ -85,8 +86,14 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
     if(q.i < 0) return T + (vn(x * .11, z * .11) - .5) * .9;
     const e = Math.max(0, q.e - HW - .5), g = Math.pow(1 - clamp(e / 31, 0, 1), 2.2), hr = lerp(q.y, q.idw, ss(0, 5, e)), f = ss(0, 5, e);
     let acq = 1; for(const w of GU) if(Math.abs(q.s - w.s) < w.w + 6) acq = 0;
-    return lerp(T, hr, g) + (vn(x * .11, z * .11) - .5) * .9 * ss(4, 20, e) + (vn(x * .4, z * .4) - .4) * .3 * f * acq - ss(.2, 1.4, e) * (1 - ss(1.6, 3.4, e)) * .22 * acq;
+    let R_ = lerp(T, hr, g) + (vn(x * .11, z * .11) - .5) * .9 * ss(4, 20, e) + (vn(x * .4, z * .4) - .4) * .3 * f * acq - ss(.2, 1.4, e) * (1 - ss(1.6, 3.4, e)) * .22 * acq;
+    for(const o of soccorsi) { const dx = x - o.x, dz = z - o.z; if(Math.abs(dx) + Math.abs(dz) < 20) R_ = lerp(R_, q.y - .05, (1 - ss(4, 9, Math.abs(dx * o.ux + dz * o.uz))) * (1 - ss(2, 7, Math.abs(-dx * o.uz + dz * o.ux)))); } return R_;
   }
+  // assistenza sanitaria: tre ambulanze della Croce Rossa a bordo strada (partenza, un terzo e due terzi di tappa), lontano da curve, case e acqua; il terreno sotto si spiana in quota()
+  { const CV = []; for(const b of tappa.b) for(let i = 1; i < b.length; i += 2) CV.push(b[i] / 10 - X0, b[i + 1] / 10 - Z0);
+    const ok = (s, l, pen, lar) => { const i = Math.round(s / 2); if(i < 8 || i > N - 40) return null; for(let j = -9; j <= 9; j++) if(Math.abs(ka[i + j]) > (lar ? 1 / 45 : 1 / 125)) return null; if(C.salti.some(j => Math.abs(j.s - s) < 60) || GU.some(g => Math.abs(g.s - s) < 70)) return null;
+      const d = l * (HW + 3.5), x = px[i] - hz[i] * d, z = pz[i] + hx[i] * d, yaw = Math.atan2(-hx[i], -hz[i]) + Math.PI - l * .28, ux = -Math.sin(yaw), uz = -Math.cos(yaw); if(Math.abs(dem(x, z) - py[i]) > pen || LA.some(q => Math.hypot(x - q.x, z - q.z) < q.r + 12)) return null; for(let k = 0; k < CV.length; k += 2) if(Math.hypot(CV[k] - x, CV[k + 1] - z) < (lar ? 6 : 10)) return null; for(const p of [-3.1, 0, 3.1]) for(const w of [-1.1, 1.1]) if(vicino(x + ux * p - uz * w, z + uz * p + ux * w).e < HW + 1.2) return null; return { s, l, x, z, yaw, ux, uz }; };
+    const cerca = (c, r, via, lar) => { for(const pen of [1.2, 3, 9]) for(let k = 0; k <= r; k += 2) for(const s of [c + k, c - k]) for(const l of [1, -1]) { const e = ok(s, l, pen, lar); if(e) { soccorsi.push({ ...e, via }); return; } } }, L_ = LEN - 96; cerca(52, 6, true); if(!soccorsi.length) cerca(74, 16, true); if(!soccorsi.length) cerca(66, 24, true, true); cerca(34 + L_ * .36, 260); cerca(34 + L_ * .70, 260); }
   // ── griglia: 16 m lontano, 2 m vicino alla strada ──
   let mx0 = 1e9, mx1 = -1e9, mz0 = 1e9, mz1 = -1e9; for(let i = 0; i < N; i++) { mx0 = Math.min(mx0, px[i]); mx1 = Math.max(mx1, px[i]); mz0 = Math.min(mz0, pz[i]); mz1 = Math.max(mz1, pz[i]); }
   const B = 16, MG = 520, gx0 = Math.floor((mx0 - MG) / B) * B, gz0 = Math.floor((mz0 - MG) / B) * B, GW = Math.ceil((mx1 + MG - gx0) / B) + 1, GH = Math.ceil((mz1 + MG - gz0) / B) + 1;
@@ -124,8 +131,12 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
     o.h = b[0] > 25 ? clamp(b[0] / 10, 3.4, 13) : A > 260 ? 7 : rr(1, 2.99) | 0 ? 6.4 : 3.6; o.h = Math.max(3.4, Math.round(o.h / 3.1) * 3.1 + .3); case_.push(o);
   }
   prog(.52); await pausa();
-  const dentroCasa = (x, z, m) => { for(const o of case_) { const dx = x - o.x, dz = z - o.z; if(Math.abs(dx * o.ux + dz * o.uz) < o.l + m && Math.abs(-dx * o.uz + dz * o.ux) < o.w + m) return true; } return false; };
+  // attorno alle ambulanze della Croce Rossa niente alberi, pubblico o massi
+  let dentroCasa = (x, z, m) => { for(const o of case_) { const dx = x - o.x, dz = z - o.z; if(Math.abs(dx * o.ux + dz * o.uz) < o.l + m && Math.abs(-dx * o.uz + dz * o.ux) < o.w + m) return true; } return false; };
   const inAcqua = (x, z, m) => { for(const l of LA) if(Math.hypot(x - l.x, z - l.z) < l.r + m) return true; for(const g of GU) { const dx = x - g.x, dz = z - g.z; if(Math.abs(dx * g.fx + dz * g.fz) < g.w + m && Math.abs(dx * g.rx + dz * g.rz) < 60) return true; } return false; };
+
+  { for(const o of [...soccorsi]) if([-3, 0, 3].some(p => dentroCasa(o.x + o.ux * p, o.z + o.uz * p, 1.6))) soccorsi.splice(soccorsi.indexOf(o), 1);
+    const casa = dentroCasa; dentroCasa = (x, z, m) => casa(x, z, m) || soccorsi.some(o => { const dx = x - o.x, dz = z - o.z, k = m > 1 ? 2 : .5; return Math.abs(dx * o.ux + dz * o.uz) < 3 + m + k && Math.abs(-dx * o.uz + dz * o.ux) < 1.1 + m + k || o.via && Math.hypot(dx - o.ux * 2 + hz[Math.round(o.s / 2)] * o.l * 2, dz - o.uz * 2 - hx[Math.round(o.s / 2)] * o.l * 2) < 2.4 + m; }); for(const o of soccorsi) ostacoli.push({ casa: true, x: o.x, z: o.z, ux: o.ux, uz: o.uz, l: 2.95, w: 1, r: 3.2 }); }
 
   // ── alberi: boschi, siepi, cipressi, filari di vite ──
   const alberi = [], TIPI = [[0, 9.5], [1, 11], [2, 10], [3, 10.5], [4, 8.8], [5, 3.2], [6, 2.3], [7, 7]], mare = tappa.id === 'laghi';
@@ -266,7 +277,7 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
   const stM = lam(TS), stP = [], stU = [], stI = [];
   const striscione = (a, b, t, h = .95, y0 = .12) => { const o = stP.length / 3; stP.push(a.x, a.y + y0, a.z, b.x, b.y + y0, b.z, b.x, b.y + y0 + h, b.z, a.x, a.y + y0 + h, a.z); const v = 1 - t / 8; stU.push(0, v - .123, 1, v - .123, 1, v - .002, 0, v - .002); stI.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   const fila = (s0, s1, l, off = 1.7) => { let k = rnd() * 8 | 0; for(let s = s0; s < s1 - 1; s += 6) { const e = Math.min(s1, s + 6), a = SU(s, l * (HW + off)), b = SU(e, l * (HW + off)); if(l > 0) striscione(b, a, k++ % 8); else striscione(a, b, k++ % 8); } bar.push({ s0, s1, l, d: HW + off }); };
-  fila(2, 58, 1); fila(2, 58, -1); fila(LEN - 118, LEN - 8, 1); fila(LEN - 118, LEN - 8, -1);
+  for(const l of [1, -1]) fila(2, soccorsi.some(o => o.l === l && o.s < 64) ? 44 : 58, l); fila(LEN - 118, LEN - 8, 1); fila(LEN - 118, LEN - 8, -1);
   // archi di partenza e arrivo
   const PART = 34, ARR = LEN - 62;
   const arco = (s, t1, t2, c) => { const a = SU(s, 0), g = new THREE.Group(); g.position.set(a.x, a.y, a.z); g.rotation.y = Math.atan2(-a.hx, -a.hz); const w = HW + 1.5, tx = tela(1024, 192, (x, W, H) => { x.fillStyle = c; x.fillRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.16)'; for(let i = -4; i < 30; i++) { x.beginPath(); x.moveTo(i * 60, H); x.lineTo(i * 60 + 22, H); x.lineTo(i * 60 + 62, 0); x.lineTo(i * 60 + 40, 0); x.fill(); } x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = F(118); x.fillText(t1, W / 2, 74); x.font = F(46, 600); x.fillText(t2, W / 2, 158); });
@@ -306,6 +317,7 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
   // bandiere bianche e azzurre di San Marino
   const bnT = tela(256, 170, (x) => { x.fillStyle = '#fbfbf8'; x.fillRect(0, 0, 256, 85); x.fillStyle = '#5fb0e5'; x.fillRect(0, 85, 256, 85); x.save(); x.translate(128, 90); x.fillStyle = '#2f8f4e'; x.beginPath(); x.ellipse(0, 4, 36, 38, 0, 0, 7); x.fill(); x.fillStyle = '#5fb0e5'; x.beginPath(); x.ellipse(0, 2, 27, 30, 0, 0, 7); x.fill(); x.fillStyle = '#3d7a3a'; x.beginPath(); x.moveTo(-27, 14); x.lineTo(-16, -2); x.lineTo(-8, 8); x.lineTo(0, -6); x.lineTo(8, 8); x.lineTo(16, -2); x.lineTo(27, 14); x.quadraticCurveTo(0, 42, -27, 14); x.fill(); x.fillStyle = '#f6f6f0'; for(const d of [-16, 0, 16]) { x.fillRect(d - 3, d ? -14 : -19, 6, 14); x.fillRect(d - 4, d ? -16 : -21, 8, 3); } x.fillStyle = '#e8b52c'; x.beginPath(); x.moveTo(-15, -40); x.lineTo(-17, -54); x.lineTo(-8, -47); x.lineTo(0, -58); x.lineTo(8, -47); x.lineTo(17, -54); x.lineTo(15, -40); x.fill(); x.restore(); });
   const bd = []; for(const s of [8, 26, 52, ARR - 44, ARR - 22, ARR + 12, ARR + 34]) for(const l of [-1, 1]) bd.push(SU(s, l * (HW + 2.6))); for(const j of C.salti) for(const l of [-1, 1]) bd.push(SU(j.s + 10, l * (HW + 3))); for(const c of curve) if(c.g <= 1) bd.push(SU((c.s0 + c.s1) / 2, c.sg * (HW + 3.2)));
+  for(let i = bd.length; i--;) if(soccorsi.some(o => Math.hypot(o.x - bd[i].x, o.z - bd[i].z) < 6)) bd.splice(i, 1);
   ist(new THREE.CylinderGeometry(.045, .06, 6.4, 7), met, bd, o => { o.position.y += 3.1; });
   { const g = new THREE.PlaneGeometry(2.7, 1.8, 14, 4); g.translate(1.35, 0, 0); const m = lam(bnT, { emissiveIntensity: .3 }); m.onBeforeCompile = s => { s.uniforms.uT = U.uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat fa=instanceMatrix[3][0]*.7; transformed.z+=sin(position.x*2.6-uT*6.5+fa)*.17*position.x; transformed.y+=sin(position.x*1.7-uT*5.+fa)*.05*position.x;'); }; ist(g, m, bd, (o, e, i) => { o.position.y += 5.35; o.rotation.y = .7 + (i % 3) * .16; }); }
   // cartelli blu con il nome vero della via
@@ -335,7 +347,7 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
   const OH = new Map(), PH = new Map(), metti = (H, c, o, r) => { for(let a = Math.floor((o.x - r) / c); a <= Math.floor((o.x + r) / c); a++) for(let b = Math.floor((o.z - r) / c); b <= Math.floor((o.z + r) / c); b++) { const k = hk(a, b); (H.get(k) || H.set(k, []).get(k)).push(o); } };
   for(const o of ostacoli) metti(OH, 12, o, o.r + 2); for(const p of pozze) metti(PH, 8, p, p.r * p.el);
   const vuoto = [];
-  const W = { clima, nebbia: NB, pioggia(x, z) { if(pioU) pioU.uV.value.set(x, z); }, presa: cli === 2 ? .92 : cli === 5 ? .95 : 1, grp, C, LEN, N, HW, PART, ARR, px, pz, py, hx, hz, ka, alt, curve, bar, notte, U, soleV, sole, nebC, tappa, guadi: GU, laghi: LA, glow, X0, Z0,
+  const W = { soccorsi, clima, nebbia: NB, pioggia(x, z) { if(pioU) pioU.uV.value.set(x, z); }, presa: cli === 2 ? .92 : cli === 5 ? .95 : 1, grp, C, LEN, N, HW, PART, ARR, px, pz, py, hx, hz, ka, alt, curve, bar, notte, U, soleV, sole, nebC, tappa, guadi: GU, laghi: LA, glow, X0, Z0,
     fondoA, ostacoli: (x, z) => OH.get(hk(Math.floor(x / 12), Math.floor(z / 12))) || vuoto,
     // profondità dell'acqua in un punto; .tp 1 = fango
     acqua(x, z, y, o) { o.d = 0; o.tp = 0; for(const g of GU) { const dx = x - g.x, dz = z - g.z; if(Math.abs(dx * g.fx + dz * g.fz) < g.w + 5 && Math.abs(dx * g.rx + dz * g.rz) < 46) o.d = Math.max(o.d, g.liv - y); } for(const l of LA) if(Math.hypot(x - l.x, z - l.z) < l.r + 4) o.d = Math.max(o.d, l.liv - y); if(o.d <= 0) { o.d = 0; for(const p of PH.get(hk(Math.floor(x / 8), Math.floor(z / 8))) || vuoto) { const dx = x - p.x, dz = z - p.z, u = (dx * p.fx + dz * p.fz) / p.el, w = -dx * p.fz + dz * p.fx; if(u * u + w * w < p.r * p.r * .8) { o.d = .1; o.tp = p.tp; o.pz = true; } } } else o.pz = false; return o; },
