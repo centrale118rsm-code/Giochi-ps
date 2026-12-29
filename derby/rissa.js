@@ -137,6 +137,7 @@ function loadFightMusic() {   // chiamata da un tocco: crea e sblocca subito l'a
 }
 const fmUnlock = () => loadFightMusic();
 async function loadBodies() {
+    if(OSPITE) return BODY;   // ospiti: niente disegni dei colleghi
     try {
         if(!corpiList) { const c = LS.get('derby118_corpi3', null); if(c && c.list) { corpiList = c.list; corpiAt = c.at || 0; } }
         if(!corpiList || Date.now() - corpiAt > 600000) {
@@ -233,7 +234,7 @@ function showSel(step) {
         const no = SEL.me ? '' : 'disabled';
         S.innerHTML = selHtml(lk ? 'IL TUO LOTTATORE' : 'SCEGLI IL LOTTATORE', lk ? 'sei tu: l’hai scelto entrando nell’app' : 'tocca una faccia', SEL.me,
             `<div class="rx-cmb"><b>LE MOSSE</b>${MOSSE.map(m => `<span>${m[0]}<i>${m[1]}</i></span>`).join('')}</div>
-            <div class="rx-mode"><button class="rx-go on2" ${no} onclick="RISSA.mode('online')">SFIDA ONLINE<small>punti con il gettone oro</small></button><button class="rx-go" ${no} onclick="RISSA.mode('cpu')">CONTRO IL COMPUTER<small>allenamento, niente punti</small></button><button class="rx-go sec" onclick="RISSA.gym()" ${no}>PALESTRA<small>prova le mosse</small></button><button class="rx-go sec" onclick="RISSA.rank()">CLASSIFICA<small>i più forti</small></button></div>`);
+            <div class="rx-mode"><button class="rx-go on2" ${no} onclick="RISSA.mode('online')">SFIDA ONLINE<small>${OSPITE ? 'contro altri ospiti' : 'punti con il gettone oro'}</small></button><button class="rx-go" ${no} onclick="RISSA.mode('cpu')">CONTRO IL COMPUTER<small>allenamento, niente punti</small></button><button class="rx-go sec" onclick="RISSA.gym()" ${no}>PALESTRA<small>prova le mosse</small></button><button class="rx-go sec" onclick="RISSA.rank()">CLASSIFICA<small>i più forti</small></button></div>`);
     } else if(step === 'foe') {
         S.innerHTML = selHtml('SCEGLI L’AVVERSARIO', 'lo fa combattere il computer', SEL.foe,
             `<div class="rx-mode"><div class="rx-lv">${LVL.map((l, i) => `<button class="${i === SEL.lvl ? 'on' : ''}" onclick="RISSA.lvl(${i})">${l}</button>`).join('')}</div><button class="rx-go sec" onclick="RISSA.rand()">A CASO</button><button class="rx-go on2" ${SEL.foe ? '' : 'disabled'} onclick="RISSA.fightCpu()">COMBATTI</button></div>`);
@@ -1014,7 +1015,7 @@ function finish(score, meWon) {
     stopLoop(); netClose();
     showSheet(`<div class="res"><h3 class="go">${meWon ? 'HAI VINTO' : 'HAI PERSO'}</h3>
         <div class="big" style="color:${TEAM[ME.t].color}">${fmt(score)}</div>
-        <p>${counted ? (score > 0 ? `+${fmt(score)} punti agli <b>${TEAM[ME.t].up}</b>` : 'Nessun punto questa volta') : isOver() ? 'Sfida finita: i punti non contano' : !r.net ? 'Contro il computer è allenamento: i punti contano solo nella <b>SFIDA ONLINE</b> con un gettone d’<b>ORO</b>.' : 'Gettone d’<b>ARGENTO</b>: allenamento. Per i punti serve un gettone d’<b>ORO</b>.'}</p>
+        <p>${counted ? (score > 0 ? `+${fmt(score)} punti agli <b>${TEAM[ME.t].up}</b>` : 'Nessun punto questa volta') : OSPITE ? (r.net ? ospMsg() : 'Contro il computer è allenamento: in classifica entra la <b>SFIDA ONLINE</b>.') : isOver() ? 'Sfida finita: i punti non contano' : !r.net ? 'Contro il computer è allenamento: i punti contano solo nella <b>SFIDA ONLINE</b> con un gettone d’<b>ORO</b>.' : 'Gettone d’<b>ARGENTO</b>: allenamento. Per i punti serve un gettone d’<b>ORO</b>.'}</p>
         <div class="st"><div><b>${r.me.wins}</b>round vinti</div><div><b>${r.foe.wins}</b>round persi</div><div><b>${r.round}</b>round</div></div>
         <p class="credit" style="font-family:var(--px);font-size:.6rem;margin-top:6px">GETTONI ${String(CRED).padStart(2, '0')}</p>
         <button class="btn sec" id="rxCoin">🪙 INSERISCI GETTONE</button>
@@ -1163,7 +1164,7 @@ function renderSala(msg) {
     $r('rxSel').innerHTML = `<div class="rx-h"><button class="rx-back" onclick="RISSA.close()">◀ MENU</button><b>SALA SFIDE</b><span></span></div>
         <div class="rx-t">GIOCATORI IN SALA<small>${msg ? esc(msg) : 'tocca SFIDA su chi è libero · restano qui finché la pagina è aperta'}</small></div>
         <ul class="rx-sala">${ps.length ? ps.map(([k, p]) => { const c = charOf(p.f), free = p.s === 'L';
-            return `<li><img src="${esc(c ? c.img : faceSrc(p.n))}" alt=""><span><b style="color:${TEAM[p.t] ? TEAM[p.t].color : '#fff'}">${esc(p.k || nice(p.n))}</b><small>${esc(nice(p.n))} · ${p.t === 'A' ? 'AUTISTI' : 'INFERMIERI'}</small></span>
+            return `<li><img src="${esc(c ? c.img : faceSrc(p.n))}" alt=""><span><b style="color:${TEAM[p.t] ? TEAM[p.t].color : '#fff'}">${esc(p.k || nice(p.n))}</b><small>${esc(nice(p.n))} · ${p.t === 'A' ? 'AUTISTI' : p.t === 'O' ? 'OSPITI' : 'INFERMIERI'}</small></span>
                 ${free ? `<button class="rx-go on2" onclick="RISSA.challenge('${esc(k)}')">SFIDA</button>` : '<em>IN GARA</em>'}</li>`; }).join('') : '<li class="muted">NESSUNO IN SALA… ASPETTA O GIOCA CONTRO IL COMPUTER</li>'}</ul>
         <div class="rx-mode"><button class="rx-go" onclick="RISSA.mode('cpu')">CONTRO IL COMPUTER<small style="display:block;font-size:.5em;opacity:.8;margin-top:4px">ALLENAMENTO · NIENTE PUNTI</small></button></div>`;
 }

@@ -702,7 +702,7 @@ html,body,#home{background:#26262b}
 .scr .rank .nm b{display:block;font-family:var(--px);font-weight:400;font-size:9px;line-height:1.45;word-break:break-word}
 .scr .rank .nm small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:3px;font-family:var(--px);font-size:7px;line-height:1.4;color:var(--gb2)}
 .scr .rank .tag{font-style:normal;font-family:var(--px);font-size:6px;padding:2px 4px;border-radius:2px;letter-spacing:0}
-.scr .rank .tag.A{background:#8e1d31;color:#f6e7e9}.scr .rank .tag.I{background:#23307a;color:#e6e9f8}
+.scr .rank .tag.A{background:#8e1d31;color:#f6e7e9}.scr .rank .tag.I{background:#23307a;color:#e6e9f8}.scr .rank .tag.O{background:#1c5a30;color:#e6f6ea}
 .scr .rank .pt{font-size:10px;color:var(--gb4);text-align:right;white-space:nowrap}
 /* sfida e premio */
 .gp{font-size:8px;gap:8px}
@@ -877,6 +877,11 @@ html,body,#home{background:#26262b}
 .sheet .kf{outline:3px solid var(--mag)!important}.sheet .kf::after{display:none}
 .sheet .credit{font:18px/1 var(--lt)!important}.res .rec{color:#8a3b00;font-size:12px}
 .vs-row>span{display:flex;flex-direction:column}.vs-row>span b{order:2}
+/* OSPITI 29/12: niente sfida tra squadre, niente ritorno ai turni */
+.osp #scrScores .hint{display:none}
+.osp-only{display:none}.osp .osp-only{display:block}.boot-osp{font-family:var(--px);font-size:11px;text-align:center;margin:14px 0}
+.osp .vs-top,.osp .vs-mini,.osp .boot-vs,.osp .boot-sc,.osp #scrMenu .hdr,.osp #scrMenu .bar,.osp #scrMenu .lead,.osp #tabsF,.osp-nb .pw-back,.osp-nb .con-top .cbtn-s[onclick="goBack()"]{display:none!important}
+.tag.O{background:#15803d;color:#fff}
 </style>
 </head>
 <body>
@@ -913,6 +918,7 @@ html,body,#home{background:#26262b}
         <!-- accensione -->
         <section class="scr" id="scrBoot">
           <div class="boot-logo"><span class="l1">DERBY</span><span class="l2">DEL 118</span></div>
+          <div class="osp-only boot-osp">INGRESSO OSPITI</div>
           <div class="boot-vs"><span class="cA">AUTISTI</span> VS <span class="cI">INFERMIERI</span></div>
           <div class="boot-sc"><span class="cA" id="bootA">000000</span><span class="cI" id="bootI">000000</span></div>
           <div class="blink boot-start" id="bootMsg">PREMI IL TASTO A</div>
@@ -949,7 +955,7 @@ html,body,#home{background:#26262b}
         <section class="scr hide" id="scrScores">
           <h2 class="blink-slow">CLASSIFICHE</h2>
           <div class="tabs" id="tabsK"><button class="on" data-k="1" onclick="setRankK(this)">ACCHIAPPA</button><button data-k="2" onclick="setRankK(this)">FRANTUMI</button><button data-k="3" onclick="setRankK(this)">MORTAL</button><button data-k="6" onclick="setRankK(this)">CODICE</button></div>
-          <div class="tabs" id="tabsF"><button class="on" data-f="" onclick="setRankF(this)">TUTTI</button><button data-f="A" onclick="setRankF(this)">AUTISTI</button><button data-f="I" onclick="setRankF(this)">INFERM.</button></div>
+          <div class="tabs" id="tabsF"><button class="on" data-f="" onclick="setRankF(this)">TUTTI</button><button data-f="A" onclick="setRankF(this)">AUTISTI</button><button data-f="I" onclick="setRankF(this)">INFERM.</button><button data-f="O" onclick="setRankF(this)">OSPITI</button></div>
           <ol class="rank" id="rank"><li class="muted">ANCORA NESSUNA PARTITA</li></ol>
           <div class="hint">◀▶ CLASSIFICA · Ⓐ SQUADRA · ▲▼ SCORRI · Ⓑ INDIETRO</div>
         </section>
@@ -1022,11 +1028,19 @@ const DAYS = 15;                                    // durata della sfida dalla 
 const PW_HASH = '92124694a8ea17070e28743d787225a4e588435c4b53a905d8422a58b2a8c685';   // sha256('pw118|' + password per entrare nel Derby)
 const ADMIN_HASH = 'b1154345d5504d24fac07a2a1fe67fa8040def9ea46d2a86dc34c8195d513681';   // sha256('pw118|' + password dell'area admin), come nelle app
 const MAX_SCORE = { 1: 20000, 2: 5000000, 3: 1200, 4: 300, 5: 900, 6: 60000, 7: 30000 };            // oltre: partita non valida (punteggio impossibile)
-const TEAM = { A: { name: 'Autisti', up: 'AUTISTI', color: '#dc2626' }, I: { name: 'Infermieri', up: 'INFERMIERI', color: '#1d4ed8' } };
+const TEAM = { A: { name: 'Autisti', up: 'AUTISTI', color: '#dc2626' }, I: { name: 'Infermieri', up: 'INFERMIERI', color: '#1d4ed8' }, O: { name: 'Ospiti', up: 'OSPITI', color: '#15803d' } };
 const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const WD = ['DOM','LUN','MAR','MER','GIO','VEN','SAB'];
 const qs = new URLSearchParams(location.search);
-const DOC_ID = /^[a-z0-9_-]{1,30}$/i.test(qs.get('doc') || '') ? 'zz_' + qs.get('doc') : 'sfida';   // ?doc=prova per provare senza toccare la sfida vera
+const DOC_BASE = /^[a-z0-9_-]{1,30}$/i.test(qs.get('doc') || '') ? 'zz_' + qs.get('doc') : 'sfida';   // ?doc=prova per provare senza toccare la sfida vera
+// ── OSPITI (29/12, Mat): chi non è un collega entra con la stessa password, il nome è facoltativo e ha una classifica sua.
+// Si è ospiti con il link …/derby/?ospiti oppure scegliendo OSPITE in «Chi sei?». Per un ospite DOC_ID è un altro documento
+// ('osp'): tutti i giochi ricavano da lì sala, record e tempi, quindi non toccano né vedono quelli dei colleghi.
+// Niente facce, nomi e turni veri: FACES resta vuoto e SNAP viene ignorato. Cambiando tra ospite e collega la pagina si ricarica.
+const OSP_LINK = qs.has('ospiti') || qs.has('ospite');
+const OSPITE = OSP_LINK || (() => { try { const h = new URLSearchParams(location.hash.slice(1)).get('s'); return (JSON.parse(localStorage.getItem('derby118_me')) || {}).t === 'O' && !(h ? JSON.parse(decodeURIComponent(escape(atob(h)))) : JSON.parse(localStorage.getItem('derby118_snap')) || {}).me; } catch(e) { return false; } })();
+const OSP_DOC = DOC_BASE === 'sfida' ? 'osp' : DOC_BASE + '_osp';
+const DOC_ID = OSPITE ? OSP_DOC : DOC_BASE;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const nice = s => String(s || '').toLowerCase().replace(/(^|[\s'-])\S/g, m => m.toUpperCase());
@@ -1038,13 +1052,16 @@ const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSO
 // ═══════════════════════════════════════════════════════════════════════════
 let SNAP = LS.get('derby118_snap', null);
 try { const h = new URLSearchParams(location.hash.slice(1)).get('s'); if(h) { const o = JSON.parse(decodeURIComponent(escape(atob(h)))); if(o && o.v) { SNAP = o; LS.set('derby118_snap', o); } history.replaceState(null, '', location.pathname + location.search); } } catch(e) {}
+const APP_BACK = SNAP && SNAP.back;
+if(OSPITE) SNAP = null;   // un ospite non vede i turni veri
+const OSP_COLS = ['PINO SIRENA', 'GINA LAMPO', 'TURBO BARELLA', 'NINA CEROTTO', 'ZORRO GARZA', 'LOLA FLEBO', 'RINO SCINTILLA', 'DORA BENDA'];   // personaggi inventati
 function monthData() {
     const now = new Date();
     if(SNAP && SNAP.days && SNAP.days.length && SNAP.cols && SNAP.cols.length && SNAP.y === now.getFullYear() && SNAP.m === now.getMonth()) return SNAP;
     // mese finto: stessi colori e stesse scritte, turni a rotazione
     const y = now.getFullYear(), m = now.getMonth(), dim = new Date(y, m + 1, 0).getDate();
     const team = (ME && ME.t) || (SNAP && SNAP.team) || 'A';
-    const cols = (SNAP && SNAP.team === team && SNAP.cols && SNAP.cols.length) ? SNAP.cols : Array.from({ length: 8 }, (_, i) => (team === 'A' ? 'AUTISTA ' : 'INFERMIERE ') + (i + 1));
+    const cols = (SNAP && SNAP.team === team && SNAP.cols && SNAP.cols.length) ? SNAP.cols : OSPITE ? OSP_COLS : Array.from({ length: 8 }, (_, i) => (team === 'A' ? 'AUTISTA ' : 'INFERMIERE ') + (i + 1));
     const CY = [['t-M','MATTINA','06:30 - 13:15'],['t-P','POMERIGGIO','12:45 - 20:10'],['t-N','NOTTE','19:45 - 00:00'],['t-S','SMONTO','00:00 - 07:20'],['t-R','RIPOSO',''],['t-R','RIPOSO','']];
     const days = [];
     for(let d = 1; d <= dim; d++) {
@@ -1078,7 +1095,7 @@ function cellHtml(c) {
 // ═══════════════════════════════════════════════════════════════════════════
 // FACCE: foto vere (derby118/facce su Firebase) o faccia disegnata con le iniziali
 // ═══════════════════════════════════════════════════════════════════════════
-let FACES = LS.get('derby118_facce', { v: 0, f: {} });   // { v, f: { id: { n:'COGNOME NOME', img:'data:…' } } }
+let FACES = OSPITE ? { v: 0, f: {} } : LS.get('derby118_facce', { v: 0, f: {} });   // { v, f: { id: { n:'COGNOME NOME', img:'data:…' } } }
 const normN = s => String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
 // il nome dei turni può essere scritto in modo un po' diverso: si cerca uguale, poi cognome + iniziale del nome
 function faceKeyOf(name) {
@@ -1090,6 +1107,7 @@ function faceKeyOf(name) {
     return k || '';
 }
 async function loadFaces() {
+    if(OSPITE) return;   // le foto dei colleghi non si scaricano
     const v = (DOC && DOC.facceV) || 0;
     if(!v || v === FACES.v) return;
     try {
@@ -1128,13 +1146,22 @@ let ME = LS.get('derby118_me', null);     // { t:'A'|'I', n:'COGNOME NOME' }
 // Solo se l'app non sa chi sei (accessi condivisi, coordinatore) resta la scelta del nome.
 const LOGGED = SNAP && SNAP.me && SNAP.team ? { t: SNAP.team, n: String(SNAP.me).toUpperCase() } : null;
 if(LOGGED) { ME = LOGGED; LS.set('derby118_me', ME); }
-function pKey(t, n) { return t + '_' + String(n).toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60); }
+// ospite: nome facoltativo (derby118_osp.n) e un codice del telefono, così due ospiti con lo stesso nome restano separati
+const BEST_K = OSPITE ? 'derby118_best_o' : 'derby118_best';
+let OSP = LS.get('derby118_osp', null);
+if(OSPITE) {
+    if(!OSP || !OSP.id) { OSP = { id: Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase(), n: '', ask: 1 }; LS.set('derby118_osp', OSP); }
+    ME = { t: 'O', n: OSP.n || 'OSPITE' };
+    if(!SNAP && !APP_BACK && !LS.get('derby118_me', null)) LS.set('derby118_me', { t: 'O', n: '' });   // anche dall'icona sul telefono si resta ospiti
+    document.documentElement.classList.add('osp'); if(!APP_BACK) document.documentElement.classList.add('osp-nb');
+}
+function pKey(t, n) { if(t === 'O') return 'O_' + (OSP && OSP.id || 'X'); return t + '_' + String(n).toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60); }
 function renderMe() {
     if(!ME) { $('meName').textContent = 'Chi sei?'; $('meName2').textContent = 'Chi sei?'; $('meTeam').textContent = 'Scegli il tuo nome per giocare'; $('meTeam').style.color = ''; $('meAv').src = faceSrc('?'); return; }
     $('meName').textContent = nice(ME.n); $('meName2').textContent = nice(ME.n);
-    $('meTeam').textContent = 'Squadra ' + TEAM[ME.t].up; $('meTeam').style.color = TEAM[ME.t].color;
+    $('meTeam').textContent = OSPITE ? 'Ospite' : 'Squadra ' + TEAM[ME.t].up; $('meTeam').style.color = TEAM[ME.t].color;
     $('meAv').src = faceSrc(ME.n);
-    const p = (DOC && DOC.p && DOC.p[pKey(ME.t, ME.n)]) || {}, loc = LS.get('derby118_best', {});
+    const p = (DOC && DOC.p && DOC.p[pKey(ME.t, ME.n)]) || {}, loc = LS.get(BEST_K, {});
     [1, 2, 3, 6].forEach(g => { const b = Math.max(p['b' + g] || 0, loc[g] || 0); $('best' + g).textContent = b ? fmt(b) : '—'; });
 }
 function knownNames(t) {
@@ -1143,17 +1170,43 @@ function knownNames(t) {
     if(DOC && DOC.p) Object.values(DOC.p).forEach(p => { if(p && p.t === t && p.n) set.add(String(p.n).toUpperCase()); });
     return [...set].sort();
 }
+// ospite: il nome si può lasciare vuoto (si gioca lo stesso, ma non si compare in classifica)
+function openOspite(after) {
+    showSheet(`<h3>COME TI CHIAMI?</h3><p>Con un nome entri nella classifica ospiti. Se lo lasci vuoto giochi lo stesso, senza comparire.</p>
+        <input class="inp" id="whoInp" placeholder="Il tuo nome (facoltativo)" maxlength="18" value="${esc(nice(OSP.n))}" autocomplete="off">
+        <button class="btn" id="whoOk">Gioca</button>${OSP_LINK ? '' : '<button class="btn sec" id="whoTeam" style="margin-top:8px">Non sono un ospite</button>'}`);
+    const go = () => { const n = $('whoInp').value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 18).toUpperCase(); closeSheet(); setOspite(n); if(typeof after === 'function') after(); };
+    $('whoOk').onclick = go; $('whoInp').onkeydown = e => { if(e.key === 'Enter') go(); };
+    const b = $('whoTeam'); if(b) b.onclick = () => { LS.set('derby118_me', null); location.reload(); };
+}
+async function setOspite(n) {   // il nome nuovo vale anche per i record già fatti; vuoto = tolto dalle classifiche
+    const old = OSP.n; OSP.n = n; delete OSP.ask; LS.set('derby118_osp', OSP); ME = { t: 'O', n: n || 'OSPITE' };
+    const key = pKey('O'), loc = LS.get(BEST_K, {}), rec = { n, t: 'O' }; [1, 2, 3, 6].forEach(g => { if(loc[g] > 0 && loc[g] <= MAX_SCORE[g]) rec['b' + g] = loc[g]; });
+    const psr = LS.get('derby118_psro_mio', {}), hasP = Object.keys(psr).length > 0;
+    DOC = DOC || {}; DOC.p = DOC.p || {}; if(n || DOC.p[key]) DOC.p[key] = Object.assign({}, DOC.p[key], rec);
+    renderAll(); if(n === old || (!n && !old)) return;
+    try {
+        await fb();
+        if(Object.keys(rec).length > 2) await REF.set({ p: { [key]: rec } }, { merge: true });
+        if(hasP) { const r = REF.parent.doc(DOC_ID + '_psr_rec'), s = await r.get(), d = s.exists ? s.data() : {}, o = { dk: 'psr_rec', b: { [key]: Object.assign({ n: n ? nice(n) : '', t: 'O' }, psr) } };
+            Object.entries(d.r || {}).forEach(([t, x]) => { if(x && x.k === key) (o.r = o.r || {})[t] = { n: n ? nice(n) : 'Ospite' }; });
+            await r.set(o, { merge: true }); }
+    } catch(e) { console.warn('Derby: nome ospite non salvato', e && (e.code || e.message)); toast('Nome non salvato: controlla la rete'); }
+}
 function openWho(after) {
+    if(OSPITE) { openOspite(after); return; }
     if(LOGGED) { showSheet(`<h3>Sei ${esc(nice(LOGGED.n))}</h3><p>Giochi con il nome con cui sei entrato nell'app (squadra ${TEAM[LOGGED.t].up}). Per giocare come un altro operatore bisogna entrare nell'app con il suo accesso.</p><button class="btn" id="whoOk">Ok</button>`); $('whoOk').onclick = () => { closeSheet(); if(typeof after === 'function') after(); }; return; }
     let t = (ME && ME.t) || (SNAP && SNAP.team) || '', sel = ME && ME.n || '';
     const draw = () => {
         const names = t ? knownNames(t) : [];
         showSheet(`<h3>Chi sei?</h3><p>Scegli la squadra e il tuo nome: i punti vanno alla tua squadra.</p>
             <div class="teamsel"><button class="A${t === 'A' ? ' on' : ''}" data-t="A">🚑 AUTISTI</button><button class="I${t === 'I' ? ' on' : ''}" data-t="I">💉 INFERMIERI</button></div>
+            <button class="btn sec" id="whoOsp" style="margin-bottom:12px">👋 SONO UN OSPITE</button>
             ${t ? (names.length ? `<div class="names">${names.map(n => `<button data-n="${esc(n)}"${n === sel ? ' class="on"' : ''}>${esc(nice(n))}</button>`).join('')}</div><p style="margin-bottom:6px">Non ci sei? Scrivilo qui:</p>` : '')
                 + `<input class="inp" id="whoInp" placeholder="Cognome Nome" value="${names.includes(sel) ? '' : esc(nice(sel))}" autocomplete="off">` : ''}
             <button class="btn" id="whoOk"${t ? '' : ' disabled'}>Gioca</button>`);
         document.querySelectorAll('.teamsel button').forEach(b => b.onclick = () => { t = b.dataset.t; draw(); });
+        $('whoOsp').onclick = () => { LS.set('derby118_me', { t: 'O', n: '' }); location.reload(); };
         document.querySelectorAll('.names button').forEach(b => b.onclick = () => { sel = b.dataset.n; const i = $('whoInp'); if(i) i.value = ''; document.querySelectorAll('.names button').forEach(x => x.classList.toggle('on', x === b)); });
         const inp = $('whoInp'); if(inp) inp.oninput = () => { sel = ''; document.querySelectorAll('.names button.on').forEach(x => x.classList.remove('on')); };
         $('whoOk').onclick = () => {
@@ -1170,6 +1223,10 @@ function openWho(after) {
 // ═══════════════════════════════════════════════════════════════════════════
 // PUNTEGGI CONDIVISI — Firebase autisti, raccolta derby118 (lontana dai turni)
 // ═══════════════════════════════════════════════════════════════════════════
+// regole del Portale Admin (Derby acceso, giochi spenti): stanno nella sfida dei colleghi, l'ospite legge solo quelle
+let OSP_REG = null;
+async function ospRules() { try { await fb(); const s = await REF.parent.doc(DOC_BASE).get(), d = s.exists ? s.data() : {}; OSP_REG = { attivo: d.attivo !== false, giochi: d.giochi || {} }; ospMerge(); renderAll(); } catch(e) { console.warn('Derby: regole non lette', e && (e.code || e.message)); } }
+function ospMerge() { if(OSPITE && OSP_REG && DOC) Object.assign(DOC, OSP_REG); }
 let DOC = LS.get('derby118_doc_' + DOC_ID, null), REF = null, fbReady = null;
 function fb() {
     if(fbReady) return fbReady;
@@ -1193,15 +1250,15 @@ let docUnsub = null;
 async function loadDoc() {
     try {
         await fb();
-        if(!docUnsub) docUnsub = REF.onSnapshot(s => { DOC = s.exists ? s.data() : {}; LS.set('derby118_doc_' + DOC_ID, jsonSafe(DOC)); renderAll(); autoRoll(); setTimeout(cupNews, 1500); },
+        if(!docUnsub) docUnsub = REF.onSnapshot(s => { DOC = s.exists ? s.data() : {}; ospMerge(); LS.set('derby118_doc_' + DOC_ID, jsonSafe(DOC)); renderAll(); autoRoll(); setTimeout(cupNews, 1500); },
             e => { console.warn('Derby: ascolto non riuscito', e && (e.code || e.message)); docUnsub = null; });
-        const s = await REF.get({ source: 'server' }); DOC = s.exists ? s.data() : {}; LS.set('derby118_doc_' + DOC_ID, jsonSafe(DOC));
+        const s = await REF.get({ source: 'server' }); DOC = s.exists ? s.data() : {}; ospMerge(); LS.set('derby118_doc_' + DOC_ID, jsonSafe(DOC));
     }
     catch(e) { console.warn('Derby: lettura non riuscita', e && (e.code || e.message)); if(!DOC) DOC = {}; }
     renderAll();
-    loadFaces();
+    loadFaces(); if(OSPITE) ospRules();
 }
-document.addEventListener('visibilitychange', () => { if(!document.hidden && REF) REF.get({ source: 'server' }).then(s => { DOC = s.exists ? s.data() : {}; renderAll(); }).catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden && REF) REF.get({ source: 'server' }).then(s => { DOC = s.exists ? s.data() : {}; ospMerge(); renderAll(); }).catch(() => {}); });
 function jsonSafe(d) { return JSON.parse(JSON.stringify(d, (k, v) => v && typeof v.toMillis === 'function' ? { _ms: v.toMillis() } : v)); }
 function ms(v) { return !v ? 0 : typeof v.toMillis === 'function' ? v.toMillis() : v._ms || (typeof v === 'number' ? v : 0); }
 function startMs() { return ms(DOC && DOC.start); }
@@ -1294,8 +1351,9 @@ function gateOk() {
 }
 
 async function saveGame(game, score, counted) {
-    const loc = LS.get('derby118_best', {}); if(score > (loc[game] || 0)) { loc[game] = score; LS.set('derby118_best', loc); }
+    const loc = LS.get(BEST_K, {}); if(score > (loc[game] || 0)) { loc[game] = score; LS.set(BEST_K, loc); }
     if(!ME || score <= 0) return;
+    if(OSPITE) { counted = false; if(!OSP.n) return; }   // mai punti alle squadre; senza nome il record resta sul telefono
     if(score > MAX_SCORE[game]) { toast('Punteggio fuori limite: non salvato'); return; }   // 27/12: mai scartare in silenzio
     const key = pKey(ME.t, ME.n), prev = (DOC && DOC.p && DOC.p[key]) || {};
     if(!counted) {   // 21/12: con l'ARGENTO (o nei giochi senza punti) conta solo il record personale, niente punti alla squadra
@@ -1379,13 +1437,17 @@ function renderScore() {
     } else wb.innerHTML = '';
 }
 function rankRow(p, pos, val, sub, mine) {
-    return `<li${mine ? ' class="mine"' : ''}><span class="pos">${pos}</span><img class="av" src="${faceSrc(p.n)}" alt=""><span class="nm"><b>${esc(nice(p.n))}</b><small><i class="tag ${p.t}">${p.t === 'A' ? 'AUT' : 'INF'}</i>${sub}</small></span><span class="pt">${fmt(val)}</span></li>`;
+    return `<li${mine ? ' class="mine"' : ''}><span class="pos">${pos}</span><img class="av" src="${faceSrc(p.n)}" alt=""><span class="nm"><b>${esc(nice(p.n))}</b><small><i class="tag ${p.t}">${p.t === 'A' ? 'AUT' : p.t === 'O' ? 'OSP' : 'INF'}</i>${sub}</small></span><span class="pt">${fmt(val)}</span></li>`;
 }
+// classifica ospiti vista dai colleghi: si legge solo quando si apre la scheda OSPITI
+let OSP_P = { at: 0, p: {} };
+async function loadOspiti() { if(Date.now() - OSP_P.at < 30000) return; OSP_P.at = Date.now(); try { await fb(); const s = await REF.parent.doc(OSP_DOC).get(); OSP_P.p = (s.exists && s.data().p) || {}; renderRank(); } catch(e) { OSP_P.at = 0; console.warn('Derby: ospiti non letti', e && (e.code || e.message)); } }
 function renderRank() {
+    const osp = OSPITE || rankF === 'O'; if(osp && !OSPITE) loadOspiti();
     const g = +rankK || 1, myK = ME ? pKey(ME.t, ME.n) : '';
-    const ps = Object.entries((DOC && DOC.p) || {}).map(([k, p]) => Object.assign({ k }, p))
-        .filter(p => p && p.n && (!rankF || p.t === rankF) && (p['b' + g] || 0) > 0).sort((a, b) => b['b' + g] - a['b' + g]);
-    const head = `<li class="grp">${GAME_NM[g]}<small>${g >= 6 ? 'SOLO PER GIOCARE' : g === 3 ? 'PUNTI ALLA SQUADRA SOLO ONLINE CON ORO' : 'PUNTI ALLA SQUADRA CON GETTONE ORO'} · IL RECORD DI OGNUNO</small></li>`;
+    const ps = Object.entries((osp && !OSPITE ? OSP_P.p : DOC && DOC.p) || {}).map(([k, p]) => Object.assign({ k }, p))
+        .filter(p => p && p.n && (!rankF || OSPITE || p.t === rankF) && (p['b' + g] || 0) > 0).sort((a, b) => b['b' + g] - a['b' + g]);
+    const head = `<li class="grp">${GAME_NM[g]}<small>${osp ? 'CLASSIFICA OSPITI' : g >= 6 ? 'SOLO PER GIOCARE' : g === 3 ? 'PUNTI ALLA SQUADRA SOLO ONLINE CON ORO' : 'PUNTI ALLA SQUADRA CON GETTONE ORO'} · IL RECORD DI OGNUNO</small></li>`;
     if(!ps.length) { $('rank').innerHTML = head + `<li class="muted">${g === 3 ? 'ANCORA NESSUNA SFIDA ONLINE' : 'ANCORA NESSUN RECORD'}</li>`; return; }
     const top = ps.slice(0, 20), myI = ps.findIndex(p => p.k === myK);
     if(myI >= 20) top.push(ps[myI]);
@@ -1395,7 +1457,8 @@ function renderRank() {
 function goBack() {
     fsOff();
     if(document.referrer && history.length > 1) { history.back(); return; }
-    const app = SNAP && SNAP.back; location.href = app || 'https://centrale118rsm-code.github.io/Turni-Autisti-2026-Rsm/';
+    if(OSPITE && !APP_BACK) return;
+    const app = APP_BACK || (SNAP && SNAP.back); location.href = app || 'https://centrale118rsm-code.github.io/Turni-Autisti-2026-Rsm/';
 }
 setInterval(() => { if(!$('home').classList.contains('hide')) renderScore(); autoRoll(); }, 30000);
 
@@ -1592,7 +1655,7 @@ function startGame(n) {
     $('home').classList.add('hide'); $('game').classList.remove('hide');
     G = { n, score: 0, combo: 0, best: 0, hits: 0, bad: 0, t0: 0, dur: n === 1 ? 45000 : 60000, over: false, counted, timers: [], raf: 0, extra: 0 };
     if(turnoRule() === 'min') { const sh = myShiftNow(); if(sh) { G.sh = sh; G.lim = Math.max(0, turnoMin() * 60000 - turnoUsed(sh.k)); } }
-    $('hudName').textContent = (n === 1 ? 'Acchiappa il collega' : 'Turni in frantumi') + (isOver() ? '' : counted ? ' · ORO' : ' · argento');
+    $('hudName').textContent = (n === 1 ? 'Acchiappa il collega' : 'Turni in frantumi') + (isOver() || OSPITE ? '' : counted ? ' · ORO' : ' · argento');
     setScore(0); setCombo(0); setTime(G.dur);
     $('board').innerHTML = ''; $('board').className = 'board';
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume && AC.resume(); } catch(e) {}
@@ -1696,10 +1759,11 @@ function quitGame() {
     if(G && !G.over && G.t0 && G.score > 0) { endGame(); return; }   // si salva comunque quanto fatto
     stopTimers(); G = null; musicPlay('menu'); $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll(); conShow('menu');
 }
+const ospMsg = () => OSP.n ? 'Il tuo record è nella <b>classifica ospiti</b>.' : 'Per entrare nella <b>classifica ospiti</b> metti un nome: menu, ALTRO, GIOCATORE.';
 function endGame(timeUp) {
     if(!G || G.over) return;
     G.over = true; stopTimers();
-    const g = G, prevBest = Math.max((DOC && DOC.p && ME && (DOC.p[pKey(ME.t, ME.n)] || {})['b' + g.n]) || 0, LS.get('derby118_best', {})[g.n] || 0);
+    const g = G, prevBest = Math.max((DOC && DOC.p && ME && (DOC.p[pKey(ME.t, ME.n)] || {})['b' + g.n]) || 0, LS.get(BEST_K, {})[g.n] || 0);
     const counted = g.counted && !isOver();
     saveGame(g.n, g.score, counted);
     const rec = g.score > prevBest && g.score > 0;
@@ -1710,7 +1774,7 @@ function endGame(timeUp) {
         ${rec ? '<span class="rec blink">★ NUOVO RECORD ★</span>' : ''}
         ${g.cut ? `<p style="color:#f87171"><b>TEMPO IN TURNO FINITO</b>: ${turnoMin()} minuti usati, si riprende a fine turno.</p>` : ''}
         <div class="big" style="color:${TEAM[ME.t].color}">${fmt(g.score)}</div>
-        <p>${g.score > MAX_SCORE[g.n] ? 'Punteggio fuori limite: <b>NON salvato</b>. Fai una foto e avvisa chi gestisce il Derby.' : counted ? (g.score > 0 ? `+${fmt(g.score)} punti agli <b>${TEAM[ME.t].up}</b>` : 'Nessun punto questa volta') : isOver() ? 'Sfida finita: partita di allenamento, i punti non contano' : 'Gettone d’<b>ARGENTO</b>: allenamento, i punti non contano. Per i punti serve un gettone d’<b>ORO</b>.'}</p>
+        <p>${g.score > MAX_SCORE[g.n] ? 'Punteggio fuori limite: <b>NON salvato</b>. Fai una foto e avvisa chi gestisce il Derby.' : counted ? (g.score > 0 ? `+${fmt(g.score)} punti agli <b>${TEAM[ME.t].up}</b>` : 'Nessun punto questa volta') : OSPITE ? ospMsg() : isOver() ? 'Sfida finita: partita di allenamento, i punti non contano' : 'Gettone d’<b>ARGENTO</b>: allenamento, i punti non contano. Per i punti serve un gettone d’<b>ORO</b>.'}</p>
         <div class="st">${g.n === 1 ? `<div><b>${g.hits}</b>colleghi presi</div><div><b>${g.bad}</b>facce rosse</div>` : `<div><b>${g.hits}</b>turni esplosi</div><div><b>${g.bigGroup || 0}</b>gruppo più grande</div>`}<div><b>${g.best}</b>serie migliore</div></div>
         <p class="credit" style="font-family:var(--px);font-size:.6rem;margin-top:6px">GETTONI 0</p>
         <button class="btn sec" id="coinAgain">🪙 INSERISCI GETTONE</button>
@@ -2035,6 +2099,7 @@ function useCoin() {
     return false;
 }
 $('coinSlot').addEventListener('click', () => insertCoin());   // per nome: conti.js lo aggancia
+if(OSPITE) document.querySelectorAll('#menu li[data-go="info"],#menu li[data-go="cups"]').forEach(x => x.remove());   // sfida e coppe sono delle squadre
 // ── password per entrare: chiesta una volta su ogni telefono ──
 (function pwGate() {
     if(LS.get('derby118_pw', '') === PW_HASH) return;
@@ -2074,13 +2139,13 @@ function conStart() {
     fsOn();
     if(SND) musicPlay('menu');
     conShow('menu'); jingle('start', 'menu');
-    if(!ME) setTimeout(() => openWho(), 500);
+    if(!ME || (OSPITE && OSP.ask)) setTimeout(() => openWho(), 500);
 }
 function conTabs(id, dir) { const b = [...document.querySelectorAll('#' + id + ' button')], i = b.findIndex(x => x.classList.contains('on')); const n = b[(i + dir + b.length) % b.length]; n.click(); }
 // il picchiaduro sta in un file a parte (rissa.js): si scarica solo quando serve
 function rissaOpen() {
     if(window.RISSA) { RISSA.open(); return; }
-    const s = document.createElement('script'); s.src = 'rissa.js?v=23';
+    const s = document.createElement('script'); s.src = 'rissa.js?v=24';
     s.onload = () => RISSA.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
@@ -2124,7 +2189,7 @@ function crOpen() {
 // PSRally (29/12): ambulanze in gara sulle tappe del Rally Legend, file rally.js + cartella rally/
 function psrOpen() {
     if(window.PSR) { PSR.open(); return; }
-    const s = document.createElement('script'); s.src = 'rally.js?v=6';
+    const s = document.createElement('script'); s.src = 'rally.js?v=6o';
     s.onload = () => PSR.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
@@ -2171,8 +2236,8 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 </script>
 <!-- 20/12 Mat: giochi accesi/spenti, gettoni al giorno, salvadanaio, registro accessi e partite (Portale Admin › Giochi) -->
-<script src="conti.js?v=5"></script>
+<script src="conti.js?v=6"></script>
 <!-- 29/12 Mat: menu semplice, una lista sola -->
-<script src="menu.js?v=3"></script>
+<script src="menu.js?v=4"></script>
 </body>
 </html>
