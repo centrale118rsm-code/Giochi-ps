@@ -2,7 +2,7 @@
 // Mondo: rally/mondo.js · mezzi: rally/mezzo.js · fisica: rally/guida.js · schizzi: rally/effetti.js. Qui: schermate, gara, online, suoni.
 (function () {
 'use strict';
-const VV = '11', D = document, $ = id => D.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, PI = Math.PI, STEP = 1 / 60;
+const VV = '12', D = document, $ = id => D.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, PI = Math.PI, STEP = 1 / 60;
 const OSPT = typeof OSPITE !== 'undefined' && OSPITE, PRE = OSPT ? 'derby118_psro_' : 'derby118_psr_';   // ospiti: record e classifica a parte
 const LSg = (k, d) => { try { const v = localStorage.getItem(PRE + k); return v == null ? d : JSON.parse(v); } catch(e) { return d; } }, LSs = (k, v) => { try { localStorage.setItem(PRE + k, JSON.stringify(v)); } catch(e) {} };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), tempo = ms => { if(!(ms > 0)) return '—'; const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, d = Math.floor(ms / 10) % 100; return m + ':' + String(s).padStart(2, '0') + '.' + String(d).padStart(2, '0'); };
