@@ -461,7 +461,7 @@ async function open() {
     const carico3 = gfx3 && !inited ? ps3Load() : null;   // si scarica insieme alle strade
     // l'Ospedale di Stato com'è davvero (foto di Mat 29/12): se il file non arriva resta la pianta semplice
     if(!OSPM) { try { OSPM = await import('./cr/ospedale.js?v=1'); } catch(e) { console.warn('ospedale', e); OSPM = {}; } }
-    if(!PS1M) { try { PS1M = await import('./cr/ps1.js?v=2'); } catch(e) { console.warn('ps1', e); PS1M = {}; } }
+    if(!PS1M) { try { PS1M = await import('./cr/ps1.js?v=3'); } catch(e) { console.warn('ps1', e); PS1M = {}; } }
     // le strade vere di San Marino (OpenStreetMap), scaricate una volta
     if(!ROADS) {
         $('crStartBtn').disabled = true; $('crStartBtn').textContent = 'CARICO LE STRADE…';
