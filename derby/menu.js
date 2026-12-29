@@ -60,7 +60,7 @@ window.conMenuBack = function () { const l = lis(); if(main(l[CON.sel])) conShow
 // sotto i tasti c'è scritto che cosa fanno adesso
 function labels() {
     const ov = document.getElementById('ov'), s = lis()[CON.sel]; let a = 'ENTRA', b = 'INDIETRO';
-    if(ov) { a = 'SCEGLI'; b = 'CHIUDI'; } else if(CON.scr === 'boot') { a = 'INIZIA'; b = ''; } else if(CON.scr === 'menu') { if(isG(s)) a = 'GIOCA'; } else a = { scores: 'SQUADRA', info: 'ADMIN' }[CON.scr] || '';
+    if(ov) { a = 'SCEGLI'; b = 'CHIUDI'; } else if(CON.scr === 'boot') { a = 'INIZIA'; b = ''; } else if(CON.scr === 'menu') { if(isG(s)) a = 'GIOCA'; } else a = { scores: OSPITE ? '' : 'SQUADRA', info: 'ADMIN' }[CON.scr] || '';
     if(kA.dataset.l !== a) kA.dataset.l = a; if(kB.dataset.l !== b) kB.dataset.l = b;
 }
 new MutationObserver(labels).observe(document.getElementById('ovRoot'), { childList: true });
