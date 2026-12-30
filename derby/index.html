@@ -1183,14 +1183,14 @@ function openOspite(after) {
 async function setOspite(n) {   // il nome nuovo vale anche per i record già fatti; vuoto = tolto dalle classifiche
     const old = OSP.n; OSP.n = n; delete OSP.ask; LS.set('derby118_osp', OSP); ME = { t: 'O', n: n || 'OSPITE' };
     const key = pKey('O'), loc = LS.get(BEST_K, {}), rec = { n, t: 'O' }; [1, 2, 3, 6, 8].forEach(g => { if(loc[g] > 0 && loc[g] <= MAX_SCORE[g]) rec['b' + g] = loc[g]; });
-    const psr = LS.get('derby118_psro_mio', {}), hasP = Object.keys(psr).length > 0;
+    const psr = LS.get('derby118_psro_mio2', {}), hasP = Object.keys(psr).length > 0;
     DOC = DOC || {}; DOC.p = DOC.p || {}; if(n || DOC.p[key]) DOC.p[key] = Object.assign({}, DOC.p[key], rec);
     renderAll(); if(n === old || (!n && !old)) return;
     try {
         await fb();
         if(Object.keys(rec).length > 2) await REF.set({ p: { [key]: rec } }, { merge: true });
-        if(hasP) { const r = REF.parent.doc(DOC_ID + '_psr_rec'), s = await r.get(), d = s.exists ? s.data() : {}, o = { dk: 'psr_rec', b: { [key]: Object.assign({ n: n ? nice(n) : '', t: 'O' }, psr) } };
-            Object.entries(d.r || {}).forEach(([t, x]) => { if(x && x.k === key) (o.r = o.r || {})[t] = { n: n ? nice(n) : 'Ospite' }; });
+        if(hasP) { const r = REF.parent.doc(DOC_ID + '_psr_rec'), s = await r.get(), d = s.exists ? s.data() : {}, o = { dk: 'psr_rec', b2: { [key]: Object.assign({ n: n ? nice(n) : '', t: 'O' }, psr) } };
+            Object.entries(d.r2 || {}).forEach(([t, x]) => { if(x && x.k === key) (o.r2 = o.r2 || {})[t] = { n: n ? nice(n) : 'Ospite' }; });
             await r.set(o, { merge: true }); }
     } catch(e) { console.warn('Derby: nome ospite non salvato', e && (e.code || e.message)); toast('Nome non salvato: controlla la rete'); }
 }
@@ -2181,7 +2181,7 @@ function crOpen() {
 // PSRally (29/12): ambulanze in gara sulle tappe del Rally Legend, file rally.js + cartella rally/
 function psrOpen() {
     if(window.PSR) { PSR.open(); return; }
-    const s = document.createElement('script'); s.src = 'rally.js?v=15';
+    const s = document.createElement('script'); s.src = 'rally.js?v=16';
     s.onload = () => PSR.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
