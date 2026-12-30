@@ -3,24 +3,24 @@
 // quindi niente strade accavallate, niente muri invisibili, niente ruote che sprofondano (lezioni di Codice Rosso, 28/12).
 // Coordinate del gioco: x est, z sud, y su, in metri dall'inizio della tappa.
 export const TAPPE = {
-  piandavello: { d: 'Terra bianca, fango e il salto', fondo: 'TERRA', ora: 'POMERIGGIO, HA PIOVUTO', stelle: 2, hw: 4.3,
-    mat: ['ghiaia', 'fango', 'asfalto'], surf: [[0, 0], [1420, 1], [1960, 0], [2700, 2]],
-    salti: [{ s: 905, h: 1.15 }, { s: 2425, h: .95 }], guadi: [{ s: 1762, l: 13, d: .42 }], laghi: [],
-    pozze: [[180, 1400, 9, 0], [1430, 1950, 34, 1], [1970, 2680, 10, 1]], filari: [[640, 1], [1080, -1], [2150, 1]],
+  piandavello: { d: 'Terra bianca, fango e la sterrata col salto', fondo: 'TERRA', ora: 'POMERIGGIO, HA PIOVUTO', stelle: 2, hw: 4.3,
+    mat: ['ghiaia', 'fango', 'asfalto'], surf: [[0, 0], [700, 1], [1090, 0], [3560, 1], [4380, 0], [5770, 2]],
+    salti: [{ s: 420, h: .95 }, { s: 2980, h: .8 }, { s: 4000, h: 1.15 }, { s: 5060, h: .95 }], guadi: [{ s: 790, l: 10, d: .34 }, { s: 3804, l: 13, d: .42 }], laghi: [],
+    pozze: [[120, 690, 6, 0], [710, 1080, 20, 1], [1100, 2700, 12, 0], [3570, 4370, 44, 1], [4390, 5760, 16, 1]], filari: [[330, 1], [1880, -1], [2880, 1], [5010, -1]],
     cielo: { az: 235, el: 24, sole: 0xffe2b4, solI: 3.1, su: 0x4a7fb8, giu: 0xd9dfe0, amb: 0xbfd2e6, terra: 0x7a6a4c, ambI: 1.15, neb: 0xc3cfd6, nebD: .00036, nuv: .62, luce: 1 }, erba: [.92, .96, .72], secco: .25, polvere: .5 },
-  laghi: { d: 'Sabbia, guadi e la riva del lago', fondo: 'SABBIA', ora: 'MEZZOGIORNO DI SOLE', stelle: 1, hw: 4.7,
-    mat: ['sabbia', 'asfalto', 'ghiaia'], surf: [[0, 1], [230, 2], [420, 0], [2620, 1]],
-    salti: [{ s: 1735, h: .85 }], guadi: [{ s: 1335, l: 11, d: .34 }, { s: 2112, l: 17, d: .46 }], laghi: [{ s: 1010, lato: -1, off: 62, r: 46 }, { s: 2245, lato: 1, off: 58, r: 38 }],
-    pozze: [[950, 1100, 5, 0], [2020, 2260, 9, 0]], filari: [[640, 1]],
+  laghi: { d: 'Sabbia, guadi e la riva dei laghi', fondo: 'SABBIA', ora: 'MEZZOGIORNO DI SOLE', stelle: 1, hw: 4.7,
+    mat: ['sabbia', 'asfalto', 'ghiaia'], surf: [[0, 1], [150, 2], [520, 0], [2110, 2], [2520, 0], [3560, 1]],
+    salti: [{ s: 400, h: .85 }, { s: 2260, h: .7 }], guadi: [{ s: 1018, l: 11, d: .34 }, { s: 2676, l: 17, d: .46 }], laghi: [{ s: 1908, lato: 1, off: 46, r: 30 }, { s: 3496, lato: -1, off: 46, r: 30 }],
+    pozze: [[940, 1090, 5, 0], [1800, 1990, 6, 0], [2600, 2760, 9, 0]], filari: [[330, 1], [1120, -1]],
     cielo: { az: 160, el: 47, sole: 0xfff3dc, solI: 3.7, su: 0x2f74c4, giu: 0xcfe2ee, amb: 0xc4dcf4, terra: 0xa58f63, ambI: 1.2, neb: 0xc9dbe6, nebD: .00026, nuv: .34, luce: 1.1 }, erba: [1.08, 1, .7], secco: .62, polvere: 1 },
   tane: { d: 'Fango, doppi tornanti e salti', fondo: 'FANGO E ASFALTO', ora: 'TRAMONTO', stelle: 3, hw: 4.3,
-    mat: ['fango', 'ghiaia', 'asfalto'], surf: [[0, 1], [170, 0], [1180, 2], [1700, 1], [2140, 0], [2620, 2]],
-    salti: [{ s: 1030, h: .9 }, { s: 2065, h: 1.1 }, { s: 2540, h: .8 }], guadi: [{ s: 742, l: 14, d: .44 }], laghi: [],
-    pozze: [[190, 1160, 44, 1], [1720, 2130, 8, 1], [2160, 2600, 22, 1]], filari: [[2250, -1], [2700, 1]],
+    mat: ['fango', 'ghiaia', 'asfalto'], surf: [[0, 1], [170, 0], [890, 2], [1580, 1], [2120, 0], [3280, 2], [3780, 1], [4560, 0], [5000, 1], [5700, 0], [6900, 1], [7680, 2]],
+    salti: [{ s: 610, h: .9 }, { s: 2250, h: 1.1 }, { s: 2790, h: .8 }, { s: 4420, h: .9 }, { s: 5950, h: 1.1 }, { s: 6560, h: .9 }], guadi: [{ s: 818, l: 14, d: .44 }, { s: 3682, l: 12, d: .34 }, { s: 7280, l: 13, d: .4 }], laghi: [],
+    pozze: [[190, 880, 28, 1], [1590, 2110, 8, 1], [2130, 3270, 44, 1], [4570, 4990, 18, 1], [5010, 5690, 8, 1], [5710, 6890, 44, 1], [6910, 7660, 10, 1]], filari: [[2310, -1], [3480, 1], [5800, 1], [6420, -1]],
     cielo: { az: 262, el: 11, sole: 0xffb671, solI: 3.3, su: 0x466a9c, giu: 0xf2c08c, amb: 0xaebbd6, terra: 0x6d5540, ambI: 1.05, neb: 0xdcb996, nebD: .00042, nuv: .5, luce: .95 }, erba: [.98, .9, .66], secco: .3, polvere: .25 },
   sanmarino: { d: 'I tornanti fino alla Città, di notte', fondo: 'ASFALTO BAGNATO', ora: 'NOTTE', stelle: 3, hw: 4.5,
     mat: ['asfalto', 'ghiaia', 'fango'], surf: [[0, 0]], notte: true, bagnato: .75,
-    salti: [], guadi: [], laghi: [], pozze: [[40, 1500, 16, 0], [1500, 2440, 10, 0]], filari: [],
+    salti: [], guadi: [], laghi: [], pozze: [[40, 3330, 36, 0]], filari: [],
     cielo: { az: 140, el: 38, sole: 0x9db8ff, solI: .5, su: 0x040813, giu: 0x1a2740, amb: 0x5b74a8, terra: 0x1c1f28, ambI: .52, neb: 0x111a2b, nebD: .00075, nuv: .45, luce: .26 }, erba: [.8, .92, .8], secco: .1, polvere: 0 },
 };
 // velocità e tenuta di ogni fondo: lat = tenuta in curva, acc = spinta, vmax, res = freno del fondo, scu = quanto scuote
@@ -197,18 +197,22 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
       diffuseColor.rgb=col;`).replace('#include <normal_fragment_maps>', opt.basso ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
  { float hh=dot(diffuseColor.rgb,vec3(.33)), vic=clamp(1.-length(vViewPosition)/38.,0.,1.); vec3 pp=-vViewPosition, dx=dFdx(pp), dy=dFdy(pp), r1=cross(dy,normal), r2=cross(normal,dx); float dt=dot(dx,r1); vec2 dh=clamp(vec2(dFdx(hh),dFdy(hh))*.20*vic,-.02,.02); normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2)); }`).replace('#include <opaque_fragment>', 'outgoingLight+=lucido;\n' + (notte ? RISF.replace(/FP/g, 'vP').replace('FORZA', '1.5') : '#include <opaque_fragment>'));
   };
-  const TILE = 8, tg = new Map();
-  for(let j = 0; j < GH - 1; j++) for(let i = 0; i < GW - 1; i++) { const k = (j / TILE | 0) * 1000 + (i / TILE | 0); (tg.get(k) || tg.set(k, []).get(k)).push(i, j); }
+  // riquadri da 128 m dove passa la strada, da 768 m dove c'è solo campagna (tappe lunghe: meno pezzi da disegnare); lontano dalla telecamera la strada usa gli stessi punti con maglia da 8 m
+  const TILE = 8, GRANDE = 48, tg = new Map(), conStrada = new Set(), quadri = []; for(let j = 0; j < GH - 1; j++) for(let i = 0; i < GW - 1; i++) if(fine[j * GW + i] >= 0) conStrada.add((j / TILE | 0) * 1000 + (i / TILE | 0));
+  for(let j = 0; j < GH - 1; j++) for(let i = 0; i < GW - 1; i++) { let k = (j / TILE | 0) * 1000 + (i / TILE | 0); if(!conStrada.has(k)) k = 1e7 + (j / GRANDE | 0) * 1000 + (i / GRANDE | 0); (tg.get(k) || tg.set(k, []).get(k)).push(i, j); }
   const sv = [0, 0, 0], hAt = (x, z) => alt(clamp(x, gx0 + .01, gx0 + (GW - 1) * B - .01), clamp(z, gz0 + .01, gz0 + (GH - 1) * B - .01)); let nt = 0;
   for(const L of tg.values()) {
     let nv = 0, ni = 0; for(let q = 0; q < L.length; q += 2) { const f = fine[L[q + 1] * GW + L[q]]; nv += f < 0 ? 4 : M1 * M1; ni += f < 0 ? 6 : M * M * 6; }
-    const p = new Float32Array(nv * 3), nn = new Float32Array(nv * 3), ae = new Float32Array(nv), ao = new Float32Array(nv), as = new Float32Array(nv * 3), ix = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, w = 0;
+    const p = new Float32Array(nv * 3), nn = new Float32Array(nv * 3), ae = new Float32Array(nv), ao = new Float32Array(nv), as = new Float32Array(nv * 3), ix = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), rada = []; let v = 0, w = 0;
     const put = (x, z, y, e, s) => { p[v * 3] = x; p[v * 3 + 1] = y; p[v * 3 + 2] = z; const d = e < 60 ? 2 : 14, a = hAt(x - d, z) - hAt(x + d, z), b = hAt(x, z - d) - hAt(x, z + d), l = Math.hypot(a, 2 * d, b); nn[v * 3] = a / l; nn[v * 3 + 1] = 2 * d / l; nn[v * 3 + 2] = b / l; ae[v] = e; ao[v] = ombra(x, z); fondo(s, sv); as[v * 3] = sv[0]; as[v * 3 + 1] = sv[1]; as[v * 3 + 2] = sv[2]; return v++; };
     for(let q = 0; q < L.length; q += 2) { const i = L[q], j = L[q + 1], f = fine[j * GW + i], x = gx0 + i * B, z = gz0 + j * B;
-      if(f < 0) { const a = put(x, z, CH[j * GW + i], 60, 0), b = put(x + B, z, CH[j * GW + i + 1], 60, 0), c = put(x, z + B, CH[(j + 1) * GW + i], 60, 0), d = put(x + B, z + B, CH[(j + 1) * GW + i + 1], 60, 0); ix[w++] = a; ix[w++] = c; ix[w++] = b; ix[w++] = d; ix[w++] = b; ix[w++] = c; }
-      else { const o = v; for(let b = 0; b < M1; b++) for(let a = 0; a < M1; a++) put(x + a * 2, z + b * 2, FH[f][b * M1 + a], FE[f][b * M1 + a], FS[f][b * M1 + a]); for(let b = 0; b < M; b++) for(let a = 0; a < M; a++) { const k = o + b * M1 + a; ix[w++] = k; ix[w++] = k + M1; ix[w++] = k + 1; ix[w++] = k + M1 + 1; ix[w++] = k + 1; ix[w++] = k + M1; } } }
+      if(f < 0) { const a = put(x, z, CH[j * GW + i], 60, 0), b = put(x + B, z, CH[j * GW + i + 1], 60, 0), c = put(x, z + B, CH[(j + 1) * GW + i], 60, 0), d = put(x + B, z + B, CH[(j + 1) * GW + i + 1], 60, 0); ix[w++] = a; ix[w++] = c; ix[w++] = b; ix[w++] = d; ix[w++] = b; ix[w++] = c; rada.push(a, c, b, d, b, c); }
+      else { const o = v; for(let b = 0; b < M1; b++) for(let a = 0; a < M1; a++) put(x + a * 2, z + b * 2, FH[f][b * M1 + a], FE[f][b * M1 + a], FS[f][b * M1 + a]); for(let b = 0; b < M; b++) for(let a = 0; a < M; a++) { const k = o + b * M1 + a; ix[w++] = k; ix[w++] = k + M1; ix[w++] = k + 1; ix[w++] = k + M1 + 1; ix[w++] = k + 1; ix[w++] = k + M1; }
+        for(let b = 0; b < M; b += 4) for(let a = 0; a < M; a += 4) { const k = o + b * M1 + a, r = 4 * M1; rada.push(k, k + r, k + 4, k + r + 4, k + 4, k + r); } } }
     const g = geo(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('aE', new THREE.BufferAttribute(ae, 1)); g.setAttribute('aO', new THREE.BufferAttribute(ao, 1)); g.setAttribute('aS', new THREE.BufferAttribute(as, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1));
-    const m = new THREE.Mesh(g, terM); m.receiveShadow = true; m.matrixAutoUpdate = false; grp.add(m); if(++nt % 40 === 0) { prog(.62 + .16 * nt / tg.size); await pausa(); }
+    const m = new THREE.Mesh(g, terM); m.receiveShadow = true; m.matrixAutoUpdate = false; grp.add(m);
+    if(rada.length < ni) { const g2 = geo(new THREE.BufferGeometry()); for(const k in g.attributes) g2.setAttribute(k, g.attributes[k]); g2.setIndex(rada); g.computeBoundingSphere(); g2.boundingSphere = g.boundingSphere; const m2 = new THREE.Mesh(g2, terM); m2.matrixAutoUpdate = false; m2.visible = false; grp.add(m2); quadri.push({ m, m2, x: g.boundingSphere.center.x, z: g.boundingSphere.center.z }); }
+    if(++nt % 40 === 0) { prog(.62 + .16 * nt / tg.size); await pausa(); }
   }
   // ── San Marino intera sullo sfondo, col Titano vero ──
   { const S = 4, w = Math.floor((Q.w - 1) / S), h = Math.floor((Q.h - 1) / S), p = [], c = [], ix = [], bx = gx0 + (GW - 1) * B, bz = gz0 + (GH - 1) * B, col = new THREE.Color();
@@ -261,7 +265,7 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
     const pg = geo(new THREE.BufferGeometry()); pg.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); pg.setIndex([0, 1, 2, 0, 2, 3]);
     for(const l of B2.values()) { const g = geo(new THREE.InstancedBufferGeometry()); g.index = pg.index; g.setAttribute('position', pg.attributes.position); const p = new Float32Array(l.length * 4), q = new Float32Array(l.length * 4); let cx = 0, cy = 0, cz = 0; l.forEach((a, i) => { p.set([a.x, a.y, a.z, a.w], i * 4); q.set([a.h, a.t, a.c, rnd()], i * 4); cx += a.x; cy += a.y; cz += a.z; }); cx /= l.length; cy /= l.length; cz /= l.length; let R = 0; for(const a of l) R = Math.max(R, Math.hypot(a.x - cx, a.y - cy, a.z - cz) + a.h); g.setAttribute('aP', new THREE.InstancedBufferAttribute(p, 4)); g.setAttribute('aQ', new THREE.InstancedBufferAttribute(q, 4)); g.instanceCount = l.length; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), R); const me = new THREE.Mesh(g, m); me.matrixAutoUpdate = false; grp.add(me); blocchi.push({ me, x: cx, z: cz, R, max: o.max || 1e9 }); }
   }
-  sagome(alberi, TX.alberi, 4, 2, { vento: .10, forza: '1.75' });
+  sagome(alberi.filter(a => !(a.e > 90)), TX.alberi, 4, 2, { vento: .10, forza: '1.75' }); sagome(alberi.filter(a => a.e > 90), TX.alberi, 4, 2, { vento: .10, forza: '1.75', blocco: 540 });
   const TA = tela(512, 128, (x, w, h) => { for(let t = 0; t < 4; t++) for(let i = 0; i < 46; i++) { const cx = t * 128 + 64 + (Math.random() - .5) * 78, hh = (.35 + Math.random() * .6) * h, b = (Math.random() - .5) * 46, g = x.createLinearGradient(0, h, 0, h - hh), k = Math.random(), A = t === 3 ? ['#6d5a2c', '#d8bd77'] : t === 2 ? ['#4a5426', '#b7a858'] : ['#33471c', k > .5 ? '#7f9a44' : '#96a552']; g.addColorStop(0, A[0]); g.addColorStop(1, A[1]); x.fillStyle = g; x.beginPath(); x.moveTo(cx - 2.6, h); x.quadraticCurveTo(cx + b * .3, h - hh * .6, clamp(cx + b, t * 128 + 3, t * 128 + 125), h - hh); x.quadraticCurveTo(cx + b * .3 + 3, h - hh * .5, cx + 2.6, h); x.fill(); } });
   const erba = []; for(let i = 0; i < LEN * (opt.basso ? 3 : 7); i++) { const s = rnd() * LEN, k = Math.round(s / 2), l = rnd() < .5 ? -1 : 1, e = HW + .55 + rnd() ** 1.6 * 11, x = px[k] - hz[k] * e * l + hx[k] * rr(-1, 1), z = pz[k] + hx[k] * e * l + hz[k] * rr(-1, 1); if(mare && rnd() < .55) continue; if(vicino(x, z).e < HW + .5 || inAcqua(x, z, 0) || dentroCasa(x, z, .3)) continue; const h = rr(.28, .85); erba.push({ x, z, y: alt(x, z) - .04, w: h * 1.5, h, t: mare ? 2 + (rnd() * 2 | 0) : rnd() < C.secco ? 2 + (rnd() * 2 | 0) : rnd() * 2 | 0, c: rr(.75, 1.2) }); }
   sagome(erba, TA, 4, 1, { blocco: 48, max: opt.basso ? 80 : 120, vento: .12, taglio: .5, forza: '.92' });
@@ -364,7 +368,7 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
     // posizione lungo la strada, cercando vicino all'ultimo punto
     traccia(x, z, i0, q) { let b = 1e18, bi = i0; if(i0 >= 0) for(let i = Math.max(0, i0 - 14); i <= Math.min(N - 1, i0 + 14); i++) { const d = (x - px[i]) ** 2 + (z - pz[i]) ** 2; if(d < b) { b = d; bi = i; } } if(i0 < 0) for(let i = 0; i < N; i++) { const d = (x - px[i]) ** 2 + (z - pz[i]) ** 2; if(d < b) { b = d; bi = i; } } return proietta(bi, x, z, q); },
     punto(s, d, o = {}) { const f = clamp(s / 2, 0, N - 1.001), i = Math.floor(f), t = f - i; const X = lerp(hx[i], hx[i + 1], t), Z = lerp(hz[i], hz[i + 1], t); o.x = lerp(px[i], px[i + 1], t) - Z * d; o.z = lerp(pz[i], pz[i + 1], t) + X * d; o.yaw = Math.atan2(-X, -Z); o.i = i; return o; },
-    aggiorna(t, cam, foc) { cam = cam.position || cam; U.uT.value = t; sole.position.set(foc.x + soleV.x * 80, foc.y + soleV.y * 80, foc.z + soleV.z * 80); sole.target.position.set(foc.x, foc.y, foc.z); for(const b of blocchi) b.me.visible = b.max > 1e8 || Math.hypot(b.x - cam.x, b.z - cam.z) - b.R < b.max; flT -= 1; if(flT < 0) { flT = notte ? 2 + Math.random() * 5 : 8 + Math.random() * 16; const vic = flash.filter(e => Math.abs(e.x - foc.x) < 90 && Math.abs(e.z - foc.z) < 90), p = fg.attributes.position; for(let i = 0; i < 6; i++) { const e = vic.length && Math.random() < .45 ? vic[Math.random() * vic.length | 0] : null; p.setXYZ(i, e ? e.x : 0, e ? e.y + 1.5 : -500, e ? e.z : 0); } p.needsUpdate = true; } else if(flT < 1e9 && flT % 3 < 1) { const p = fg.attributes.position; for(let i = 0; i < 6; i++) p.setY(i, -500); p.needsUpdate = true; } },
+    aggiorna(t, cam, foc) { cam = cam.position || cam; for(const q of quadri) q.m2.visible = !(q.m.visible = Math.hypot(q.x - cam.x, q.z - cam.z) < 480); U.uT.value = t; sole.position.set(foc.x + soleV.x * 80, foc.y + soleV.y * 80, foc.z + soleV.z * 80); sole.target.position.set(foc.x, foc.y, foc.z); for(const b of blocchi) b.me.visible = b.max > 1e8 || Math.hypot(b.x - cam.x, b.z - cam.z) - b.R < b.max; flT -= 1; if(flT < 0) { flT = notte ? 2 + Math.random() * 5 : 8 + Math.random() * 16; const vic = flash.filter(e => Math.abs(e.x - foc.x) < 90 && Math.abs(e.z - foc.z) < 90), p = fg.attributes.position; for(let i = 0; i < 6; i++) { const e = vic.length && Math.random() < .45 ? vic[Math.random() * vic.length | 0] : null; p.setXYZ(i, e ? e.x : 0, e ? e.y + 1.5 : -500, e ? e.z : 0); } p.needsUpdate = true; } else if(flT < 1e9 && flT % 3 < 1) { const p = fg.attributes.position; for(let i = 0; i < 6; i++) p.setY(i, -500); p.needsUpdate = true; } },
     via() { for(const u of usati) u.dispose && u.dispose(); } };
   prog(1); return W;
 }

@@ -21,6 +21,8 @@ for k, e in enumerate(D['E']):
     P = [(*q, NM) for q in P]
     G.setdefault(e[0], []).append((e[1], L, P)); G.setdefault(e[1], []).append((e[0], L, P[::-1]))
 def near(p): return min(G, key=lambda n: math.dist(nn(n), p))
+# le vie delle quattro prove: le altre "costano" sei volte tanto, così il percorso non taglia per le strade di fianco
+VIE = ['Fosso', "Ca' Tonelli", 'Agnellino', 'Sesta Gualdaria', 'Greppa', 'Morri', 'Fondo Rio', 'Tommaseo', 'Dativi', 'Valgiurata', 'Strada di Paderna', 'Serrate', 'Strada Paradiso', 'Strada di Monte Olivo', 'Barigone', 'Bugari', 'San Michele', 'Auloceto', 'Costa del Santo', 'Prima Gualdaria', 'Campo dei Giudei', 'Montalbo', 'Via Piana']
 def path(a, b):
     a, b = near(a), near(b); H = [(0, a)]; best = {a: 0}; pr = {}
     while H:
@@ -28,6 +30,7 @@ def path(a, b):
         if n == b: break
         if d > best[n]: continue
         for m, L, P in G[n]:
+            L *= 1 if any(z in P[0][2] for z in VIE) else 6
             if d + L < best.get(m, 1e18): best[m] = d + L; pr[m] = (n, P); heapq.heappush(H, (d + L, m))
     out = []
     while b != a: n, P = pr[b]; out = P[:-1] + out if out else P; b = n
@@ -42,21 +45,23 @@ def resample(P, step):
     P = np.array(P, float); d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; keep = np.r_[True, np.diff(d) > 1e-6]; P = P[keep]; d = d[keep]
     s = np.linspace(0, d[-1], max(2, round(d[-1] / step) + 1)); return np.c_[np.interp(s, d, P[:, 0]), np.interp(s, d, P[:, 1])]
 # via: punti (x,y nord); con un terzo valore = tratto disegnato (la sterrata di servizio che nel file delle strade non c'è)
+# tracciati veri del Rallylegend 2026, senso di marcia compreso (mappe ufficiali su rallylegend.com). cut = metri lungo il percorso: 34 prima della partenza, 62 dopo l'arrivo
+ST = [(2015,288),(1960,330,1),(1905,300,1),(1850,225,1),(1780,215,1),(1735,275,1),(1690,350,1),(1610,365,1),(1550,318,1),(1490,300,1),(1428,313,1)]
 T = [
- dict(id='piandavello', nome='PIANDAVELLO', via=[(2133,-859),(2446,-651),(2424,-415),(2015,288),(1960,330,1),(1905,300,1),(1850,225,1),(1780,215,1),(1735,275,1),(1690,350,1),(1610,365,1),(1550,318,1),(1490,300,1),(1428,313,1),(743,355),(675,374),(182,168)], cut=(40,3350), sig=9),
- dict(id='laghi', nome='I LAGHI', via=[(-256,1652),(-618,1995),(-713,2757),(-207,2543),(69,2444),(62,2204)], cut=(15,2900), sig=8),
- dict(id='tane', nome='LE TANE', via=[(2787,2773),(1897,3180),(2099,2746),(2662,2225),(2556,1736),(2381,1396)], cut=(10,3000), sig=8),
- dict(id='sanmarino', nome='SAN MARINO', via=[(-2199,296),(-2135,-282),(-1881,-610),(-1724,-494),(-1578,-430),(-1431,-107),(-1169,-519)], cut=(10,3000), sig=7),
+ dict(id='piandavello', nome='PIANDAVELLO', via=[(4430,0),(2424,-415), *ST, (140,110),(70,0),(980,-660)], cut=(82,6424), sig=5),
+ dict(id='laghi', nome='I LAGHI', via=[(50,1790),(-30,1960),(-265,1640),(-715,2757),(65,2440),(820,2585)], cut=(90,3864), sig=5),
+ dict(id='tane', nome='LE TANE', via=[(3400,3110),(1890,3180),(2100,2750),(2380,1400),(1455,1900),(990,1350),(3750,1400),(4000,2530)], cut=(1126,9292), sig=5),
+ dict(id='sanmarino', nome='SAN MARINO', via=[(-2199,296),(-2135,-282),(-1580,-425),(-1580,-215),(-1450,-107),(-1168,-518),(-1239,-348),(-1272,-256),(-1145,-418)], cut=(0,3424), sig=5),
 ]
 def bfoot(b): return np.array(b[1:], float).reshape(-1, 2) / 10
 out = []
 for t in T:
     rawn = route(t['via']); raw = [q[:2] for q in rawn]; P = resample(raw, 2)
     for _ in range(2): P = np.c_[gf(P[:, 0], t['sig'] / 2 / 1.4, mode='nearest'), gf(P[:, 1], t['sig'] / 2 / 1.4, mode='nearest')]
-    # curve mai più strette di 12 m di raggio: si allargano solo quelle, il resto resta com'è
+    # curve mai più strette di 9,5 m di raggio (tornanti veri): si allargano solo quelle, il resto resta com'è
     for _ in range(4000):
-        P = resample(P, 2); d = np.gradient(P, axis=0); k = np.abs(np.gradient(np.unwrap(np.arctan2(d[:, 0], d[:, 1])))) / 2; w = np.clip((gf(k, 1.5) - 1 / 13) * 60, 0, 1); w = gf(w, 3)
-        if k[5:-5].max() < 1 / 12: break
+        P = resample(P, 2); d = np.gradient(P, axis=0); k = np.abs(np.gradient(np.unwrap(np.arctan2(d[:, 0], d[:, 1])))) / 2; w = np.clip((gf(k, 1.5) - 1 / 10.5) * 60, 0, 1); w = gf(w, 3)
+        if k[5:-5].max() < 1 / 9.5: break
         P[1:-1] += (w[1:-1, None]) * .5 * ((P[:-2] + P[2:]) / 2 - P[1:-1]) * 1.0
     P = resample(P, 4); a, b = t['cut']; P = P[a // 4:b // 4]
     z = gf(quota(P[:, 0], P[:, 1]), 9, mode='nearest')
