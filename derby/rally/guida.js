@@ -1,6 +1,6 @@
 // ═══ PSRally · LA GUIDA ═══ stessa fisica per chi gioca, per il computer e per gli aiuti.
 // yaw: davanti = (-sin, -cos); sterzo e curvature positivi = sinistra; d positivo = destra della strada.
-import { FONDI } from './mondo.js?v=17';
+import { FONDI } from './mondo.js?v=19';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, G = 9.81, PI = Math.PI;
 const giro = a => { while(a > PI) a -= 2 * PI; while(a < -PI) a += 2 * PI; return a; };
 export function limiti(W) {   // velocità giusta a ogni punto della strada, per aiuti e computer
@@ -16,6 +16,7 @@ export const MARCE = [0, 10.5, 18, 26, 34.5, 43.5, 56];
 const SPINTA = [1, 1.55, 1.32, 1.08], PATTINA = { asfalto: .55, ghiaia: .85, sabbia: .95, fango: 1, erba: .9 };
 // l'automedica è più leggera: tira di più, marce più lunghe, velocità massima più alta, tiene un filo meglio in curva
 const AUTO = { acc: 1.2, vm: 1.12, mar: 1.12, ten: 1.06 }, AMBU = { acc: 1, vm: 1, mar: 1, ten: 1 }, dote = v => v.T.nome === 'AUTOMEDICA' ? AUTO : AMBU;
+const TIRA = 1.24;   // col cambio manuale, nella marcia giusta, il motore tira un po' di più: ripaga il tempo delle cambiate e tiene il passo dell'automatico
 export const marciaMax = (v, g) => MARCE[g] * dote(v).mar;
 const CURVA = 1.45;   // tenuta in curva: più è alta meno il mezzo va dritto (sottosterzo)
 const sterzo = u => lerp(.68, .17, clamp(Math.abs(u) / 38, 0, 1));   // quanto girano le ruote davanti, sempre meno in velocità   // velocità massima (m/s) di ogni marcia nel simulatore
@@ -31,7 +32,7 @@ export function passo(v, inp, dt, W, ev) {
     if(gm === 2 && v.gm === 1 && inp.gas > .7) v.pt = .35 + .45 * PATTINA[v.fondo]; v.gm = gm; v.pt = Math.max(0, (v.pt || 0) - dt); { const P = v.fondo === 'asfalto' && W.C.bagnato ? .8 : PATTINA[v.fondo], gg = clamp(u / (10.5 * X.mar), 0, 1), forte = clamp((inp.gas - .65) / .3, 0, 1) * (v.camb > 0 ? 0 : 1), m = u < -1 || inp.fr ? 0 : gm === 1 ? P * (1 - .45 * gg) : gm === 2 ? (v.pt > 0 || Math.abs(v.st) > .55 && P > .7 && u < 15 ? P * .6 : 0) : 0; v.pat = (v.pat || 0) + (m * forte - (v.pat || 0)) * Math.min(1, dt * (m * forte > (v.pat || 0) ? 12 : 5)); }
     let a = inp.gas * F.acc * X.acc * (SPINTA[gm] || 1) * (1 - .1 * v.pat) * v.pot * (1 - Math.pow(clamp(u / vm, 0, 1.2), 3)) * (u < -.5 ? 1.8 : 1); const man = inp.man; if(v.scal > 0) v.scal = Math.max(0, v.scal - dt * .85); const hb = inp.hb && Math.abs(u) > 1.5 ? 1 : 0; let sgomma = 0;
     if(man) {   // cambio manuale: ogni marcia tira bene solo nel suo campo di giri; oltre il limitatore frena
-      const g = v.mar || 0, gi = Math.abs(u) / (g < 0 ? 7 : marciaMax(v, g) || 99); if(v.camb > 0) { v.camb -= dt; a = 0; } else if(!g) a = 0; else if(g < 0) a = u > -7 ? -inp.gas * F.acc * .7 : 0; else { a *= gi > 1 ? 0 : gi > .92 ? lerp(1.1, .75, (gi - .92) / .08) : gi > .42 ? 1.1 : lerp(g === 1 ? .95 : .22, 1.1, gi / .42); if(gi > 1) a -= Math.min(6, (gi - 1) * 30); if(!inp.gas) a -= gi * lerp(3.8, 1.2, g / 6); if(v.scal > 0) a -= Math.min(gi, 1.1) * v.scal * lerp(8.8, 6.4, g / 6) * (inp.gas ? .35 : inp.fr ? .6 : 1) * Math.min(1, lat / 6.5); if(inp.gas > .8 && g < 3 && gi > .45) sgomma = 1; }
+      const g = v.mar || 0, gi = Math.abs(u) / (g < 0 ? 7 : marciaMax(v, g) || 99); if(v.camb > 0) { v.camb -= dt; a *= .5; } else if(!g) a = 0; else if(g < 0) a = u > -7 ? -inp.gas * F.acc * .7 : 0; else { a *= gi > 1 ? .2 : gi > .94 ? lerp(TIRA, .95, (gi - .94) / .06) : gi > .42 ? TIRA : lerp(g === 1 ? 1 : .4, TIRA, gi / .42); if(gi > 1) a -= Math.min(6, (gi - 1) * 30); if(!inp.gas) a -= gi * lerp(3.8, 1.2, g / 6); if(v.scal > 0) a -= Math.min(gi, 1.1) * v.scal * lerp(8.8, 6.4, g / 6) * (inp.gas ? .35 : inp.fr ? .6 : 1) * Math.min(1, lat / 6.5); if(inp.gas > .8 && g < 3 && gi > .45) sgomma = 1; }
     }
     if(hb) a -= Math.sign(u) * lat * .42; if(inp.fr > 0 && man && u < .6) a = -u * 9; else if(inp.fr > 0) a -= u > .6 ? inp.fr * (lat * 1.05 + 1.8) : u > -6 ? inp.fr * 2.6 : 0; if(!inp.gas && !inp.fr) a -= clamp(u * .4, -1.4, 1.4) * (man ? .4 : 1);
     a -= u * (F.res + .006) + (O.d > .15 ? O.d * .62 * u : 0); a -= G * gf * .7; if(Math.abs(u) < .4 && !inp.gas && !inp.fr) a = -u * 6;
