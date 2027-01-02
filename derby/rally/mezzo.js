@@ -141,7 +141,7 @@ if(dn>.05){ vec2 q=vec2(vO.z+vO.x*.8,vO.y*1.2)*.17; float e=.012, k0=texture2D(u
 
   // abitacolo dalla foto vera del Crafter: 1 unità = 1 pixel della foto, sempre inquadrato davanti alla telecamera
   // le misure delle due foto: ox/OR = origine e orizzonte, vet = vetro [l, h, x, y], str = strumenti, nav = schermo del navigatore, vol = volante [diametro, x, y, pixel al metro]
-  const CRAFTER = { img: 'abit', voi: 'volante', ox: 512, OR: 505, vet: [1144, 628, 512, 354], terg: [318, 742], ty: 664, tk: 1, fo: [1424, 2344, 0, 572, 200, 600, 1024, 1144], str: [280, 120, 432, 780], nav: [206, 116, 816, 741, 232, 40], vol: [452, 412, 831, 1076], leva: true, qu: [980, 441, .16], qv: [700, 430, .08] };
+  const CRAFTER = { img: 'abit', voi: 'volante', ox: 512, OR: 505, vet: [1144, 628, 512, 354], terg: [318, 742], ty: 664, tk: 1, fo: [1424, 2344, 0, 572, 200, 600, 1024, 1144], str: [280, 120, 432, 780], nav: [206, 116, 816, 741, 232, 40], vol: [452, 412, 831, 1076], leva: true, qu: [900, 452, .20], qv: [700, 430, .08] };
   const SUBARU = { img: 'abit2', voi: 'volante2', ox: 697, OR: 56, vet: [1500, 824, 697, -242], terg: [420, 980], ty: 176, tk: 1.3, fo: [1714, 1212, 0, 306, 0, 0, 1714, 1212], str: [380, 163, 615, 369], nav: [196, 74, 1046, 214, 156, 0], vol: [760, 590, 537, 1865], leva: false, qu: [1340, 600, .16], qv: [900, 590, .08] };
   function abitacoloFoto(body, miei, o, F) {
     const g = new THREE.Group(), q = new THREE.Group(), OR = F.OR; g.matrixAutoUpdate = false; g.add(q); body.add(g); g.visible = false; const px = (x, y) => [x - F.ox, OR - y];
