@@ -445,7 +445,7 @@ let ps3P = null, OSPM = null, BORM = null, GENM = null;
 function ps3Load() {
     if(PS3TX) return Promise.resolve(true);
     return ps3P || (ps3P = (async () => {
-        try { const m = await import('./cr/ps3.js?v=4'); PS3TX = await m.carica(THREE, 8); PS3M = m; return true; }
+        try { const m = await import('./cr/ps3.js?v=5'); PS3TX = await m.carica(THREE, 8); PS3M = m; return true; }
         catch(e) { console.warn('ps3', e); ps3P = null; return false; }
     })());
 }
