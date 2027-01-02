@@ -15,7 +15,7 @@ export const TAPPE = {
     cielo: { az: 160, el: 47, sole: 0xfff3dc, solI: 3.7, su: 0x2f74c4, giu: 0xcfe2ee, amb: 0xc4dcf4, terra: 0xa58f63, ambI: 1.2, neb: 0xc9dbe6, nebD: .00026, nuv: .34, luce: 1.1 }, erba: [1.08, 1, .7], secco: .62, polvere: 1 },
   tane: { d: 'Fango, doppi tornanti e salti', fondo: 'FANGO E ASFALTO', ora: 'TRAMONTO', stelle: 3, hw: 4.3,
     mat: ['fango', 'ghiaia', 'asfalto'], surf: [[0, 1], [170, 0], [890, 2], [1580, 1], [2120, 0], [3280, 2], [3780, 1], [4560, 0], [5000, 1], [5700, 0], [6900, 1], [7680, 2]],
-    salti: [{ s: 610, h: .9 }, { s: 2250, h: 1.1 }, { s: 2790, h: .8 }, { s: 4420, h: .9 }, { s: 5950, h: 1.1 }, { s: 6560, h: .9 }], guadi: [{ s: 818, l: 14, d: .44 }, { s: 3682, l: 12, d: .34 }, { s: 7280, l: 13, d: .4 }], laghi: [],
+    salti: [{ s: 610, h: .9 }, { s: 2250, h: 1.1 }, { s: 2790, h: .8 }, { s: 4420, h: .9 }, { s: 5950, h: .8 }, { s: 6560, h: .9 }], guadi: [{ s: 818, l: 14, d: .44 }, { s: 3682, l: 12, d: .34 }, { s: 7280, l: 13, d: .4 }], laghi: [],
     pozze: [[190, 880, 28, 1], [1590, 2110, 8, 1], [2130, 3270, 44, 1], [4570, 4990, 18, 1], [5010, 5690, 8, 1], [5710, 6890, 44, 1], [6910, 7660, 10, 1]], filari: [[2310, -1], [3480, 1], [5800, 1], [6420, -1]],
     cielo: { az: 262, el: 11, sole: 0xffb671, solI: 3.3, su: 0x466a9c, giu: 0xf2c08c, amb: 0xaebbd6, terra: 0x6d5540, ambI: 1.05, neb: 0xdcb996, nebD: .00042, nuv: .5, luce: .95 }, erba: [.98, .9, .66], secco: .3, polvere: .25 },
   sanmarino: { d: 'I tornanti fino alla Città, di notte', fondo: 'ASFALTO BAGNATO', ora: 'NOTTE', stelle: 3, hw: 4.5,
@@ -49,8 +49,10 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
   for(let i = 0; i < N; i++) { const j = i >> 1, A = [px, pz, py]; for(let k = 0; k < 3; k++) A[k][i] = i & 1 ? cr(P(j - 1, k), P(j, k), P(j + 1, k), P(j + 2, k)) : P(j, k); }
   for(let i = 0; i < N; i++) { const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), x = px[b] - px[a], z = pz[b] - pz[a], l = Math.hypot(x, z) || 1; hx[i] = x / l; hz[i] = z / l; }
   for(let i = 2; i < N - 2; i++) ka[i] = -Math.asin(clamp(hx[i - 2] * hz[i + 2] - hz[i - 2] * hx[i + 2], -1, 1)) / 8;   // + = sinistra
+  // linea di gara: dove passano tutti la strada è pulita e scavata, fuori il fondo resta smosso
+  const lin = new Float32Array(N); { const t = new Float32Array(N); for(let i = 0; i < N; i++) t[i] = -clamp(ka[i] * 34, -1, 1) * HW * .40; for(let i = 0; i < N; i++) { let a = 0, n = 0; for(let j = -7; j <= 7; j++) { const k = clamp(i + j, 0, N - 1), w = 8 - Math.abs(j); a += t[k] * w; n += w; } lin[i] = a / n; } }
   // salti: rampa lunga, stacco corto. Guadi: la strada scende nell'acqua
-  for(const j of C.salti) for(let i = 0; i < N; i++) { const s = i * 2 - j.s; if(s > -26 && s <= 0) py[i] += j.h * ss(-26, 0, s) * .75 + j.h * .25 * clamp((s + 9) / 9, 0, 1); else if(s > 0 && s < 12) py[i] += j.h * (1 - ss(0, 12, s)); }
+  for(const j of C.salti) for(let i = 0; i < N; i++) { const s = i * 2 - j.s; if(s > -24 && s <= 0) py[i] += j.h * Math.pow((s + 24) / 24, 1.7); else if(s > 0 && s < 16) py[i] += j.h * (1 - ss(-3, 16, s)) / (1 - ss(-3, 16, 0)); }
   const GU = C.guadi.map(g => { const i = Math.round(g.s / 2), dip = g.d + .45, w = g.l / 2; const y0 = Math.min(py[i - 10], py[i + 10], py[i]); for(let k = -26; k <= 26; k++) { const q = i + k; if(q < 0 || q >= N) continue; const f = 1 - ss(w - 1, w + 15, Math.abs(k * 2)); py[q] = lerp(py[q], y0 - dip, f); } return { ...g, i, x: px[i], z: pz[i], fx: hx[i], fz: hz[i], rx: -hz[i], rz: hx[i], letto: y0 - dip, liv: y0 - dip + g.d, w }; });
   const LA = C.laghi.map(l => { const i = Math.round(l.s / 2); let y = 1e9; for(let k = -20; k <= 20; k++) y = Math.min(y, py[clamp(i + k, 0, N - 1)]); return { ...l, x: px[i] - hz[i] * l.off * l.lato, z: pz[i] + hx[i] * l.off * l.lato, liv: y - 1.1 }; });
   const CELL = 24, hash = new Map(), hk = (a, b) => a * 4096 + b;
@@ -97,7 +99,7 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
   // ── griglia: 16 m lontano, 2 m vicino alla strada ──
   let mx0 = 1e9, mx1 = -1e9, mz0 = 1e9, mz1 = -1e9; for(let i = 0; i < N; i++) { mx0 = Math.min(mx0, px[i]); mx1 = Math.max(mx1, px[i]); mz0 = Math.min(mz0, pz[i]); mz1 = Math.max(mz1, pz[i]); }
   const B = 16, MG = 520, gx0 = Math.floor((mx0 - MG) / B) * B, gz0 = Math.floor((mz0 - MG) / B) * B, GW = Math.ceil((mx1 + MG - gx0) / B) + 1, GH = Math.ceil((mz1 + MG - gz0) / B) + 1;
-  const CH = new Float32Array(GW * GH), fine = new Int32Array(GW * GH).fill(-1), FH = [], FE = [], FS = []; let nf = 0;
+  const CH = new Float32Array(GW * GH), fine = new Int32Array(GW * GH).fill(-1), FH = [], FE = [], FS = [], FL = []; let nf = 0;
   for(let j = 0; j < GH; j++) for(let i = 0; i < GW; i++) CH[j * GW + i] = quota(gx0 + i * B, gz0 + j * B);
   prog(.18); await pausa();
   for(let j = 0; j < GH - 1; j++) for(let i = 0; i < GW - 1; i++) { const q = vicino(gx0 + (i + .5) * B, gz0 + (j + .5) * B); if(q.e < 34) fine[j * GW + i] = nf++; }
@@ -106,9 +108,9 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
   const cl = (i, j, u, v) => { const a = CH[j * GW + i], b = CH[j * GW + i + 1], c = CH[(j + 1) * GW + i], d = CH[(j + 1) * GW + i + 1]; return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); };
   for(let j = 0; j < GH - 1; j++) for(let i = 0; i < GW - 1; i++) {
     const f = fine[j * GW + i]; if(f < 0) continue;
-    const h = new Float32Array(M1 * M1), ee = new Float32Array(M1 * M1), es = new Float32Array(M1 * M1), nW = fine[j * GW + i - 1] < 0, nE = fine[j * GW + i + 1] < 0, nN = fine[(j - 1) * GW + i] < 0, nS = fine[(j + 1) * GW + i] < 0;
-    for(let b = 0; b < M1; b++) for(let a = 0; a < M1; a++) { const k = b * M1 + a, x = gx0 + i * B + a * 2, z = gz0 + j * B + b * 2; h[k] = quota(x, z); ee[k] = Math.min(QV.e, 60); es[k] = QV.s; if((a === 0 && nW) || (a === M && nE) || (b === 0 && nN) || (b === M && nS)) h[k] = cl(Math.min(i, GW - 2), Math.min(j, GH - 2), a / M, b / M); }
-    FH[f] = h; FE[f] = ee; FS[f] = es; if(++fatti % 260 === 0) { prog(.18 + .3 * fatti / nf); await pausa(); }
+    const h = new Float32Array(M1 * M1), ee = new Float32Array(M1 * M1), es = new Float32Array(M1 * M1), el = new Float32Array(M1 * M1), nW = fine[j * GW + i - 1] < 0, nE = fine[j * GW + i + 1] < 0, nN = fine[(j - 1) * GW + i] < 0, nS = fine[(j + 1) * GW + i] < 0;
+    for(let b = 0; b < M1; b++) for(let a = 0; a < M1; a++) { const k = b * M1 + a, x = gx0 + i * B + a * 2, z = gz0 + j * B + b * 2; h[k] = quota(x, z); ee[k] = Math.min(QV.e, 60); es[k] = QV.s; el[k] = QV.i < 0 ? 60 : clamp(QV.d - lin[QV.i], -60, 60); if((a === 0 && nW) || (a === M && nE) || (b === 0 && nN) || (b === M && nS)) h[k] = cl(Math.min(i, GW - 2), Math.min(j, GH - 2), a / M, b / M); }
+    FH[f] = h; FE[f] = ee; FS[f] = es; FL[f] = el; if(++fatti % 260 === 0) { prog(.18 + .3 * fatti / nf); await pausa(); }
   }
   function alt(x, z) {   // altezza sugli stessi triangoli che si vedono
     const fx = (x - gx0) / B, fz = (z - gz0) / B, i = clamp(Math.floor(fx), 0, GW - 2), j = clamp(Math.floor(fz), 0, GH - 2), f = fine[j * GW + i]; if(f < 0) return cl(i, j, clamp(fx - i, 0, 1), clamp(fz - j, 0, 1));
@@ -174,10 +176,10 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
   const terM = mat(new THREE.MeshLambertMaterial());
   terM.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, { tA: { value: TX[C.mat[0]] }, tB: { value: TX[C.mat[1]] }, tC: { value: TX[C.mat[2]] }, tE: { value: TX.erba }, tR: { value: TX.roccia }, uHW: { value: HW }, uErba: { value: new THREE.Vector3(...C.erba) }, uSec: { value: C.secco }, uBag: BAG, uPio: PIO, uSab: { value: mare ? 1 : 0 } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aE; attribute float aO; attribute vec3 aS; varying float vE; varying float vO; varying vec3 vS; varying vec3 vP; varying vec3 vNN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aE; vO=aO; vS=aS; vP=position; vNN=normal;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aE; attribute float aL; varying float vL; attribute float aO; attribute vec3 aS; varying float vE; varying float vO; varying vec3 vS; varying vec3 vP; varying vec3 vNN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aE; vL=aL; vO=aO; vS=aS; vP=position; vNN=normal;');
     const asf = C.mat.map(m => m === 'asfalto' ? '1.' : '0.').join(','), fan = C.mat.map(m => m === 'fango' ? '1.' : '0.').join(','), sab = C.mat.map(m => m === 'sabbia' ? '1.' : '0.').join(','), sc = C.mat.map(m => ({ asfalto: '.22', ghiaia: '.34', sabbia: '.20', fango: '.24' })[m]);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vE; varying float vO; varying vec3 vS; varying vec3 vP; varying vec3 vNN; uniform sampler2D tA,tB,tC,tE,tR,uNuv; uniform float uPio,uHW,uSec,uBag,uSab,uT; uniform vec3 uErba; ${cieloF} ${notte ? FARO : ''} vec3 lucido;
+      varying float vE; varying float vL; varying float vO; varying vec3 vS; varying vec3 vP; varying vec3 vNN; float gH; uniform sampler2D tA,tB,tC,tE,tR,uNuv; uniform float uPio,uHW,uSec,uBag,uSab,uT; uniform vec3 uErba; ${cieloF} ${notte ? FARO : ''} vec3 lucido;
       vec3 du(sampler2D t, vec2 p, float n){ return mix(texture2D(t,p).rgb, texture2D(t,p.yx*.37+.31).rgb, n); }`)
       .replace('#include <map_fragment>', `
       vec2 w=vP.xz; float n1=texture2D(uNuv,w*.021).r, n2=texture2D(uNuv,w*.13+.4).r, n3=texture2D(uNuv,w*.0043).r; float nm=smoothstep(.35,.6,n1);
@@ -185,17 +187,22 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
       er=mix(er, texture2D(tC,w*.2).rgb*vec3(.62,.56,.46), 0.);
       float asf=dot(vS,vec3(${asf})), fan=dot(vS,vec3(${fan})), sab=dot(vS,vec3(${sab}));
       vec3 st=du(tA,w*${sc[0]},nm*.6)*vS.x+du(tB,w*${sc[1]},nm*.6)*vS.y+du(tC,w*${sc[2]},nm*.6)*vS.z;
-      float sol=(1.-asf)*(smoothstep(.62,.1,abs(vE-1.15-.35*(n1-.5)))+smoothstep(.55,.1,abs(vE-3.0-.5*(n2-.5)))*.45);
-      st*=1.-.24*sol; st=mix(st, st*vec3(.60,.56,.52), fan*smoothstep(.45,.62,n2)*.55); st*=.84+.36*n1;
-      st=mix(st, st*.62, asf*smoothstep(.5,.75,n2)*.25);
+      // solchi delle ruote lungo la linea di gara, ghiaia smossa spinta ai lati, avvallamenti
+      float xl=abs(vL+(n1-.5)*.26), so1=exp(-pow((xl-.86)/.27,2.)), so2=exp(-pow((xl-.86)/.55,2.)), smo=smoothstep(1.25,2.5,xl+(n2-.5)*.9), cre=exp(-pow((xl-1.5)/.24,2.))+exp(-pow(xl/.26,2.))*.8;
+      float ter_=1.-asf; gH=ter_*(-so1*mix(.040,.075,fan)+cre*mix(.022,.040,max(fan,sab))*(.5+n2)+(n2-.5)*.05*smo); float n4=texture2D(uNuv,w*.47+.13).r;
+      vec3 smC=texture2D(tA,w*.55+.2).rgb*vS.x+texture2D(tB,w*.55+.2).rgb*vS.y+texture2D(tC,w*.55+.2).rgb*vS.z; st=mix(st, mix(st,smC,.65)*1.10, ter_*smo*(1.-fan)*.8);
+      st*=1.-ter_*(so1*.30+so2*.10); st*=1.+ter_*cre*.14*(1.-fan*.6); st=mix(st, st*vec3(.60,.56,.52), fan*smoothstep(.45,.62,n2)*.55); st*=.84+.36*n1;
+      float ghi=ter_*(1.-fan)*(1.-sab); { float lg=dot(st,vec3(.33)); st=mix(st, mix(st*vec3(1.22,1.06,.82), vec3(.60,.49,.35)*(.45+lg*1.1), max(so1,so2*.6)*.75), ghi); }
+      // asfalto: gommato sulla linea, rappezzi e crepe
+      st=mix(st, st*.62, asf*smoothstep(.5,.75,n2)*.25); st*=1.-asf*so2*.20; st*=1.-asf*.28*(1.-smoothstep(.0,.018,abs(n4-.43)))*smoothstep(.45,.6,n1); st=mix(st, st*.70, asf*smoothstep(.60,.615,n3+.12*n1)*.6);
       float bordo=vE-uHW+(n2-.5)*mix(2.6,.5,asf)+(n1-.5)*mix(1.4,.1,asf); float mS=1.-smoothstep(-.35,.35,bordo);
       vec3 cig=mix(du(tB,w*.3,nm)*.8, st, .35)*mix(vec3(1.),vec3(.86,.8,.66),1.-uSab); float mC=(1.-smoothstep(.3,mix(3.0,9.,uSab),bordo+n2*2.))*.8;
       float rip=1.-normalize(vNN).y; vec3 ro=du(tR,vec2(w.x+w.y,vP.y)*.13,nm); vec3 ter=mix(er,ro*vec3(.95,.9,.8),smoothstep(.16,.34,rip+(n2-.5)*.12));
       vec3 col=mix(mix(ter,cig,mC),st,mS); col*=1.-vO*.62; lucido=vec3(0.);
-      col*=1.-.26*uPio; float bagn=mS*(uBag*asf*smoothstep(.3,.6,n1+.25*n2)+fan*(.5+.5*uPio)*smoothstep(.42-.2*uPio,.66,n2)+(1.-asf)*uPio*.45*smoothstep(.45,.7,n2)); col*=1.-.42*bagn;
+      col*=1.-.26*uPio; gH*=mS; float bagn=mS*(uBag*asf*smoothstep(.3,.6,n1+.25*n2)+fan*(.5+.5*uPio)*max(so1*.75,smoothstep(.42-.2*uPio,.66,n2))+(1.-asf)*uPio*.45*smoothstep(.45,.7,n2)); col*=1.-.42*bagn;
       vec3 V=normalize(vP-cameraPosition); vec3 Nn=normalize(vec3((n2-.5)*.10,1.,(n1-.5)*.10)); vec3 rf=reflect(V,Nn); rf.y=abs(rf.y); float fr=pow(1.-max(dot(-V,Nn),0.),4.); lucido=ciel(rf)*bagn*(fr*.85+.03)*(1.-vO*.5);
       diffuseColor.rgb=col;`).replace('#include <normal_fragment_maps>', opt.basso ? '#include <normal_fragment_maps>' : `#include <normal_fragment_maps>
- { float hh=dot(diffuseColor.rgb,vec3(.33)), vic=clamp(1.-length(vViewPosition)/38.,0.,1.); vec3 pp=-vViewPosition, dx=dFdx(pp), dy=dFdy(pp), r1=cross(dy,normal), r2=cross(normal,dx); float dt=dot(dx,r1); vec2 dh=clamp(vec2(dFdx(hh),dFdy(hh))*.20*vic,-.02,.02); normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2)); }`).replace('#include <opaque_fragment>', 'outgoingLight+=lucido;\n' + (notte ? RISF.replace(/FP/g, 'vP').replace('FORZA', '1.5') : '#include <opaque_fragment>'));
+ { float hh=dot(diffuseColor.rgb,vec3(.33)), vic=clamp(1.-length(vViewPosition)/38.,0.,1.); vec3 pp=-vViewPosition, dx=dFdx(pp), dy=dFdy(pp), r1=cross(dy,normal), r2=cross(normal,dx); float dt=dot(dx,r1); vec2 dh=clamp(vec2(dFdx(hh),dFdy(hh))*.20*vic,-.02,.02); dh+=clamp(vec2(dFdx(gH),dFdy(gH))*clamp(1.-length(vViewPosition)/75.,0.,1.),-.05,.05); normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2)); }`).replace('#include <opaque_fragment>', 'outgoingLight+=lucido;\n' + (notte ? RISF.replace(/FP/g, 'vP').replace('FORZA', '1.5') : '#include <opaque_fragment>'));
   };
   // riquadri da 128 m dove passa la strada, da 768 m dove c'è solo campagna (tappe lunghe: meno pezzi da disegnare); lontano dalla telecamera la strada usa gli stessi punti con maglia da 8 m
   const TILE = 8, GRANDE = 48, tg = new Map(), conStrada = new Set(), quadri = []; for(let j = 0; j < GH - 1; j++) for(let i = 0; i < GW - 1; i++) if(fine[j * GW + i] >= 0) conStrada.add((j / TILE | 0) * 1000 + (i / TILE | 0));
@@ -203,13 +210,13 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
   const sv = [0, 0, 0], hAt = (x, z) => alt(clamp(x, gx0 + .01, gx0 + (GW - 1) * B - .01), clamp(z, gz0 + .01, gz0 + (GH - 1) * B - .01)); let nt = 0;
   for(const L of tg.values()) {
     let nv = 0, ni = 0; for(let q = 0; q < L.length; q += 2) { const f = fine[L[q + 1] * GW + L[q]]; nv += f < 0 ? 4 : M1 * M1; ni += f < 0 ? 6 : M * M * 6; }
-    const p = new Float32Array(nv * 3), nn = new Float32Array(nv * 3), ae = new Float32Array(nv), ao = new Float32Array(nv), as = new Float32Array(nv * 3), ix = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), rada = []; let v = 0, w = 0;
-    const put = (x, z, y, e, s) => { p[v * 3] = x; p[v * 3 + 1] = y; p[v * 3 + 2] = z; const d = e < 60 ? 2 : 14, a = hAt(x - d, z) - hAt(x + d, z), b = hAt(x, z - d) - hAt(x, z + d), l = Math.hypot(a, 2 * d, b); nn[v * 3] = a / l; nn[v * 3 + 1] = 2 * d / l; nn[v * 3 + 2] = b / l; ae[v] = e; ao[v] = ombra(x, z); fondo(s, sv); as[v * 3] = sv[0]; as[v * 3 + 1] = sv[1]; as[v * 3 + 2] = sv[2]; return v++; };
+    const p = new Float32Array(nv * 3), nn = new Float32Array(nv * 3), ae = new Float32Array(nv), al = new Float32Array(nv), ao = new Float32Array(nv), as = new Float32Array(nv * 3), ix = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), rada = []; let v = 0, w = 0;
+    const put = (x, z, y, e, s, li = 60) => { al[v] = li; p[v * 3] = x; p[v * 3 + 1] = y; p[v * 3 + 2] = z; const d = e < 60 ? 2 : 14, a = hAt(x - d, z) - hAt(x + d, z), b = hAt(x, z - d) - hAt(x, z + d), l = Math.hypot(a, 2 * d, b); nn[v * 3] = a / l; nn[v * 3 + 1] = 2 * d / l; nn[v * 3 + 2] = b / l; ae[v] = e; ao[v] = ombra(x, z); fondo(s, sv); as[v * 3] = sv[0]; as[v * 3 + 1] = sv[1]; as[v * 3 + 2] = sv[2]; return v++; };
     for(let q = 0; q < L.length; q += 2) { const i = L[q], j = L[q + 1], f = fine[j * GW + i], x = gx0 + i * B, z = gz0 + j * B;
       if(f < 0) { const a = put(x, z, CH[j * GW + i], 60, 0), b = put(x + B, z, CH[j * GW + i + 1], 60, 0), c = put(x, z + B, CH[(j + 1) * GW + i], 60, 0), d = put(x + B, z + B, CH[(j + 1) * GW + i + 1], 60, 0); ix[w++] = a; ix[w++] = c; ix[w++] = b; ix[w++] = d; ix[w++] = b; ix[w++] = c; rada.push(a, c, b, d, b, c); }
-      else { const o = v; for(let b = 0; b < M1; b++) for(let a = 0; a < M1; a++) put(x + a * 2, z + b * 2, FH[f][b * M1 + a], FE[f][b * M1 + a], FS[f][b * M1 + a]); for(let b = 0; b < M; b++) for(let a = 0; a < M; a++) { const k = o + b * M1 + a; ix[w++] = k; ix[w++] = k + M1; ix[w++] = k + 1; ix[w++] = k + M1 + 1; ix[w++] = k + 1; ix[w++] = k + M1; }
+      else { const o = v; for(let b = 0; b < M1; b++) for(let a = 0; a < M1; a++) put(x + a * 2, z + b * 2, FH[f][b * M1 + a], FE[f][b * M1 + a], FS[f][b * M1 + a], FL[f][b * M1 + a]); for(let b = 0; b < M; b++) for(let a = 0; a < M; a++) { const k = o + b * M1 + a; ix[w++] = k; ix[w++] = k + M1; ix[w++] = k + 1; ix[w++] = k + M1 + 1; ix[w++] = k + 1; ix[w++] = k + M1; }
         for(let b = 0; b < M; b += 4) for(let a = 0; a < M; a += 4) { const k = o + b * M1 + a, r = 4 * M1; rada.push(k, k + r, k + 4, k + r + 4, k + 4, k + r); } } }
-    const g = geo(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('aE', new THREE.BufferAttribute(ae, 1)); g.setAttribute('aO', new THREE.BufferAttribute(ao, 1)); g.setAttribute('aS', new THREE.BufferAttribute(as, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+    const g = geo(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('aE', new THREE.BufferAttribute(ae, 1)); g.setAttribute('aL', new THREE.BufferAttribute(al, 1)); g.setAttribute('aO', new THREE.BufferAttribute(ao, 1)); g.setAttribute('aS', new THREE.BufferAttribute(as, 3)); g.setIndex(new THREE.BufferAttribute(ix, 1));
     const m = new THREE.Mesh(g, terM); m.receiveShadow = true; m.matrixAutoUpdate = false; grp.add(m);
     if(rada.length < ni) { const g2 = geo(new THREE.BufferGeometry()); for(const k in g.attributes) g2.setAttribute(k, g.attributes[k]); g2.setIndex(rada); g.computeBoundingSphere(); g2.boundingSphere = g.boundingSphere; const m2 = new THREE.Mesh(g2, terM); m2.matrixAutoUpdate = false; m2.visible = false; grp.add(m2); quadri.push({ m, m2, x: g.boundingSphere.center.x, z: g.boundingSphere.center.z }); }
     if(++nt % 40 === 0) { prog(.62 + .16 * nt / tg.size); await pausa(); }
@@ -362,7 +369,11 @@ export async function creaMondo(THREE, TX, tappa, Q, prog, opt) {
   const vuoto = [];
   if(notte) grp.traverse(o => { if(o.material && o.material !== terM) [].concat(o.material).forEach(illumina); });
   const W = { illumina, soccorsi, clima, nebbia: NB, pioggia(x, z) { if(pioU) pioU.uV.value.set(x, z); }, presa: cli === 2 ? .92 : cli === 5 ? .95 : 1, grp, C, LEN, N, HW, PART, ARR, px, pz, py, hx, hz, ka, alt, curve, bar, notte, U, soleV, sole, nebC, tappa, guadi: GU, laghi: LA, glow, X0, Z0,
-    fondoA, ostacoli: (x, z) => OH.get(hk(Math.floor(x / 12), Math.floor(z / 12))) || vuoto,
+    fondoA, lin,
+    // grana del fondo sotto una ruota: o.h = buche, solchi e ondulazioni (m), o.smosso = 0 pulito, 1 ghiaia smossa
+    grana(s, d, fo, o) { const i = clamp(s / 2, 0, N - 1.001), j = i | 0, x = Math.abs(d - lerp(lin[j], lin[j + 1], i - j)), q = (x - .86) / .3, so = Math.exp(-q * q), A = .55 + .45 * Math.sin(s * .037 + 1.3) * Math.sin(s * .0113), b = Math.sin(s * 1.9 + d * .8) * .55 + Math.sin(s * 3.1 - d * 1.3 + 2) * .45;
+      if(fo === 'asfalto') { o.h = b * .0035 + (Math.sin(s * .71) > .985 ? -.018 : 0); o.smosso = clamp((Math.abs(d) - HW + 1.1) / 1, 0, 1); }
+      else if(fo === 'fango') { o.h = -.065 * so + b * .017 * A; o.smosso = clamp((x - 1.3) / 1.4, 0, 1); } else if(fo === 'sabbia') { o.h = -.045 * so + b * .013 * A + Math.sin(s * .8) * .012; o.smosso = clamp((x - 1.2) / 1.3, 0, 1); } else if(fo === 'erba') { o.h = b * .035 + Math.sin(s * .9 + d) * .025; o.smosso = .5; } else { o.h = -.038 * so + b * .017 * A; o.smosso = clamp((x - 1.3) / 1.5, 0, 1); } return o; }, ostacoli: (x, z) => OH.get(hk(Math.floor(x / 12), Math.floor(z / 12))) || vuoto,
     // profondità dell'acqua in un punto; .tp 1 = fango
     acqua(x, z, y, o) { o.d = 0; o.tp = 0; for(const g of GU) { const dx = x - g.x, dz = z - g.z; if(Math.abs(dx * g.fx + dz * g.fz) < g.w + 5 && Math.abs(dx * g.rx + dz * g.rz) < 46) o.d = Math.max(o.d, g.liv - y); } for(const l of LA) if(Math.hypot(x - l.x, z - l.z) < l.r + 4) o.d = Math.max(o.d, l.liv - y); if(o.d <= 0) { o.d = 0; for(const p of PH.get(hk(Math.floor(x / 8), Math.floor(z / 8))) || vuoto) { const dx = x - p.x, dz = z - p.z, u = (dx * p.fx + dz * p.fz) / p.el, w = -dx * p.fz + dz * p.fx; if(u * u + w * w < p.r * p.r * .8) { o.d = .1; o.tp = p.tp; o.pz = true; } } } else o.pz = false; return o; },
     // posizione lungo la strada, cercando vicino all'ultimo punto
