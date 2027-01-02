@@ -2174,14 +2174,14 @@ function craOpen() {
 }
 function crOpen() {
     if(window.CR) { CR.open(); return; }
-    const s = document.createElement('script'); s.src = 'codice.js?v=34';
+    const s = document.createElement('script'); s.src = 'codice.js?v=35';
     s.onload = () => CR.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
 // PSRally (29/12): ambulanze in gara sulle tappe del Rally Legend, file rally.js + cartella rally/
 function psrOpen() {
     if(window.PSR) { PSR.open(); return; }
-    const s = document.createElement('script'); s.src = 'rally.js?v=23';
+    const s = document.createElement('script'); s.src = 'rally.js?v=24';
     s.onload = () => PSR.open(); s.onerror = () => { CRED++; credTxt(); toast('Gioco non scaricato: controlla la rete'); };
     document.head.appendChild(s);
 }
